@@ -1,4 +1,5 @@
-0.3
-779b6506f7c435627bfe36684ea31c3bb89feb1aea4b0d2f0ea41ee7273c66a7
-Chọn cụm từ nhiều cửa sổ Creo cùng lúc.
-Tự kiểm tra và cập nhật bản mới.
+0.3.1
+38c44f057abf10d01b4d2e1256110eb606a66a08253efc24984426c00e5e417f
+Sửa lỗi không đọc được dữ liệu Creo gửi về trên Windows.
+Sửa lỗi kiểm tra cập nhật.
+Báo rõ lỗi ngay ở bước 3.

@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.Linq;
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle("TS Tools - ban dung thu")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.3.1.0")]
 
 public class Node { public string Name="", Sys="", Key=""; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
@@ -90,7 +90,7 @@ public class Wizard : Form {
   TextBox cmd=new TextBox(); Button act=new Button(), next=new Button(), back=new Button(), err=new Button(), clean=new Button(), all=new Button(), none=new Button(), wipe=new Button();
   public CheckBox merge=new CheckBox(); public TreeView tree=new Tree(); DataGridView grid=new DataGridView(), list=new DataGridView(); System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
   static readonly Color Blue=Color.FromArgb(0,95,170), Green=Color.FromArgb(20,120,60), Grey=Color.FromArgb(95,100,110);
-  Dictionary<string,bool> memo=new Dictionary<string,bool>(); Dictionary<string,string> stamp=new Dictionary<string,string>(); string lastError=""; bool busy; int made=0; Button upd=new Button(); Label ver=new Label(); public string Src; bool checking;
+  Dictionary<string,bool> memo=new Dictionary<string,bool>(); Dictionary<string,string> stamp=new Dictionary<string,string>(); string lastError="", readErr=""; bool busy; int made=0; Button upd=new Button(); Label ver=new Label(); public string Src; bool checking;
 
   static void Setup(DataGridView g,string[] h,int[] w){
     g.ReadOnly=true; g.AllowUserToAddRows=false; g.AllowUserToResizeRows=false; g.RowHeadersVisible=false; g.BackgroundColor=Color.White; g.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
@@ -167,22 +167,23 @@ public class Wizard : Form {
   // Doc cac file phien; tra ve true neu co thay doi
   bool Reload(){
     if(!Directory.Exists(Dir)){ bool had=Sess.Count>0; Sess.Clear(); stamp.Clear(); return had; }
-    bool ch=false; var files=Directory.GetFiles(Dir,"phien_*.txt"); var ids=files.Select(f=>Path.GetFileNameWithoutExtension(f)).ToList();
+    bool ch=false; readErr=""; var files=Directory.GetFiles(Dir,"phien_*.txt"); var ids=files.Select(f=>Path.GetFileNameWithoutExtension(f)).ToList();
     if(Sess.RemoveAll(s=>!ids.Contains(s.Id))>0) ch=true;
     foreach(var f in files.OrderBy(x=>x)) try{
       string id=Path.GetFileNameWithoutExtension(f); var fi=new FileInfo(f); string st=fi.LastWriteTimeUtc.Ticks+"_"+fi.Length, old; if(stamp.TryGetValue(id,out old)&&old==st&&Sess.Any(x=>x.Id==id)) continue;
       var s=Session.Parse(id,Session.Decode(File.ReadAllBytes(f))); if(s==null) continue;
       s.Time=fi.LastWriteTime; int i=Sess.FindIndex(x=>x.Id==id); if(i>=0){ s.Label=Sess[i].Label; Sess[i]=s; } else { s.Label="Creo "+(++made); Sess.Add(s); } stamp[id]=st; ch=true;
-    }catch(IOException){ }
+    }catch(IOException){ } catch(Exception e){ readErr=lastError="Đọc "+Path.GetFileName(f)+": "+e.Message; }
     return ch;
   }
   public void Poll(){
-    bool ch=false; try{ ch=Reload(); }catch(Exception e){ lastError=e.Message; } int n=CreoCount();
+    bool ch=false; try{ ch=Reload(); }catch(Exception e){ readErr=lastError=e.Message; } int n=CreoCount();
     if(Step==1) Say(n>0?"✓  Đang thấy "+n+" cửa sổ Creo. Mở đủ máy xong thì bấm Tiếp tục.":"Chưa thấy Creo. Nếu Creo đã mở rồi, bạn cứ bấm Tiếp tục.",n>0?Green:Grey);
     else if(Step==2){
       if(ch||list.Rows.Count!=Sess.Count){ list.Rows.Clear(); foreach(var s in Sess) list.Rows.Add(s.Label,string.Join(", ",s.Root.Kids.Select(k=>k.Name).ToArray()),s.Count(false),s.Count(true),s.Time.ToString("HH:mm:ss")); list.ClearSelection(); }
       next.Enabled=Sess.Count>0;
-      if(Sess.Count==0) Say("Đang chờ dữ liệu từ Creo...\nNếu Creo báo lỗi hoặc chờ quá 1 phút, bấm “Tôi gặp lỗi”.",Grey);
+      if(readErr!="") Say("Creo đã gửi dữ liệu nhưng phần mềm không đọc được. Hãy bấm “Tôi gặp lỗi”.\n"+readErr,Color.Firebrick);
+      else if(Sess.Count==0) Say("Đang chờ dữ liệu từ Creo...\nNếu Creo báo lỗi hoặc chờ quá 1 phút, bấm “Tôi gặp lỗi”.",Grey);
       else if(Sess.Any(s=>s.Root.Kids.Count==0)) Say("Có Creo gửi về danh sách rỗng. Hãy mở model trong Creo đó rồi dán lại lệnh.",Color.Firebrick);
       else Say("✓  Đã nhận "+Sess.Count+(n>0?" phiên, đang có "+n+" cửa sổ Creo chạy.":" phiên.")+" Đủ rồi thì bấm Tiếp tục.",Green);
     } else if(Step==3&&ch){ Remember(); BuildTree(); }
