@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.4.2.0")]
-[assembly: AssemblyFileVersion("0.4.2.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -85,20 +85,64 @@ public static class Updater {
 }
 class Tree : TreeView { protected override void WndProc(ref Message m){ if(m.Msg==0x203){ m.Result=IntPtr.Zero; return; } base.WndProc(ref m); } } // bo double-click: loi o tich cua Windows
 
+// --- Thanh phan giao dien
+public static class Ui {
+  public static readonly Color Blue=Color.FromArgb(0,95,170), Green=Color.FromArgb(20,120,60), Grey=Color.FromArgb(95,104,117), Ink=Color.FromArgb(28,37,48), Navy=Color.FromArgb(16,38,63), Page=Color.FromArgb(243,246,250), Line=Color.FromArgb(218,225,233);
+  public static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF r,float d){
+    var p=new System.Drawing.Drawing2D.GraphicsPath(); p.AddArc(r.X,r.Y,d,d,180,90); p.AddArc(r.Right-d,r.Y,d,d,270,90); p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90); p.AddArc(r.X,r.Bottom-d,d,d,90,90); p.CloseFigure(); return p; }
+}
+public class Card : Panel {
+  public Card(){ DoubleBuffered=true; ResizeRedraw=true; BackColor=Color.White; }
+  protected override void OnPaint(PaintEventArgs e){ base.OnPaint(e); using(var p=new Pen(Ui.Line)) e.Graphics.DrawRectangle(p,0,0,Width-1,Height-1); }
+}
+// Kind: 0 = nut chinh (xanh), 1 = nut phu (vien), 2 = xuat Excel (xanh la), 3 = nut tren thanh ben
+public class Btn : Button {
+  public int Kind=1; bool hot,down;
+  public Btn(){ SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true); Cursor=Cursors.Hand; }
+  protected override void OnMouseEnter(EventArgs e){ hot=true; Invalidate(); base.OnMouseEnter(e); }
+  protected override void OnMouseLeave(EventArgs e){ hot=down=false; Invalidate(); base.OnMouseLeave(e); }
+  protected override void OnMouseDown(MouseEventArgs e){ down=true; Invalidate(); base.OnMouseDown(e); }
+  protected override void OnMouseUp(MouseEventArgs e){ down=false; Invalidate(); base.OnMouseUp(e); }
+  protected override void OnPaint(PaintEventArgs e){
+    var g=e.Graphics; g.Clear(Parent==null?Color.White:Parent.BackColor); g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    Color f,b,t=Color.White;
+    if(Kind==0||Kind==2){ f=Kind==0?Ui.Blue:Color.FromArgb(29,112,68); if(down) f=ControlPaint.Dark(f,0.05f); else if(hot) f=Kind==0?Color.FromArgb(0,112,200):Color.FromArgb(36,135,82); b=f; }
+    else if(Kind==3){ f=hot?Color.FromArgb(38,66,98):Ui.Navy; b=Color.FromArgb(88,112,140); }
+    else { f=hot?Color.FromArgb(233,240,248):Color.White; b=Color.FromArgb(190,200,212); t=Ui.Ink; }
+    if(!Enabled){ if(Kind==3) t=Color.FromArgb(130,148,170); else { f=Color.FromArgb(231,235,240); b=f; t=Color.FromArgb(125,134,146); } }
+    using(var p=Ui.Round(new RectangleF(0.5f,0.5f,Width-1.5f,Height-1.5f),Math.Min(Height,10*Wizard.K))){ using(var br=new SolidBrush(f)) g.FillPath(br,p); using(var pn=new Pen(Focused&&ShowFocusCues?Color.Orange:b,Focused&&ShowFocusCues?2:1)) g.DrawPath(pn,p); }
+    TextRenderer.DrawText(g,Text,Font,ClientRectangle,t,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+  }
+}
+// Mot buoc tren thanh ben: vong tron so / dau tich + ten. Bam vao buoc da qua de quay lai.
+public class StepItem : Control {
+  public int No, State; // 0 = chua toi, 1 = dang lam, 2 = xong
+  public StepItem(){ SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true); }
+  protected override void OnPaint(PaintEventArgs e){
+    var g=e.Graphics; float k=Wizard.K; g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.Clear(Ui.Navy);
+    if(State==1) using(var p=Ui.Round(new RectangleF(0,0,Width-1,Height-1),12*k)) using(var b=new SolidBrush(Color.FromArgb(34,64,98))) g.FillPath(b,p);
+    float d=26*k, x=10*k, y=(Height-d)/2; var c=State==1?Color.FromArgb(45,140,215):State==2?Color.FromArgb(38,140,88):Color.FromArgb(58,82,110); using(var b=new SolidBrush(c)) g.FillEllipse(b,x,y,d,d);
+    if(State==2) using(var p=new Pen(Color.White,2.2f*k)) g.DrawLines(p,new[]{new PointF(x+7*k,y+13.5f*k),new PointF(x+11.5f*k,y+18*k),new PointF(x+19*k,y+9*k)});
+    else TextRenderer.DrawText(g,No.ToString(),Font,Rectangle.Round(new RectangleF(x,y,d,d)),Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+    TextRenderer.DrawText(g,Text,Font,Rectangle.Round(new RectangleF(x+d+8*k,0,Width-x-d-8*k,Height)),State==0?Color.FromArgb(160,177,197):Color.White,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+  }
+}
+
 public class Wizard : Form {
   public string Dir; public int Step=0; public List<Session> Sess=new List<Session>(); public List<Row> Rows=new List<Row>();
   static readonly string[] Names={"Cài đặt","Mở Creo","Lấy dữ liệu","Chọn cụm"}; const string Lsp="ts_doc_cum.lsp";
-  Label[] nav=new Label[4]; Label title=new Label(), body=new Label(), status=new Label();
-  TextBox cmd=new TextBox(); Button act=new Button(), next=new Button(), back=new Button(), err=new Button(), clean=new Button(), all=new Button(), none=new Button(), wipe=new Button();
+  StepItem[] nav=new StepItem[4]; Label title=new Label(), body=new Label(), status=new Label();
+  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn();
+  Panel side=new Panel(), foot=new Card(); Card card=new Card(), listCard=new Card(), left=new Card(), right=new Card(); SplitContainer split=new SplitContainer(); Label hList=new Label(), hTree=new Label(), hGrid=new Label(), brand=new Label();
   public CheckBox merge=new CheckBox(); public TreeView tree=new Tree(); DataGridView grid=new DataGridView(), list=new DataGridView(); System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
-  static readonly Color Blue=Color.FromArgb(0,95,170), Green=Color.FromArgb(20,120,60), Grey=Color.FromArgb(95,100,110);
-  Dictionary<string,bool> memo=new Dictionary<string,bool>(); Dictionary<string,string> stamp=new Dictionary<string,string>(); string lastError="", readErr=""; bool busy; int made=0; Button upd=new Button(); Label ver=new Label(); public string Src; bool checking;
+  static readonly Color Green=Ui.Green, Grey=Ui.Grey;
+  Dictionary<string,bool> memo=new Dictionary<string,bool>(); Dictionary<string,string> stamp=new Dictionary<string,string>(); string lastError="", readErr=""; bool busy; int made=0; Btn upd=new Btn{Kind=3}; Label ver=new Label(); public string Src; bool checking;
 
   // Toan bo kich thuoc va co chu tinh theo pixel o 100%, roi nhan ty le man hinh (125%, 150%...)
   public static float K=0;
   static void InitScale(){
     if(K==0) using(var g=Graphics.FromHwnd(IntPtr.Zero)) K=g.DpiX/96f;
-    var a=Screen.PrimaryScreen.WorkingArea; K=Math.Max(0.75f,Math.Min(K,Math.Min(a.Width/1080f,a.Height/690f)));
+    var a=Screen.PrimaryScreen.WorkingArea; K=Math.Max(0.75f,Math.Min(K,Math.Min(a.Width/1140f,a.Height/745f)));
   }
   static int Z(int v){ return (int)Math.Round(v*K); }
   static Rectangle R(int x,int y,int w,int h){ return new Rectangle(Z(x),Z(y),Z(w),Z(h)); }
@@ -113,36 +157,78 @@ public class Wizard : Form {
   }
   static void Box(Graphics g,int x,int y,int n,Color c){ using(var b=new SolidBrush(c)) g.FillRectangle(b,x,y,n,n); using(var p=new Pen(Color.White)) g.DrawRectangle(p,x,y,n-1,n-1); }
 
+  // w > 0: cot rong co dinh; w < 0: cot nở theo cua so, |w| la ty trong
   static void Setup(DataGridView g,string[] h,int[] w){
     g.ReadOnly=true; g.AllowUserToAddRows=false; g.AllowUserToResizeRows=false; g.RowHeadersVisible=false; g.BackgroundColor=Color.White; g.SelectionMode=DataGridViewSelectionMode.FullRowSelect;
-    for(int i=0;i<h.Length;i++){ g.Columns.Add("c"+i,h[i]); g.Columns[i].Width=Z(w[i]); }
-    g.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing; g.ColumnHeadersHeight=Z(28); g.RowTemplate.Height=Z(24);
+    g.BorderStyle=BorderStyle.None; g.CellBorderStyle=DataGridViewCellBorderStyle.SingleHorizontal; g.GridColor=Color.FromArgb(232,236,241); g.EnableHeadersVisualStyles=false; g.ColumnHeadersBorderStyle=DataGridViewHeaderBorderStyle.None;
+    var hs=g.ColumnHeadersDefaultCellStyle; hs.BackColor=hs.SelectionBackColor=Color.FromArgb(232,238,245); hs.ForeColor=hs.SelectionForeColor=Ui.Ink; hs.Font=Fnt("Segoe UI",9.5f,FontStyle.Bold); hs.Padding=new Padding(Z(4),0,0,0); hs.WrapMode=DataGridViewTriState.False;
+    var cs=g.DefaultCellStyle; cs.ForeColor=cs.SelectionForeColor=Ui.Ink; cs.SelectionBackColor=Color.FromArgb(214,232,248); cs.Font=Fnt("Segoe UI",9.5f); cs.Padding=new Padding(Z(4),0,0,0);
+    for(int i=0;i<h.Length;i++){ g.Columns.Add("c"+i,h[i]); var c=g.Columns[i]; if(w[i]>0) c.Width=Z(w[i]); else { c.AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill; c.FillWeight=-w[i]; c.MinimumWidth=Z(90); } }
+    g.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing; g.ColumnHeadersHeight=Z(34); g.RowTemplate.Height=Z(28);
+    try{ typeof(DataGridView).GetProperty("DoubleBuffered",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(g,true,null); }catch(Exception){ }
   }
+  [System.Runtime.InteropServices.DllImport("uxtheme.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h,string a,string b);
+  static void Head(Label l,string t,Control p){ l.Text=t; l.Font=Fnt("Segoe UI",11f,FontStyle.Bold); l.ForeColor=Ui.Ink; l.TextAlign=ContentAlignment.MiddleLeft; p.Controls.Add(l); }
+  static void B(Btn b,string t,int kind,EventHandler h){ b.Text=t; b.Kind=kind; b.Click+=h; }
+
   public Wizard(string dir){
-    Dir=dir; Text=App.Full; InitScale(); ClientSize=new Size(Z(1060),Z(640));
-    FormBorderStyle=FormBorderStyle.FixedSingle; MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
-    Font=Fnt("Segoe UI",10f); BackColor=Color.White; AutoScaleMode=AutoScaleMode.None;
-    var side=new Panel{Bounds=R(0,0,170,640),BackColor=Color.FromArgb(240,243,247)}; Controls.Add(side);
-    for(int i=0;i<4;i++){ nav[i]=new Label{Bounds=R(16,28+i*44,150,30),TextAlign=ContentAlignment.MiddleLeft}; side.Controls.Add(nav[i]); }
-    ver.Bounds=R(16,526,150,54); ver.ForeColor=Grey; ver.Font=Fnt("Segoe UI",9f); ver.Text="Phiên bản "+V(Updater.Current); side.Controls.Add(ver);
-    upd.Bounds=R(12,588,146,36); upd.Text="Kiểm tra cập nhật"; upd.Font=Fnt("Segoe UI",9f); upd.BackColor=Color.White; upd.Click+=delegate{ CheckUpdate(true); }; side.Controls.Add(upd);
+    Dir=dir; Text=App.Full; InitScale(); AutoScaleMode=AutoScaleMode.None; Font=Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; DoubleBuffered=true;
+    FormBorderStyle=FormBorderStyle.Sizable; MaximizeBox=true; StartPosition=FormStartPosition.CenterScreen; ClientSize=new Size(Z(1120),Z(700)); MinimumSize=new Size(Z(1000),Z(620));
+    try{ Icon=new Icon(Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico")); }catch(Exception){ }
+    side.BackColor=Ui.Navy; brand.Text=App.Name; brand.ForeColor=Color.White; brand.Font=Fnt("Segoe UI",12.5f,FontStyle.Bold); brand.TextAlign=ContentAlignment.MiddleLeft; side.Controls.Add(brand);
+    for(int i=0;i<4;i++){ int to=i; nav[i]=new StepItem{No=i+1,Text=Names[i],Font=Fnt("Segoe UI",10.5f)}; nav[i].Click+=delegate{ if(to<Step) Go(to); }; side.Controls.Add(nav[i]); }
+    ver.ForeColor=Color.FromArgb(160,177,197); ver.Font=Fnt("Segoe UI",9f); ver.Text="Phiên bản "+V(Updater.Current); side.Controls.Add(ver);
+    upd.Font=Fnt("Segoe UI",9.5f); B(upd,"Kiểm tra cập nhật",3,delegate{ CheckUpdate(true); }); side.Controls.Add(upd);
     try{ Src=File.ReadAllText(P("nguon_cap_nhat.txt")).Trim(); }catch(Exception){ } if(string.IsNullOrEmpty(Src)) Src=Updater.Default;
-    title.Bounds=R(196,20,830,36); title.Font=Fnt("Segoe UI",16f,FontStyle.Bold);
-    cmd.ReadOnly=true; cmd.Font=Fnt("Consolas",10.5f); cmd.Bounds=R(196,190,560,28);
-    act.BackColor=Blue; act.ForeColor=Color.White; act.FlatStyle=FlatStyle.Flat; act.Click+=delegate{ Act(); };
-    Setup(list,new[]{"Phiên","Máy / cụm cấp cao nhất","Số cụm","Số chi tiết","Lấy lúc"},new[]{80,420,90,100,120}); list.Bounds=R(196,236,838,250);
-    tree.CheckBoxes=true; tree.ImageList=Icons(); tree.ItemHeight=Z(22); tree.HideSelection=true; tree.Bounds=R(196,96,320,396); tree.AfterCheck+=(o,e)=>{ if(busy) return; busy=true; Cascade(e.Node,e.Node.Checked); busy=false; Fill(); };
-    all.Text="Chọn tất cả"; all.Bounds=R(196,500,155,34); all.Click+=delegate{ SetAll(true); }; none.Text="Bỏ chọn"; none.Bounds=R(361,500,155,34); none.Click+=delegate{ SetAll(false); };
-    Setup(grid,new[]{"STT","Máy","Tên chi tiết","SL","Ghi chú"},new[]{45,145,160,45,85}); grid.Bounds=R(530,96,504,396);
-    merge.Text="Cộng gộp các máy theo tên"; merge.Bounds=R(530,502,240,30); merge.CheckedChanged+=delegate{ Fill(); };
-    err.Bounds=R(196,588,120,36); err.Text="Tôi gặp lỗi"; err.Click+=delegate{ Report(); };
-    clean.Bounds=R(324,588,120,36); clean.Text="Gỡ công cụ"; clean.Click+=delegate{ Clean(true); };
-    wipe.Bounds=R(884,190,150,36); wipe.Text="Xoá danh sách"; wipe.Click+=delegate{ Wipe(); Poll(); };
-    back.Bounds=R(804,588,110,36); back.Text="Quay lại"; back.Click+=delegate{ Go(Step-1); };
-    next.Bounds=R(924,588,110,36); next.Click+=delegate{ if(Step==3) Close(); else Go(Step+1); };
-    Controls.AddRange(new Control[]{title,body,cmd,act,status,list,tree,grid,all,none,merge,err,clean,wipe,back,next});
+    title.Font=Fnt("Segoe UI",17f,FontStyle.Bold); title.ForeColor=Ui.Ink; status.TextAlign=ContentAlignment.MiddleLeft; status.AutoEllipsis=true;
+    cmd.ReadOnly=true; cmd.BackColor=Color.FromArgb(240,244,249); cmd.BorderStyle=BorderStyle.FixedSingle; cmd.Font=Fnt("Consolas",11f);
+    act.Click+=delegate{ Act(); };
+    Setup(list,new[]{"Phiên","Máy / cụm cấp cao nhất","Số cụm","Số chi tiết","Lấy lúc"},new[]{90,-100,90,110,100});
+    Setup(grid,new[]{"STT","Máy","Tên chi tiết","SL","Ghi chú"},new[]{56,-45,-55,56,120});
+    tree.CheckBoxes=true; tree.ImageList=Icons(); tree.ItemHeight=Z(26); tree.Indent=Z(20); tree.HideSelection=true; tree.BorderStyle=BorderStyle.None; tree.ShowLines=false; tree.ForeColor=Ui.Ink; tree.BackColor=Color.White;
+    tree.HandleCreated+=delegate{ try{ SetWindowTheme(tree.Handle,"explorer",null); }catch(Exception){ } };
+    tree.AfterCheck+=(o,e)=>{ if(busy) return; busy=true; Cascade(e.Node,e.Node.Checked); busy=false; Fill(); };
+    B(all,"Chọn tất cả",1,delegate{ SetAll(true); }); B(none,"Bỏ chọn",1,delegate{ SetAll(false); }); all.Font=none.Font=wipe.Font=Fnt("Segoe UI",9f);
+    merge.Text="Cộng gộp các máy theo tên"; merge.CheckedChanged+=delegate{ Fill(); };
+    B(err,"Tôi gặp lỗi",1,delegate{ Report(); }); B(clean,"Gỡ công cụ",1,delegate{ Clean(true); }); B(wipe,"Xoá danh sách",1,delegate{ Wipe(); Poll(); });
+    B(back,"Quay lại",1,delegate{ Go(Step-1); }); B(next,"Tiếp tục",0,delegate{ if(Step==3) Close(); else Go(Step+1); });
+    Head(hList,"Dữ liệu đã nhận",listCard); Head(hTree,"Cây cụm",left); Head(hGrid,"Danh sách chi tiết",right);
+    card.Controls.AddRange(new Control[]{body,cmd,act,status}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree}); right.Controls.AddRange(new Control[]{merge,grid}); foot.Controls.AddRange(new Control[]{err,clean,back,next});
+    split.BackColor=Ui.Page; split.SplitterWidth=Z(12); left.Dock=right.Dock=DockStyle.Fill; split.Panel1.Controls.Add(left); split.Panel2.Controls.Add(right);
+    Controls.AddRange(new Control[]{title,card,listCard,split,foot,side});
+    split.Size=new Size(Z(854),Z(400)); split.SplitterDistance=Z(330); split.Panel1MinSize=Z(270); split.Panel2MinSize=Z(400);
+    left.Resize+=delegate{ LayLeft(); }; right.Resize+=delegate{ LayRight(); }; Resize+=delegate{ if(WindowState!=FormWindowState.Minimized) Lay(); };
     timer.Interval=1000; timer.Tick+=delegate{ Poll(); }; timer.Start(); Go(0);
   }
+  // Xep lai moi thu theo kich thuoc cua so hien tai
+  void Lay(){
+    int W=ClientSize.Width, H=ClientSize.Height, sw=Z(214), m=Z(26), fh=Z(64), x=sw+m, w=W-x-m; if(w<10||H<Z(300)) return; SuspendLayout();
+    side.Bounds=new Rectangle(0,0,sw,H); brand.Bounds=R(20,20,190,34); for(int i=0;i<4;i++) nav[i].Bounds=R(12,78+i*48,190,42);
+    upd.Bounds=new Rectangle(Z(16),H-Z(50),sw-Z(32),Z(34)); ver.Bounds=new Rectangle(Z(18),H-Z(98),sw-Z(28),Z(42));
+    foot.Bounds=new Rectangle(sw,H-fh,W-sw,fh); int by=Z(14), bh=Z(36);
+    err.Bounds=new Rectangle(m,by,Z(116),bh); clean.Bounds=new Rectangle(m+Z(126),by,Z(116),bh); next.Bounds=new Rectangle(foot.Width-m-Z(120),by,Z(120),bh); back.Bounds=new Rectangle(foot.Width-m-Z(246),by,Z(116),bh);
+    title.Bounds=new Rectangle(x-Z(3),Z(20),w,Z(38)); int bot=H-fh-Z(18);
+    var bp=Step==3?(Control)this:card; if(body.Parent!=bp) body.Parent=bp; var ap=Step==3?right:card; if(act.Parent!=ap) act.Parent=ap; var sp=Step==3?right:Step==2?listCard:card; if(status.Parent!=sp) status.Parent=sp;
+    int p=Z(24), cw=w-2*p;
+    if(Step<2){
+      card.Bounds=new Rectangle(x,Z(72),w,Z(330)); body.Bounds=new Rectangle(p,Z(22),cw,Z(170));
+      act.Bounds=new Rectangle(p,Z(204),Z(200),Z(40)); status.Bounds=new Rectangle(p,Step==0?Z(256):Z(204),cw,Z(50));
+    } else if(Step==2){
+      card.Bounds=new Rectangle(x,Z(72),w,Z(194)); body.Bounds=new Rectangle(p,Z(16),cw,Z(118)); act.Bounds=new Rectangle(w-p-Z(130),Z(142),Z(130),Z(34)); cmd.Bounds=new Rectangle(p,Z(146),cw-Z(142),Z(28));
+      int y=Z(280), h=bot-y; listCard.Bounds=new Rectangle(x,y,w,h); hList.Bounds=new Rectangle(Z(16),Z(8),Z(300),Z(32)); wipe.Bounds=new Rectangle(w-Z(12)-Z(120),Z(9),Z(120),Z(30));
+      list.Bounds=new Rectangle(1,Z(48),w-2,h-Z(48)-Z(54)); status.Bounds=new Rectangle(Z(16),h-Z(52),w-Z(32),Z(48));
+    } else { body.Bounds=new Rectangle(x,Z(58),w,Z(24)); split.Bounds=new Rectangle(x,Z(90),w,bot-Z(90)); LayLeft(); LayRight(); }
+    ResumeLayout();
+  }
+  void LayLeft(){ int w=left.Width,h=left.Height; hTree.Bounds=new Rectangle(Z(14),Z(8),Z(90),Z(32)); none.Bounds=new Rectangle(w-Z(10)-Z(72),Z(9),Z(72),Z(30)); all.Bounds=new Rectangle(w-Z(16)-Z(72)-Z(86),Z(9),Z(86),Z(30)); tree.Bounds=new Rectangle(Z(8),Z(48),Math.Max(10,w-Z(9)),Math.Max(10,h-Z(50))); }
+  void LayRight(){
+    if(Step!=3) return; int w=right.Width,h=right.Height; hGrid.Bounds=new Rectangle(Z(14),Z(8),Z(165),Z(32)); merge.Bounds=new Rectangle(w-Z(206),Z(10),Z(200),Z(28)); grid.Bounds=new Rectangle(1,Z(48),Math.Max(10,w-2),Math.Max(10,h-Z(48)-Z(56)));
+    act.Bounds=new Rectangle(w-Z(12)-Z(142),h-Z(46),Z(142),Z(36)); status.Bounds=new Rectangle(Z(14),h-Z(52),Math.Max(10,w-Z(180)),Z(48));
+  }
+  // F11: toan man hinh (an ca thanh tieu de), Esc hoac F11 de thoat
+  bool full; FormWindowState was;
+  public void Full(bool on){ if(on==full) return; full=on; if(on){ was=WindowState; WindowState=FormWindowState.Normal; FormBorderStyle=FormBorderStyle.None; WindowState=FormWindowState.Maximized; } else { WindowState=FormWindowState.Normal; FormBorderStyle=FormBorderStyle.Sizable; WindowState=was; } Lay(); }
+  protected override bool ProcessCmdKey(ref Message m,Keys k){ if(k==Keys.F11){ Full(!full); return true; } if(k==Keys.Escape&&full){ Full(false); return true; } return base.ProcessCmdKey(ref m,k); }
   string P(string f){ return Path.Combine(Dir,f); }
   string Fwd{ get{ return Dir.Replace('\\','/'); } }
   void Say(string s,Color c){ if(status.Text!=s) status.Text=s; status.ForeColor=c; }
@@ -150,12 +236,10 @@ public class Wizard : Form {
 
   public void Go(int s){
     Remember(); Step=Math.Max(0,Math.Min(3,s));
-    for(int i=0;i<4;i++){ nav[i].Text=(i<Step?"✓  ":(i+1)+".  ")+Names[i]; nav[i].ForeColor=i==Step?Blue:i<Step?Green:Grey; nav[i].Font=Fnt("Segoe UI",10.5f,i==Step?FontStyle.Bold:FontStyle.Regular); }
-    title.Text="Bước "+(Step+1)+": "+Names[Step]; back.Enabled=Step>0; next.Text=Step==3?"Đóng":"Tiếp tục";
-    list.Visible=cmd.Visible=wipe.Visible=Step==2; tree.Visible=grid.Visible=all.Visible=none.Visible=merge.Visible=Step==3; act.Visible=Step!=1; clean.Visible=Step==0||Step==3;
-    body.Bounds=R(196,62,838,Step==3?28:Step==2?120:170);
-    act.Bounds=Step==0?R(196,250,240,40):Step==2?R(764,190,112,28):R(854,500,180,36);
-    status.Bounds=Step==2?R(196,496,838,60):Step==3?R(196,546,838,30):R(196,304,838,60);
+    for(int i=0;i<4;i++){ nav[i].State=i<Step?2:i==Step?1:0; nav[i].Cursor=i<Step?Cursors.Hand:Cursors.Default; nav[i].Invalidate(); }
+    title.Text=Names[Step]; back.Enabled=Step>0; next.Text=Step==3?"Đóng":"Tiếp tục";
+    card.Visible=Step<3; listCard.Visible=cmd.Visible=Step==2; split.Visible=Step==3; act.Visible=Step!=1; clean.Visible=Step==0||Step==3;
+    act.Kind=Step==3?2:0; act.Enabled=true; next.Kind=Step==3?1:0; next.Invalidate(); Lay();
     next.Enabled=true; Say("",Grey);
     if(Step==0){
       body.Text="Công cụ này đọc cây cụm từ nhiều cửa sổ Creo đang mở, để bạn tích chọn cụm tuỳ ý và xuất danh sách chi tiết.\n\n•  Chỉ đọc model: không sửa, không xoá, không lưu model.\n•  Không thay đổi cài đặt của Creo.\n\nBấm nút dưới đây để chép công cụ vào "+Dir+".";
@@ -179,7 +263,7 @@ public class Wizard : Form {
     string v="Phiên bản "+V(Updater.Current);
     if(x!=null){ lastError="Cập nhật: "+x.Message; ver.Text=v+(manual?"\nKhông kiểm tra được":""); if(manual) MessageBox.Show(this,"Chưa kiểm tra được bản mới. Phần mềm vẫn dùng bình thường.\n\n"+x.Message,"Cập nhật"); return; }
     if(u.Ver<=Updater.Current){ ver.Text=v+"\nĐang là bản mới nhất"; return; }
-    ver.Text=v+"\nCó bản "+V(u.Ver);
+    ver.Text=v+"\nCó bản mới "+V(u.Ver);
     if(MessageBox.Show(this,"Có bản "+V(u.Ver)+".\n\n"+u.Note+"\n\nCập nhật ngay? Phần mềm sẽ tự mở lại.","Cập nhật",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
     try{ Cursor=Cursors.WaitCursor; Updater.Apply(u,Application.ExecutablePath); Process.Start(Application.ExecutablePath); Close(); }
     catch(Exception e){ Cursor=Cursors.Default; lastError="Cập nhật: "+e.Message; MessageBox.Show(this,"Chưa cập nhật được, bản hiện tại vẫn dùng bình thường.\n\n"+e.Message,"Cập nhật"); }

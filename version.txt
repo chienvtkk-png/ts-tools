@@ -1,5 +1,5 @@
-0.4.2
-58029d77da27b04b2af9a31593ddec3ec32c4b3ad51804b4244b798cba92c933
-Cây hiện cả chi tiết, tích chọn được từng chi tiết.
-Thứ tự giống Creo (chữ hoa trước chữ thường).
-Sửa chữ bị cắt khi màn hình phóng 125% trở lên.
+0.5
+92b3837b821ebd3d83670045bfd7bb3ee9fc4cdc6a881450eaed4c7598b59637
+Phóng to, kéo giãn cửa sổ; nhấn F11 để xem toàn màn hình.
+Giao diện mới, có biểu tượng riêng.
+Kéo được vạch ngăn giữa cây cụm và danh sách.
