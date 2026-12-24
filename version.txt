@@ -1,6 +1,6 @@
-0.7
-14133a164a40e3e37fec2fe8eba5ac7febb0019d169b647c2b61840bcad30fc1
-Tự gom cụm nhập từ file ngoài (STEP, ASM...) thành 1 món.
-Nút Gom và Tách để chỉnh từng cụm.
-Ghi chú các chi tiết chỉ có mặt (surface).
-Sau khi cập nhật, dán lại lệnh trong từng Creo.
+0.8
+561605b0d9f5b2b5e61ba1f216c9fb743065f66cf8fe78acca3321a49ce0c572
+Tự phân loại Gia công, Mua ngoài, Chưa rõ; sửa được và tự ghi nhớ.
+Lọc danh sách theo loại.
+Excel tách riêng sheet Gia công và Mua ngoài.
+Chỉ hàng gia công mới cần vật liệu.

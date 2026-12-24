@@ -8,7 +8,7 @@ Công cụ hỗ trợ Creo Elements/Direct Modeling: đọc cây cụm từ nhi�
 
 ```
 cd ma_nguon
-sh build.sh -out:../TS_Tools.exe App.cs Xlsx.cs Mat.cs Gom.cs
+sh build.sh -out:../TS_Tools.exe App.cs Xlsx.cs Mat.cs Gom.cs Loai.cs
 ```
 
 Không đưa model, BOM hoặc dữ liệu công ty lên kho này vì kho ở chế độ công khai.
