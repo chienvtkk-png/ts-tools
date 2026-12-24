@@ -50,7 +50,8 @@
     (unless *ts-id* (setq *ts-id* (ts-new-id)))
     (with-open-file (s (ts-file *ts-id*)
                        :direction :output :if-exists :supersede
-                       :if-does-not-exist :create)
+                       :if-does-not-exist :create
+                       :external-format :utf-8)   ; giu dung chu tieng Viet
       (dolist (o objs) (ts-dump s o 0))
       (format s "HET~%"))
     (length objs)))

@@ -1,19 +1,21 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.Linq;
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle("TS Tools - ban dung thu")]
-[assembly: AssemblyVersion("0.3.1.0")]
+[assembly: AssemblyVersion("0.3.2.0")]
 
 public class Node { public string Name="", Sys="", Key=""; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
   public string Id, Label; public DateTime Time; public Node Root=new Node();
   public int Count(bool part){ return Cnt(Root,part); }
   static int Cnt(Node n,bool p){ return n.Kids.Sum(k=>(k.Part==p?1:0)+Cnt(k,p)); }
+  // Creo tra ve theo thu tu noi bo; xep theo ten nhu cay cau truc cua Creo
+  static void Sort(Node n){ n.Kids=n.Kids.OrderBy(k=>k.Name,StringComparer.OrdinalIgnoreCase).ToList(); foreach(var k in n.Kids) Sort(k); }
   // null neu Creo chua ghi xong file
   public static Session Parse(string id,string text){
     var s=new Session{Id=id}; s.Root.Key=id; var stack=new List<Node>{s.Root};
-    foreach(var raw in text.Split('\n')){
+    foreach(var raw in text.Normalize(NormalizationForm.FormC).Split('\n')){
       var f=raw.TrimEnd('\r').Split('\t'); int d;
-      if(f[0]=="HET") return s;
+      if(f[0]=="HET"){ Sort(s.Root); return s; }
       if(f.Length<3||!int.TryParse(f[1],out d)||d<0||d>=stack.Count) continue;
       stack.RemoveRange(d+1,stack.Count-d-1); var up=stack[d];
       var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Key=up.Key+"/"+f[2]};
