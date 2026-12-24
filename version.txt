@@ -1,6 +1,4 @@
-0.6
-aa348774c6b953d96ebc4310d89d4e95c9b88d8192fa86c04f6eee63d5c39924
-Thêm cột Vật liệu trong danh sách và Excel.
-Thư viện vật liệu riêng, sửa và dùng chung được.
-Gán vật liệu hàng loạt và ghi vào model Creo.
+0.6.1
+6086110d2a959de90fd6e286ac92c198e854b8db690bca3ca66ea8dea2e6cab8
+Thêm nút Xoá để huỷ gán hoặc xoá vật liệu của chi tiết.
 Sau khi cập nhật, dán lại lệnh trong từng Creo.

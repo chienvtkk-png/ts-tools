@@ -47,6 +47,13 @@
       (sd-call-cmds (custom::part_prop p :DENSITY val) :failure nil))
     ok))
 
+;; Go vat lieu khoi chi tiet. Ty trong giu nguyen.
+(defun ts-del-mat (p)
+  (dolist (at '(:contents :instance))
+    (when (sd-inq-item-attribute p "WERKSTOFF" :values :attachment at)
+      (sd-detach-item-attribute p "WERKSTOFF" :attachment at)))
+  (equal (ts-mat p) ""))
+
 (defun ts-set-mat (p mat)
   (if (sd-inq-item-attribute p "WERKSTOFF" :values :attachment :contents)
       (sd-mod-item-attribute p "WERKSTOFF" :attachment :contents
@@ -71,7 +78,7 @@
        #'(lambda (id p)
            (let ((w (gethash id job)))
              (push (cond ((sd-inq-obj-contents-read-only-p p) (list "CHIDOC" id))
-                         ((not (ts-set-mat p (first w))) (list "LOI" id))
+                         ((not (if (equal (first w) "") (ts-del-mat p) (ts-set-mat p (first w)))) (list "LOI" id))
                          ((and with-dens (> (second w) 0)
                                (not (ts-set-dens p (second w)))) (list "TYTRONG" id))
                          (t (list "OK" id)))

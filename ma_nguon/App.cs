@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.6.1.0")]
+[assembly: AssemblyFileVersion("0.6.1.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -135,7 +135,7 @@ public class Wizard : Form {
   public string Dir; public int Step=0; public List<Session> Sess=new List<Session>(); public List<Row> Rows=new List<Row>();
   static readonly string[] Names={"Cài đặt","Mở Creo","Lấy dữ liệu","Chọn cụm"}; const string Lsp="ts_doc_cum.lsp", LspGan="ts_gan_vat_lieu.lsp";
   StepItem[] nav=new StepItem[4]; Label title=new Label(), body=new Label(), status=new Label();
-  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
+  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
   Panel side=new Panel(), foot=new Card(); Card card=new Card(), listCard=new Card(), left=new Card(), right=new Card(); SplitContainer split=new SplitContainer(); Label hList=new Label(), hTree=new Label(), hGrid=new Label(), brand=new Label();
   public CheckBox merge=new CheckBox(); public TreeView tree=new Tree(); DataGridView grid=new DataGridView(), list=new DataGridView(); System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
   static readonly Color Green=Ui.Green, Grey=Ui.Grey;
@@ -176,7 +176,7 @@ public class Wizard : Form {
 
   public Wizard(string dir){
     Dir=dir; Text=App.Full; InitScale(); AutoScaleMode=AutoScaleMode.None; Font=Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; DoubleBuffered=true;
-    FormBorderStyle=FormBorderStyle.Sizable; MaximizeBox=true; StartPosition=FormStartPosition.CenterScreen; ClientSize=new Size(Z(1120),Z(700)); MinimumSize=new Size(Z(1070),Z(620));
+    FormBorderStyle=FormBorderStyle.Sizable; MaximizeBox=true; StartPosition=FormStartPosition.CenterScreen; ClientSize=new Size(Z(1120),Z(700)); MinimumSize=new Size(Z(1088),Z(620));
     try{ Icon=new Icon(Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico")); }catch(Exception){ }
     side.BackColor=Ui.Navy; brand.Text=App.Name; brand.ForeColor=Color.White; brand.Font=Fnt("Segoe UI",12.5f,FontStyle.Bold); brand.TextAlign=ContentAlignment.MiddleLeft; side.Controls.Add(brand);
     for(int i=0;i<4;i++){ int to=i; nav[i]=new StepItem{No=i+1,Text=Names[i],Font=Fnt("Segoe UI",10.5f)}; nav[i].Click+=delegate{ if(to<Step) Go(to); }; side.Controls.Add(nav[i]); }
@@ -189,7 +189,7 @@ public class Wizard : Form {
     Setup(list,new[]{"Phiên","Máy / cụm cấp cao nhất","Số cụm","Số chi tiết","Lấy lúc"},new[]{90,-100,90,110,100});
     Setup(grid,new[]{"STT","Máy","Tên chi tiết","SL","Vật liệu","Ghi chú"},new[]{50,-40,-60,46,120,110}); grid.MultiSelect=true;
     pick.DropDownStyle=ComboBoxStyle.DropDown; pick.AutoCompleteMode=AutoCompleteMode.SuggestAppend; pick.AutoCompleteSource=AutoCompleteSource.ListItems; pick.MaxDropDownItems=16; LoadMats();
-    B(give,"Gán",0,delegate{ Give(); }); B(lib,"Thư viện",1,delegate{ EditLib(); }); B(write,"Ghi vào Creo",1,delegate{ WriteCreo(); });
+    B(give,"Gán",0,delegate{ Give(); }); B(drop,"Xoá",1,delegate{ Ungive(); }); B(lib,"Thư viện",1,delegate{ EditLib(); }); B(write,"Ghi vào Creo",1,delegate{ WriteCreo(); });
     tree.CheckBoxes=true; tree.ImageList=Icons(); tree.ItemHeight=Z(26); tree.Indent=Z(20); tree.HideSelection=true; tree.BorderStyle=BorderStyle.None; tree.ShowLines=false; tree.ForeColor=Ui.Ink; tree.BackColor=Color.White;
     tree.HandleCreated+=delegate{ try{ SetWindowTheme(tree.Handle,"explorer",null); }catch(Exception){ } };
     tree.AfterCheck+=(o,e)=>{ if(busy) return; busy=true; Cascade(e.Node,e.Node.Checked); busy=false; Fill(); };
@@ -198,10 +198,10 @@ public class Wizard : Form {
     B(err,"Tôi gặp lỗi",1,delegate{ Report(); }); B(clean,"Gỡ công cụ",1,delegate{ Clean(true); }); B(wipe,"Xoá danh sách",1,delegate{ Wipe(); Poll(); });
     B(back,"Quay lại",1,delegate{ Go(Step-1); }); B(next,"Tiếp tục",0,delegate{ if(Step==3) Close(); else Go(Step+1); });
     Head(hList,"Dữ liệu đã nhận",listCard); Head(hTree,"Cây cụm",left); Head(hGrid,"Danh sách chi tiết",right);
-    card.Controls.AddRange(new Control[]{body,cmd,act,status}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,lib,write}); foot.Controls.AddRange(new Control[]{err,clean,back,next});
+    card.Controls.AddRange(new Control[]{body,cmd,act,status}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write}); foot.Controls.AddRange(new Control[]{err,clean,back,next});
     split.BackColor=Ui.Page; split.SplitterWidth=Z(12); left.Dock=right.Dock=DockStyle.Fill; split.Panel1.Controls.Add(left); split.Panel2.Controls.Add(right);
     Controls.AddRange(new Control[]{title,card,listCard,split,foot,side});
-    split.Size=new Size(Z(854),Z(400)); split.SplitterDistance=Z(330); split.Panel1MinSize=Z(270); split.Panel2MinSize=Z(460);
+    split.Size=new Size(Z(854),Z(400)); split.SplitterDistance=Z(330); split.Panel1MinSize=Z(270); split.Panel2MinSize=Z(476);
     left.Resize+=delegate{ LayLeft(); }; right.Resize+=delegate{ LayRight(); }; Resize+=delegate{ if(WindowState!=FormWindowState.Minimized) Lay(); };
     timer.Interval=1000; timer.Tick+=delegate{ Poll(); }; timer.Start(); Go(0);
   }
@@ -228,7 +228,7 @@ public class Wizard : Form {
   void LayLeft(){ int w=left.Width,h=left.Height; hTree.Bounds=new Rectangle(Z(14),Z(8),Z(90),Z(32)); none.Bounds=new Rectangle(w-Z(10)-Z(72),Z(9),Z(72),Z(30)); all.Bounds=new Rectangle(w-Z(16)-Z(72)-Z(86),Z(9),Z(86),Z(30)); tree.Bounds=new Rectangle(Z(8),Z(48),Math.Max(10,w-Z(9)),Math.Max(10,h-Z(50))); }
   void LayRight(){
     if(Step!=3) return; int w=right.Width,h=right.Height; hGrid.Bounds=new Rectangle(Z(14),Z(8),Z(165),Z(32)); merge.Bounds=new Rectangle(w-Z(206),Z(10),Z(200),Z(28)); grid.Bounds=new Rectangle(1,Z(48),Math.Max(10,w-2),Math.Max(10,h-Z(48)-Z(104)));
-    int y=h-Z(92); pick.Bounds=new Rectangle(Z(12),y+Z(3),Math.Max(Z(124),Math.Min(Z(240),w-Z(336))),Z(28)); int x=pick.Right+Z(8); give.Bounds=new Rectangle(x,y,Z(64),Z(34)); lib.Bounds=new Rectangle(x+Z(72),y,Z(86),Z(34)); write.Bounds=new Rectangle(w-Z(12)-Z(142),y,Z(142),Z(34));
+    int y=h-Z(92); pick.Bounds=new Rectangle(Z(12),y+Z(3),Math.Max(Z(112),Math.Min(Z(240),w-Z(368))),Z(28)); int x=pick.Right+Z(6); give.Bounds=new Rectangle(x,y,Z(54),Z(34)); drop.Bounds=new Rectangle(x+Z(60),y,Z(54),Z(34)); lib.Bounds=new Rectangle(x+Z(120),y,Z(80),Z(34)); write.Bounds=new Rectangle(w-Z(12)-Z(136),y,Z(136),Z(34));
     act.Bounds=new Rectangle(w-Z(12)-Z(142),h-Z(46),Z(142),Z(36)); status.Bounds=new Rectangle(Z(14),h-Z(52),Math.Max(10,w-Z(180)),Z(48));
   }
   // F11: toan man hinh (an ca thanh tieu de), Esc hoac F11 de thoat
@@ -316,8 +316,8 @@ public class Wizard : Form {
   public void SetAll(bool v){ busy=true; foreach(TreeNode t in tree.Nodes){ t.Checked=v; Cascade(t,v); } busy=false; Fill(); }
   public void Fill(){
     var on=new HashSet<string>(Each(tree.Nodes).Where(t=>t.Checked).Select(t=>(string)t.Tag)); Rows=Bom.Build(Sess,on,merge.Checked,Pend); var amber=Color.FromArgb(176,96,0);
-    grid.Rows.Clear(); int i=0; foreach(var r in Rows){ int n=grid.Rows.Add(++i,r.Machine,r.Name,r.Qty,r.Mat==""?"Chưa gán":r.Mat,(r.Pend?"Chờ ghi":"")+(r.Pend&&r.Bad?", ":"")+(r.Bad?"Chưa đặt tên":"")); if(r.NoMat){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=amber; } else if(r.Pend){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=Ui.Blue; } if(r.Bad) grid.Rows[n].DefaultCellStyle.BackColor=Color.FromArgb(255,243,205); } grid.ClearSelection();
-    act.Enabled=give.Enabled=Rows.Count>0; int pc=PendHere().Count; write.Enabled=pc>0; write.Text=pc>0?"Ghi vào Creo ("+pc+")":"Ghi vào Creo"; int nm=Rows.Count(r=>r.NoMat); int bad=Rows.Count(r=>r.Bad);
+    grid.Rows.Clear(); int i=0; foreach(var r in Rows){ int n=grid.Rows.Add(++i,r.Machine,r.Name,r.Qty,r.Mat==""?"Chưa gán":r.Mat,(r.Pend?(r.Mat==""?"Chờ xoá":"Chờ ghi"):"")+(r.Pend&&r.Bad?", ":"")+(r.Bad?"Chưa đặt tên":"")); if(r.NoMat){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=amber; } else if(r.Pend){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=Ui.Blue; } if(r.Bad) grid.Rows[n].DefaultCellStyle.BackColor=Color.FromArgb(255,243,205); } grid.ClearSelection();
+    act.Enabled=give.Enabled=drop.Enabled=Rows.Count>0; int pc=PendHere().Count; write.Enabled=pc>0; write.Text=pc>0?"Ghi vào Creo ("+pc+")":"Ghi vào Creo"; int nm=Rows.Count(r=>r.NoMat); int bad=Rows.Count(r=>r.Bad);
     if(Rows.Count==0) Say("Chưa có chi tiết nào. Hãy tích cụm hoặc chi tiết bên trái.",Grey);
     else Say("Tổng "+Rows.Sum(r=>r.Qty)+" chi tiết, "+Rows.Count+" dòng."+(nm>0?" "+nm+" dòng chưa có vật liệu.":"")+(bad>0?" "+bad+" dòng chưa đặt tên (tô vàng).":""),Green);
   }
@@ -330,19 +330,28 @@ public class Wizard : Form {
   // Creo da co dung vat lieu thi bo khoi danh sach cho
   void Settle(){ int n=Pend.Count; foreach(var g in Sess.SelectMany(s=>Parts(s.Root)).Where(k=>Pend.ContainsKey(Bom.Id(k))).GroupBy(k=>Bom.Id(k)).ToList()) if(g.All(k=>k.Mat==Pend[g.Key])) Pend.Remove(g.Key); if(Pend.Count!=n) SavePend(); }
   public void SelectRows(IEnumerable<int> ix){ grid.ClearSelection(); foreach(int i in ix) if(i<grid.Rows.Count) grid.Rows[i].Selected=true; }
+  List<int> Chosen(){ var ix=grid.SelectedRows.Cast<DataGridViewRow>().Select(x=>(int)x.Cells[0].Value-1).ToList(); if(ix.Count==0){ Say("Hãy chọn dòng trước: bấm vào dòng, giữ Ctrl hoặc Shift để chọn nhiều, Ctrl+A để chọn tất cả.",Color.Firebrick); return null; } return ix; }
+  void Redraw(List<int> ix){ Settle(); SavePend(); int top=grid.FirstDisplayedScrollingRowIndex; Fill(); SelectRows(ix); if(top>=0&&top<grid.Rows.Count) try{ grid.FirstDisplayedScrollingRowIndex=top; }catch(Exception){ } }
   public void Give(){
-    var ix=grid.SelectedRows.Cast<DataGridViewRow>().Select(x=>(int)x.Cells[0].Value-1).ToList(); if(ix.Count==0){ Say("Hãy chọn dòng cần gán trước: bấm vào dòng, giữ Ctrl hoặc Shift để chọn nhiều, Ctrl+A để chọn tất cả.",Color.Firebrick); return; }
+    var ix=Chosen(); if(ix==null) return;
     var m=Mats.FirstOrDefault(x=>x.Name.Equals(pick.Text.Trim(),StringComparison.OrdinalIgnoreCase)); if(m==null){ Say(pick.Text.Trim()==""?"Hãy chọn vật liệu trong ô bên trái nút Gán.":"“"+pick.Text.Trim()+"” chưa có trong thư viện. Bấm Thư viện để thêm.",Color.Firebrick); return; }
-    foreach(int i in ix) foreach(var id in Rows[i].Ids) Pend[id]=m.Name; Settle(); SavePend(); int top=grid.FirstDisplayedScrollingRowIndex; Fill(); SelectRows(ix); if(top>=0&&top<grid.Rows.Count) try{ grid.FirstDisplayedScrollingRowIndex=top; }catch(Exception){ }
+    foreach(int i in ix) foreach(var id in Rows[i].Ids) Pend[id]=m.Name; Redraw(ix);
     Say("✓  Đã gán "+m.Name+" cho "+ix.Count+" dòng. Bấm Ghi vào Creo để lưu vào model.",Green);
+  }
+  // Dang cho ghi thi huy viec cho; da co vat lieu trong Creo thi danh dau cho xoa
+  public void Ungive(){
+    var ix=Chosen(); if(ix==null) return; var real=new Dictionary<string,bool>(); foreach(var k in Sess.SelectMany(s=>Parts(s.Root))) real[Bom.Id(k)]=(real.ContainsKey(Bom.Id(k))&&real[Bom.Id(k)])||k.Mat!="";
+    int undo=0, del=0; foreach(var id in ix.SelectMany(i=>Rows[i].Ids).Distinct().ToList()){ if(Pend.Remove(id)) undo++; else if(real[id]){ Pend[id]=""; del++; } } Redraw(ix);
+    if(undo+del==0) Say("Các dòng này chưa có vật liệu, không có gì để xoá.",Grey);
+    else Say("✓  "+(undo>0?"Đã huỷ "+undo+" mục đang chờ. ":"")+(del>0?del+" loại chờ xoá vật liệu, bấm Ghi vào Creo để thực hiện.":""),Green);
   }
   void EditLib(){ using(var f=new LibForm(Mats)) if(f.ShowDialog(this)==DialogResult.OK) try{ MatLib.Save(P("vat_lieu.txt"),f.Result); LoadMats(); Say("✓  Đã lưu thư viện: "+f.Result.Count+" vật liệu.",Green); }catch(Exception e){ lastError=e.Message; Say("Không lưu được thư viện: "+e.Message,Color.Firebrick); } }
   // Ghi file viec cho tung phien Creo. Tra ve cac phien co viec, hoac null neu co vat lieu khong con trong thu vien
   Dictionary<string,int> jobs=new Dictionary<string,int>();
   public string WriteJobs(){
     jobs.Clear(); foreach(var f in Directory.GetFiles(Dir,"*gan_*.txt")) Del(f);
-    var miss=PendHere().Select(id=>Pend[id]).Distinct().Where(n=>!Mats.Any(m=>m.Name==n)).ToArray(); if(miss.Length>0) return "Không còn trong thư viện: "+string.Join(", ",miss)+". Hãy thêm lại hoặc gán vật liệu khác.";
-    foreach(var s in Sess){ var sb=new StringBuilder(); int n=0; foreach(var g in Parts(s.Root).Where(k=>Pend.ContainsKey(Bom.Id(k))).GroupBy(k=>k.Sys)){ var m=Mats.First(x=>x.Name==Pend[Bom.Id(g.First())]); sb.Append("G\t"+g.Key+"\t"+m.Name+"\t"+(long)Math.Round(m.Dens*1e6)+"\r\n"); n++; }
+    var miss=PendHere().Select(id=>Pend[id]).Distinct().Where(n=>n!=""&&!Mats.Any(m=>m.Name==n)).ToArray(); if(miss.Length>0) return "Không còn trong thư viện: "+string.Join(", ",miss)+". Hãy thêm lại hoặc gán vật liệu khác.";
+    foreach(var s in Sess){ var sb=new StringBuilder(); int n=0; foreach(var g in Parts(s.Root).Where(k=>Pend.ContainsKey(Bom.Id(k))).GroupBy(k=>k.Sys)){ string v=Pend[Bom.Id(g.First())]; sb.Append("G\t"+g.Key+"\t"+v+"\t"+(v==""?0:(long)Math.Round(Mats.First(x=>x.Name==v).Dens*1e6))+"\r\n"); n++; }
       if(n>0){ File.WriteAllText(P("gan_"+s.Id.Substring(6)+".txt"),sb+"HET\r\n",new UTF8Encoding(false)); jobs[s.Id]=n; } }
     return null;
   }
@@ -356,7 +365,7 @@ public class Wizard : Form {
     return sb.ToString();
   }
   void WriteCreo(){
-    try{ int n=PendHere().Count; if(MessageBox.Show(this,"Ghi vật liệu và khối lượng riêng cho "+n+" loại chi tiết vào model đang mở trong Creo?\n\nMàu chi tiết giữ nguyên. Creo không tự lưu model. Lần đầu nên thử trên bản sao.","Ghi vào Creo",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
+    try{ int n=PendHere().Count, d=PendHere().Count(id=>Pend[id]==""); if(MessageBox.Show(this,(n>d?"Ghi vật liệu và khối lượng riêng cho "+(n-d)+" loại chi tiết.\n":"")+(d>0?"Xoá vật liệu của "+d+" loại chi tiết (khối lượng riêng giữ nguyên).\n":"")+"\nThực hiện trên model đang mở trong Creo?\n\nMàu chi tiết giữ nguyên. Creo không tự lưu model. Lần đầu nên thử trên bản sao.","Ghi vào Creo",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
       string e=WriteJobs(); if(e!=null){ Say(e,Color.Firebrick); return; } using(var f=new WriteForm(GanCmd,JobState)) f.ShowDialog(this); foreach(var x in Directory.GetFiles(Dir,"*gan_*.txt")) Del(x); Fill();
     }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
   }
