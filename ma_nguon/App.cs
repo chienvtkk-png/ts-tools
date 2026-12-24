@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.Linq;
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle("TS Tools - ban dung thu")]
-[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 public class Node { public string Name="", Sys="", Key=""; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
@@ -48,13 +48,6 @@ public static class Bom {
       else if(merge&&!r.Machine.Split(new[]{"; "},StringSplitOptions.None).Contains(m)) r.Machine+="; "+m;
       r.Qty++;
     }
-  }
-  static string Q(string s){ if(s.Length>0&&"=+-@".IndexOf(s[0])>=0) s="'"+s; return "\""+s.Replace("\"","\"\"")+"\""; }
-  public static string Csv(List<Row> rows){
-    string d=System.Globalization.CultureInfo.CurrentCulture.TextInfo.ListSeparator; var sb=new StringBuilder();
-    sb.Append(string.Join(d,new[]{"STT",Q("Máy"),Q("Tên chi tiết"),Q("Số lượng"),Q("Ghi chú")})+"\r\n"); int i=0;
-    foreach(var r in rows) sb.Append(string.Join(d,new[]{(++i).ToString(),Q(r.Machine),Q(r.Name),r.Qty.ToString(),Q(r.Bad?"Tên mặc định, cần đặt lại":"")})+"\r\n");
-    return sb.ToString();
   }
 }
 public class Update { public Version Ver; public string Sha="", Note="", Src=""; }
@@ -211,11 +204,13 @@ public class Wizard : Form {
     if(Rows.Count==0) Say("Chưa có chi tiết nào. Hãy tích một hoặc nhiều cụm bên trái.",Grey);
     else Say("Tổng "+Rows.Sum(r=>r.Qty)+" chi tiết, "+Rows.Count+" dòng."+(bad>0?" "+bad+" dòng chưa đặt tên (tô vàng).":""),Green);
   }
+  // Ten cac cum tich o cap cao nhat (bo qua cum con cua cum da tich)
+  public List<string> Picked(){ return Each(tree.Nodes).Where(t=>t.Checked&&(t.Parent==null||!t.Parent.Checked)).Select(t=>t.Parent==null?"Toàn bộ "+t.Text:t.Text).ToList(); }
   public void Act(){
     try{
       if(Step==0){ Install(); Go(0); }
       else if(Step==2){ Clipboard.SetText(cmd.Text); act.Text="Đã chép ✓"; }
-      else if(Step==3){ string f=P("bom_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".csv"); File.WriteAllText(f,Bom.Csv(Rows),new UTF8Encoding(true)); Process.Start(f); }
+      else if(Step==3){ var t=DateTime.Now; string f=P(Xlsx.FileName(Rows,t)); Xlsx.Write(f,Rows,Picked(),merge.Checked,t); Say("✓  Đã lưu: "+f,Green); Process.Start(f); }
     }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
   }
   string Script(){ using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("tool.lsp"))) return r.ReadToEnd().Replace("@DIR@",Fwd); }
@@ -229,7 +224,7 @@ public class Wizard : Form {
     MessageBox.Show(this,s+"\r\n\r\nThông tin trên đã được sao chép. Hãy dán vào khung chat cho Claude, kèm ảnh chụp thông báo lỗi trong Creo.","Báo lỗi");
   }
   public void Clean(bool ask){
-    if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM (.csv) bạn đã xuất được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
+    if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM bạn đã xuất được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
     Wipe(); foreach(var f in new[]{Lsp,"ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);

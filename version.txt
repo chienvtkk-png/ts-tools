@@ -1,5 +1,3 @@
-0.3.2
-6f1a3e8dbfa4092de54137f8002b792b6af3becd26a12e79c5725d907da5494f
-Hiện đúng tên tiếng Việt có dấu.
-Xếp cụm theo thứ tự tên như trong Creo.
-Sau khi cập nhật, dán lại lệnh trong từng Creo.
+0.4
+63f6cde058cf08a3f83913d3cca16827dd2303c7a3b7b4bb62165814ee408b4b
+Xuất Excel (.xlsx) có tiêu đề, khung, màu, dòng tổng cộng và sẵn khổ in A4.
