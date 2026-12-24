@@ -1,4 +1,5 @@
-0.4.1
-6cdd36d4a20862bf7b18d1e65d7b8b3fba83be68b79a024547fdbab784e0351f
-Đổi tên phần mềm thành TKC Design Tools, có số phiên bản ở cuối tên.
-Tô vàng cả các tên như p1.1.
+0.4.2
+58029d77da27b04b2af9a31593ddec3ec32c4b3ad51804b4244b798cba92c933
+Cây hiện cả chi tiết, tích chọn được từng chi tiết.
+Thứ tự giống Creo (chữ hoa trước chữ thường).
+Sửa chữ bị cắt khi màn hình phóng 125% trở lên.
