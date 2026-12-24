@@ -1,7 +1,14 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.Linq;
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
-[assembly: AssemblyTitle("TS Tools - ban dung thu")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyTitle(App.Name)]
+[assembly: AssemblyProduct(App.Name)]
+[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyFileVersion("0.4.1.0")]
+
+public static class App {
+  public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
+  public static string Full{ get{ return Name+" v"+Wizard.V(Updater.Current); } }
+}
 
 public class Node { public string Name="", Sys="", Key=""; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
@@ -30,7 +37,7 @@ public class Session {
 }
 public class Row { public string Machine, Name; public int Qty; public bool Bad; }
 public static class Bom {
-  public static bool IsDefault(string n){ return n.Length>1&&(n[0]=='p'||n[0]=='P')&&n.Skip(1).All(c=>c>='0'&&c<='9'); }
+  public static bool IsDefault(string n){ return System.Text.RegularExpressions.Regex.IsMatch(n,@"^[pP][0-9]+(\.[0-9]+)*$"); }
   // checkedKeys: cac cum duoc tich. Moi cum tich dong gop cac chi tiet nam TRUC TIEP trong no.
   public static List<Row> Build(IEnumerable<Session> ss,HashSet<string> on,bool merge){
     var rows=new List<Row>(); var map=new Dictionary<string,Row>();
@@ -92,7 +99,7 @@ public class Wizard : Form {
     for(int i=0;i<h.Length;i++){ g.Columns.Add("c"+i,h[i]); g.Columns[i].Width=w[i]; }
   }
   public Wizard(string dir){
-    Dir=dir; Text="TS Tools – bản dùng thử cho Creo Elements/Direct"; ClientSize=new Size(1060,640);
+    Dir=dir; Text=App.Full; ClientSize=new Size(1060,640);
     FormBorderStyle=FormBorderStyle.FixedSingle; MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
     Font=new Font("Segoe UI",10f); BackColor=Color.White; AutoScaleMode=AutoScaleMode.None;
     var side=new Panel{Bounds=new Rectangle(0,0,170,640),BackColor=Color.FromArgb(240,243,247)}; Controls.Add(side);
@@ -140,7 +147,7 @@ public class Wizard : Form {
     } else { body.Text="Tích cụm bên trái, danh sách chi tiết bên phải đổi theo. Tích cụm cha sẽ tích luôn cụm con; bỏ tích cụm con để loại ra."; act.Text="Mở bằng Excel"; BuildTree(); }
     Poll();
   }
-  static string V(Version v){ return v.Major+"."+v.Minor+(v.Build>0?"."+v.Build:""); }
+  public static string V(Version v){ return v.Major+"."+v.Minor+(v.Build>0?"."+v.Build:""); }
   // Tu cap nhat file lenh da cai khi phan mem len ban moi
   public void Refresh2(){ try{ if(File.Exists(P(Lsp))&&!Installed()) Write(); }catch(Exception e){ lastError=e.Message; } Go(0); }
   public void CheckUpdate(bool manual){
@@ -219,7 +226,7 @@ public class Wizard : Form {
   public void Wipe(){ if(Directory.Exists(Dir)) foreach(var f in Directory.GetFiles(Dir,"phien_*.txt")) Del(f); made=0; }
   void Del(string f){ try{ File.Delete(f); }catch(Exception e){ lastError=e.Message; } }
   void Report(){
-    string s="TS Tools "+V(Updater.Current)+" | Bước "+(Step+1)+" ("+Names[Step]+")\r\nWindows: "+Environment.OSVersion+"\r\nSố Creo đang chạy: "+CreoCount()+"\r\nĐã cài: "+Installed()+"\r\nSố phiên đã nhận: "+Sess.Count+"\r\nThư mục: "+Dir+"\r\nLỗi: "+(lastError==""?"(không ghi nhận)":lastError);
+    string s=App.Full+" | Bước "+(Step+1)+" ("+Names[Step]+")\r\nWindows: "+Environment.OSVersion+"\r\nSố Creo đang chạy: "+CreoCount()+"\r\nĐã cài: "+Installed()+"\r\nSố phiên đã nhận: "+Sess.Count+"\r\nThư mục: "+Dir+"\r\nLỗi: "+(lastError==""?"(không ghi nhận)":lastError);
     try{ Clipboard.SetText(s); }catch(Exception){ }
     MessageBox.Show(this,s+"\r\n\r\nThông tin trên đã được sao chép. Hãy dán vào khung chat cho Claude, kèm ảnh chụp thông báo lỗi trong Creo.","Báo lỗi");
   }
@@ -230,7 +237,32 @@ public class Wizard : Form {
     Go(0); Say("Đã gỡ công cụ.",Green);
   }
 }
-public static class Program { [STAThread] public static void Main(){ Application.EnableVisualStyles();
-  string d=@"C:\TS_Tools"; if(!Directory.Exists(d)&&Directory.Exists(@"C:\Users\Public\TS_Tools")) d=@"C:\Users\Public\TS_Tools";
-  var w=new Wizard(d); w.Wipe(); w.Refresh2(); try{ File.Delete(Application.ExecutablePath+".old"); }catch(Exception){ }
-  w.Shown+=delegate{ w.CheckUpdate(false); }; Application.Run(w); } }
+public static class Program {
+  // Ban cu ten TS_Tools.exe: tao file ten moi canh do, mo file moi roi thoat. Loi thi cu chay tiep nhu thuong.
+  public static string Migrate(string exe){
+    if(!Path.GetFileName(exe).Equals(App.OldExe,StringComparison.OrdinalIgnoreCase)) return null;
+    try{
+      string neu=Path.Combine(Path.GetDirectoryName(exe),App.Name+".exe");
+      if(!File.Exists(neu)||AssemblyName.GetAssemblyName(neu).Version<Updater.Current) File.Copy(exe,neu,true);
+      return neu;
+    }catch(Exception){ return null; }
+  }
+  // Don file cu sau khi da chay bang ten moi (file cu co the con dang dong nen thu lai vai lan)
+  public static void CleanOld(string exe,int tries){
+    var old=new List<string>{exe+".old"};
+    if(Path.GetFileName(exe).Equals(App.Name+".exe",StringComparison.OrdinalIgnoreCase)){ string o=Path.Combine(Path.GetDirectoryName(exe),App.OldExe); old.Add(o); old.Add(o+".old"); }
+    for(int i=0;i<tries;i++){
+      old.RemoveAll(f=>{ try{ if(File.Exists(f)&&AssemblyName.GetAssemblyName(f).Name=="TS_Tools") File.Delete(f); return true; }catch(BadImageFormatException){ return true; }catch(Exception){ return false; } });
+      if(old.Count==0) return; Thread.Sleep(500);
+    }
+  }
+  [STAThread] public static void Main(){
+    string exe=Application.ExecutablePath, neu=Migrate(exe);
+    if(neu!=null) try{ Process.Start(neu); return; }catch(Exception){ }
+    ThreadPool.QueueUserWorkItem(delegate{ CleanOld(exe,20); });
+    Application.EnableVisualStyles();
+    string d=@"C:\TS_Tools"; if(!Directory.Exists(d)&&Directory.Exists(@"C:\Users\Public\TS_Tools")) d=@"C:\Users\Public\TS_Tools";
+    var w=new Wizard(d); w.Wipe(); w.Refresh2();
+    w.Shown+=delegate{ w.CheckUpdate(false); }; Application.Run(w);
+  }
+}

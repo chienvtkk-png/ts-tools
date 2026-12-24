@@ -1,3 +1,4 @@
-0.4
-63f6cde058cf08a3f83913d3cca16827dd2303c7a3b7b4bb62165814ee408b4b
-Xuất Excel (.xlsx) có tiêu đề, khung, màu, dòng tổng cộng và sẵn khổ in A4.
+0.4.1
+6cdd36d4a20862bf7b18d1e65d7b8b3fba83be68b79a024547fdbab784e0351f
+Đổi tên phần mềm thành TKC Design Tools, có số phiên bản ở cuối tên.
+Tô vàng cả các tên như p1.1.
