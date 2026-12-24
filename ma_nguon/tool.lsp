@@ -24,21 +24,27 @@
 
 ;; Cac doi tuong cap cao nhat trong phien
 (defun ts-roots ()
-  (let* ((root (sd-pathname-to-obj "/"))
-         (objs (if root (remove-if-not #'ts-keep-p (sd-inq-obj-children root)) nil)))
-    (or objs
-        ;; cach du phong neu "/" khong dung duoc
-        (append
-         (sd-call-cmds (get_selection :focus_type *sd-assembly-seltype*
-                                      :select :all_at_top))
-         (sd-call-cmds (get_selection :focus_type *sd-part-seltype*
-                                      :select :all_at_top))))))
+  (let ((root (sd-pathname-to-obj "/")))
+    (if root (remove-if-not #'ts-keep-p (sd-inq-obj-children root)) nil)))
 
-;; Moi dong: A/P <tab> cap <tab> ten [<tab> ma noi dung]
+;; Ten vat lieu dang gan (cung thuoc tinh ma Part Library dung), "" neu chua co
+(defun ts-mat (p)
+  (let ((m (sd-inq-item-attribute p "WERKSTOFF" :WERKSTOFF :attachment :contents)))
+    (unless (stringp m)
+      (setq m (sd-inq-item-attribute p "WERKSTOFF" :WERKSTOFF :attachment :instance)))
+    (if (stringp m) m "")))
+
+;; Ty trong goc, tinh theo 1e-9 g/mm3; 0 neu chua dat
+(defun ts-dens (p)
+  (let ((d (sd-inq-part-density p :contents)))
+    (if (numberp d) (round (* d 1000000000)) 0)))
+
+;; Moi dong: A/P <tab> cap <tab> ten [<tab> ma noi dung <tab> vat lieu <tab> ty trong]
 (defun ts-dump (s obj depth)
   (if (sd-inq-part-p obj)
-      (format s "P~A~D~A~A~A~A~%" *ts-tab* depth *ts-tab*
-              (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj))
+      (format s "P~A~D~A~A~A~A~A~A~A~D~%" *ts-tab* depth *ts-tab*
+              (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj)
+              *ts-tab* (ts-mat obj) *ts-tab* (ts-dens obj))
     (progn
       (format s "A~A~D~A~A~%" *ts-tab* depth *ts-tab* (sd-inq-obj-basename obj))
       (dolist (child (sd-inq-obj-children obj))

@@ -1,6 +1,6 @@
 # TKC Design Tools
 
-Công cụ hỗ trợ Creo Elements/Direct Modeling: đọc cây cụm từ nhiều cửa sổ Creo, chọn cụm và xuất danh sách chi tiết. Chỉ đọc model, không sửa.
+Công cụ hỗ trợ Creo Elements/Direct Modeling: đọc cây cụm từ nhiều cửa sổ Creo, chọn cụm và xuất danh sách chi tiết. Gán vật liệu cho chi tiết khi người dùng bấm Ghi vào Creo; các chức năng khác chỉ đọc model.
 
 - `TS_Tools.exe`: phần mềm TKC Design Tools. Giữ tên file này trên kho vì các bản đã cài tải cập nhật theo tên đó; khi chạy, phần mềm tự đổi thành `TKC Design Tools.exe`.
 - `version.txt`: phiên bản, mã SHA-256 của file exe, nội dung thay đổi.
@@ -8,7 +8,7 @@ Công cụ hỗ trợ Creo Elements/Direct Modeling: đọc cây cụm từ nhi�
 
 ```
 cd ma_nguon
-sh build.sh -out:../TS_Tools.exe App.cs Xlsx.cs
+sh build.sh -out:../TS_Tools.exe App.cs Xlsx.cs Mat.cs
 ```
 
 Không đưa model, BOM hoặc dữ liệu công ty lên kho này vì kho ở chế độ công khai.

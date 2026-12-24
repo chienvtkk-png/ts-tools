@@ -22,10 +22,10 @@ public static class Xlsx {
   public static void Write(string path,List<Row> rows,List<string> picked,bool merged,DateTime now){
     var nm=Short(rows); Func<Row,string> mac=r=>string.Join("; ",r.Machine.Split(new[]{"; "},StringSplitOptions.None).Select(m=>nm[m]).ToArray());
     bool one=nm.Count==1; int bad=rows.Count(r=>r.Bad), first=8, last=first+rows.Count-1, tot=last+1;
-    // Cot: STT | (May) | Ten chi tiet | So luong | Ghi chu
-    var head=one?new[]{"STT","Tên chi tiết","Số lượng","Ghi chú"}:new[]{"STT","Máy","Tên chi tiết","Số lượng","Ghi chú"};
-    var wid=one?new[]{7.0,56,12,24}:new[]{7.0,34,42,12,20};
-    int nc=head.Length; Func<int,string> col=i=>((char)('A'+i)).ToString(); string end=col(nc-1), q=col(nc-2);
+    // Cot: STT | (May) | Ten chi tiet | So luong | Vat lieu | Ghi chu
+    var head=one?new[]{"STT","Tên chi tiết","Số lượng","Vật liệu","Ghi chú"}:new[]{"STT","Máy","Tên chi tiết","Số lượng","Vật liệu","Ghi chú"};
+    var wid=one?new[]{7.0,46,12,20,18}:new[]{7.0,30,38,12,19,17};
+    int nc=head.Length; Func<int,string> col=i=>((char)('A'+i)).ToString(); string end=col(nc-1), mt=col(nc-2), q=col(nc-3);
     var sb=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr><dimension ref=\"A1:"+end+tot+"\"/><sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\"><pane ySplit=\"7\" topLeftCell=\"A8\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\" activeCell=\"A8\" sqref=\"A8\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"18\"/><cols>");
     for(int i=0;i<nc;i++) sb.Append("<col min=\""+(i+1)+"\" max=\""+(i+1)+"\" width=\""+wid[i].ToString(System.Globalization.CultureInfo.InvariantCulture)+"\" customWidth=\"1\"/>");
     sb.Append("</cols><sheetData>");
@@ -35,17 +35,17 @@ public static class Xlsx {
     row(2,19,S("A2",2,"Máy:")+S("B2",3,Cut(one?nm.Values.First():nm.Count+" máy"+(merged?" (đã cộng gộp theo tên)":""),80)));
     row(3,19,S("A3",2,"Cụm:")+S("B3",3,Cut(pk,80)));
     row(4,19,S("A4",2,"Ngày:")+S("B4",3,now.ToString("dd'/'MM'/'yyyy HH:mm")));
-    row(5,19,S("A5",2,"Tổng:")+S("B5",3,rows.Sum(r=>(long)r.Qty)+" chi tiết, "+rows.Count+" loại"+(bad>0?", "+bad+" loại chưa đặt tên (tô vàng)":"")));
+    row(5,19,S("A5",2,"Tổng:")+S("B5",3,rows.Sum(r=>(long)r.Qty)+" chi tiết, "+rows.Count+" loại"+(bad>0?", "+bad+" loại chưa đặt tên (tô vàng)":"")+(rows.Any(r=>r.NoMat)?", "+rows.Count(r=>r.NoMat)+" loại chưa có vật liệu":"")));
     row(6,8,"");
     row(7,26,string.Concat(head.Select((h,i)=>S(col(i)+"7",4,h)).ToArray()));
     for(int k=0;k<rows.Count;k++){
       var r=rows[k]; int n=first+k, b=r.Bad?4:0; string m=mac(r), x=N("A"+n,5+b,k+1); int c=1, ln=1;
       if(!one){ x+=S("B"+n,6+b,m); ln=Lines(m,wid[1]); c=2; }
-      ln=Math.Max(ln,Lines(r.Name,wid[c])); x+=S(col(c)+n,6+b,r.Name)+N(q+n,7+b,r.Qty)+S(end+n,8+b,r.Bad?"Chưa đặt tên":""); row(n,Math.Min(400,5+15*ln),x);
+      ln=Math.Max(Math.Max(ln,Lines(r.Name,wid[c])),Lines(r.Mat,wid[nc-2])); x+=S(col(c)+n,6+b,r.Name)+N(q+n,7+b,r.Qty)+S(mt+n,6+b,r.Mat)+S(end+n,8+b,r.Bad?"Chưa đặt tên":""); row(n,Math.Min(400,5+15*ln),x);
     }
-    string tx=S("A"+tot,13,"Tổng cộng"); for(int i=1;i<nc-2;i++) tx+=S(col(i)+tot,13,""); 
-    tx+="<c r=\""+q+tot+"\" s=\"14\"><f>SUBTOTAL(109,"+q+first+":"+q+last+")</f><v>"+rows.Sum(r=>(long)r.Qty)+"</v></c>"+S(end+tot,13,""); row(tot,24,tx);
-    sb.Append("</sheetData><autoFilter ref=\"A7:"+end+last+"\"/><mergeCells count=\"2\"><mergeCell ref=\"A1:"+end+"1\"/><mergeCell ref=\"A"+tot+":"+col(nc-3)+tot+"\"/></mergeCells><printOptions horizontalCentered=\"1\"/><pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.6\" header=\"0.3\" footer=\"0.3\"/><pageSetup paperSize=\"9\" orientation=\"portrait\" fitToWidth=\"1\" fitToHeight=\"0\"/><headerFooter><oddFooter>&amp;L&amp;\"Tahoma\"&amp;9"+App.Full+"&amp;R&amp;\"Tahoma\"&amp;9Trang &amp;P / &amp;N</oddFooter></headerFooter></worksheet>");
+    string tx=S("A"+tot,13,"Tổng cộng"); for(int i=1;i<nc-3;i++) tx+=S(col(i)+tot,13,""); 
+    tx+="<c r=\""+q+tot+"\" s=\"14\"><f>SUBTOTAL(109,"+q+first+":"+q+last+")</f><v>"+rows.Sum(r=>(long)r.Qty)+"</v></c>"+S(mt+tot,13,"")+S(end+tot,13,""); row(tot,24,tx);
+    sb.Append("</sheetData><autoFilter ref=\"A7:"+end+last+"\"/><mergeCells count=\"2\"><mergeCell ref=\"A1:"+end+"1\"/><mergeCell ref=\"A"+tot+":"+col(nc-4)+tot+"\"/></mergeCells><printOptions horizontalCentered=\"1\"/><pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.6\" header=\"0.3\" footer=\"0.3\"/><pageSetup paperSize=\"9\" orientation=\"portrait\" fitToWidth=\"1\" fitToHeight=\"0\"/><headerFooter><oddFooter>&amp;L&amp;\"Tahoma\"&amp;9"+App.Full+"&amp;R&amp;\"Tahoma\"&amp;9Trang &amp;P / &amp;N</oddFooter></headerFooter></worksheet>");
     // --- kieu dang
     Func<int,int,int,string,string,string> xf=(f,fi,bo,h,extra)=>"<xf numFmtId=\"0\" fontId=\""+f+"\" fillId=\""+fi+"\" borderId=\""+bo+"\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\""+h+"\" vertical=\"center\""+extra+"/></xf>";
     var xs=new List<string>{xf(0,0,0,"general",""),xf(1,0,0,"center",""),xf(2,0,0,"left",""),xf(0,0,0,"left",""),xf(3,2,1,"center"," wrapText=\"1\"")};

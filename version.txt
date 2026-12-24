@@ -1,5 +1,6 @@
-0.5
-92b3837b821ebd3d83670045bfd7bb3ee9fc4cdc6a881450eaed4c7598b59637
-Phóng to, kéo giãn cửa sổ; nhấn F11 để xem toàn màn hình.
-Giao diện mới, có biểu tượng riêng.
-Kéo được vạch ngăn giữa cây cụm và danh sách.
+0.6
+aa348774c6b953d96ebc4310d89d4e95c9b88d8192fa86c04f6eee63d5c39924
+Thêm cột Vật liệu trong danh sách và Excel.
+Thư viện vật liệu riêng, sửa và dùng chung được.
+Gán vật liệu hàng loạt và ghi vào model Creo.
+Sau khi cập nhật, dán lại lệnh trong từng Creo.
