@@ -2,15 +2,15 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.6.1.0")]
-[assembly: AssemblyFileVersion("0.6.1.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyFileVersion("0.7.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
   public static string Full{ get{ return Name+" v"+Wizard.V(Updater.Current); } }
 }
 
-public class Node { public string Name="", Sys="", Key="", Mat=""; public bool Part; public List<Node> Kids=new List<Node>(); }
+public class Node { public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
   public string Id, Label; public DateTime Time; public Node Root=new Node();
   public int Count(bool part){ return Cnt(Root,part); }
@@ -25,7 +25,7 @@ public class Session {
       if(f[0]=="HET"){ Sort(s.Root); return s; }
       if(f.Length<3||!int.TryParse(f[1],out d)||d<0||d>=stack.Count) continue;
       stack.RemoveRange(d+1,stack.Count-d-1); var up=stack[d];
-      var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Key=up.Key+"/"+f[2]};
+      var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Kind=f.Length>6?f[6]:"",Key=up.Key+"/"+f[2]};
       up.Kids.Add(n); if(!n.Part) stack.Add(n);
     }
     return null;
@@ -35,7 +35,8 @@ public class Session {
     catch(DecoderFallbackException){ return Encoding.Default.GetString(b); }
   }
 }
-public class Row { public string Machine, Name; public int Qty; public bool Bad, Pend; public List<string> Mats=new List<string>(); public HashSet<string> Ids=new HashSet<string>(); // Ids: ma noi dung
+public class Row { public string Machine, Name; public int Qty; public bool Bad, Pend, Surf; public int Size; // Size>0: cum da gom, gom bao nhieu manh
+  public List<string> Mats=new List<string>(); public HashSet<string> Ids=new HashSet<string>(); // Ids: ma noi dung
   public string Mat{ get{ return string.Join(" / ",Mats.Where(m=>m!="").ToArray())+(Mats.Contains("")&&Mats.Count>1?" / (thiếu)":""); } } public bool NoMat{ get{ return Mats.Contains(""); } } }
 public static class Bom {
   // Khoa nho vat lieu: ma noi dung cua Creo (cac ban the hien dung chung co cung ma)
@@ -47,8 +48,14 @@ public static class Bom {
     foreach(var s in ss) Walk(s,s.Root,null,on,merge,rows,map,pend);
     return rows;
   }
+  static string TkcBase(Node k){ return global::Gom.Base(k.Name); }
   static void Walk(Session s,Node n,string top,HashSet<string> on,bool merge,List<Row> rows,Dictionary<string,Row> map,Dictionary<string,string> pend){
     foreach(var k in n.Kids){
+      if(k.Gom){
+        if(!on.Contains(k.Key)) continue; string gm=s.Label+" · "+(top??k.Name), nm=TkcBase(k), a="K\t"+(merge?"":gm)+"\t"+k.Sys, b="K\t"+(merge?"":gm)+"\t="+nm+"\t"+k.Size; Row gr;
+        if(!map.TryGetValue(a,out gr)&&!map.TryGetValue(b,out gr)){ gr=new Row{Machine=gm,Name=nm,Size=k.Size}; rows.Add(gr); } map[a]=gr; map[b]=gr;
+        if(merge&&!gr.Machine.Split(new[]{"; "},StringSplitOptions.None).Contains(gm)) gr.Machine+="; "+gm; gr.Qty++; continue;
+      }
       if(!k.Part){ Walk(s,k,top??k.Name,on,merge,rows,map,pend); continue; }
       if(!on.Contains(k.Key)) continue;
       string m=s.Label+" · "+(top??"(chi tiết rời)"); bool bad=IsDefault(k.Name);
@@ -56,7 +63,7 @@ public static class Bom {
       string key=merge&&!bad?"N\t"+k.Name:"S\t"+m+"\t"+(k.Sys==""?k.Key:k.Sys);
       Row r; if(!map.TryGetValue(key,out r)){ r=new Row{Machine=m,Name=k.Name,Bad=bad}; map[key]=r; rows.Add(r); }
       else if(merge&&!r.Machine.Split(new[]{"; "},StringSplitOptions.None).Contains(m)) r.Machine+="; "+m;
-      r.Qty++; string id=Id(k), w; if(pend.TryGetValue(id,out w)) r.Pend=true; else w=k.Mat; if(!r.Mats.Contains(w)) r.Mats.Add(w); if(k.Sys!="") r.Ids.Add(id);
+      if(k.Kind=="F"||k.Kind=="W"||k.Kind=="E") r.Surf=true; r.Qty++; string id=Id(k), w; if(pend.TryGetValue(id,out w)) r.Pend=true; else w=k.Mat; if(!r.Mats.Contains(w)) r.Mats.Add(w); if(k.Sys!="") r.Ids.Add(id);
     }
   }
 }
@@ -135,7 +142,7 @@ public class Wizard : Form {
   public string Dir; public int Step=0; public List<Session> Sess=new List<Session>(); public List<Row> Rows=new List<Row>();
   static readonly string[] Names={"Cài đặt","Mở Creo","Lấy dữ liệu","Chọn cụm"}; const string Lsp="ts_doc_cum.lsp", LspGan="ts_gan_vat_lieu.lsp";
   StepItem[] nav=new StepItem[4]; Label title=new Label(), body=new Label(), status=new Label();
-  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
+  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public CheckBox auto=new CheckBox(); Btn gomB=new Btn(), tachB=new Btn(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
   Panel side=new Panel(), foot=new Card(); Card card=new Card(), listCard=new Card(), left=new Card(), right=new Card(); SplitContainer split=new SplitContainer(); Label hList=new Label(), hTree=new Label(), hGrid=new Label(), brand=new Label();
   public CheckBox merge=new CheckBox(); public TreeView tree=new Tree(); DataGridView grid=new DataGridView(), list=new DataGridView(); System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
   static readonly Color Green=Ui.Green, Grey=Ui.Grey;
@@ -150,11 +157,11 @@ public class Wizard : Form {
   public static int Z(int v){ return (int)Math.Round(v*K); }
   static Rectangle R(int x,int y,int w,int h){ return new Rectangle(Z(x),Z(y),Z(w),Z(h)); }
   public static Font Fnt(string n,float pt,FontStyle st=FontStyle.Regular){ return new Font(n,pt*96f/72f*K,st,GraphicsUnit.Pixel); }
-  // Bieu tuong ve san: 0 = cum, 1 = chi tiet, 2 = cua so Creo
+  // Bieu tuong ve san: 0 = cum, 1 = chi tiet, 2 = cua so Creo, 3 = cum da gom
   static ImageList Icons(){
     var l=new ImageList{ColorDepth=ColorDepth.Depth32Bit,ImageSize=new Size(Z(16),Z(16))};
-    for(int i=0;i<3;i++){ var b=new Bitmap(Z(16),Z(16)); using(var g=Graphics.FromImage(b)){ g.ScaleTransform(K,K);
-      if(i==0){ Box(g,1,2,8,Color.FromArgb(70,130,200)); Box(g,7,7,8,Color.FromArgb(0,95,170)); } else if(i==1) Box(g,3,4,10,Color.FromArgb(40,150,140));
+    for(int i=0;i<4;i++){ var b=new Bitmap(Z(16),Z(16)); using(var g=Graphics.FromImage(b)){ g.ScaleTransform(K,K);
+      if(i==0){ Box(g,1,2,8,Color.FromArgb(70,130,200)); Box(g,7,7,8,Color.FromArgb(0,95,170)); } else if(i==1) Box(g,3,4,10,Color.FromArgb(40,150,140)); else if(i==3) Box(g,1,2,13,Color.FromArgb(225,140,30));
       else { g.FillRectangle(Brushes.SlateGray,1,2,14,10); g.FillRectangle(Brushes.White,2,4,12,7); g.FillRectangle(Brushes.SlateGray,5,13,6,2); } } l.Images.Add(b); }
     return l;
   }
@@ -190,15 +197,19 @@ public class Wizard : Form {
     Setup(grid,new[]{"STT","Máy","Tên chi tiết","SL","Vật liệu","Ghi chú"},new[]{50,-40,-60,46,120,110}); grid.MultiSelect=true;
     pick.DropDownStyle=ComboBoxStyle.DropDown; pick.AutoCompleteMode=AutoCompleteMode.SuggestAppend; pick.AutoCompleteSource=AutoCompleteSource.ListItems; pick.MaxDropDownItems=16; LoadMats();
     B(give,"Gán",0,delegate{ Give(); }); B(drop,"Xoá",1,delegate{ Ungive(); }); B(lib,"Thư viện",1,delegate{ EditLib(); }); B(write,"Ghi vào Creo",1,delegate{ WriteCreo(); });
-    tree.CheckBoxes=true; tree.ImageList=Icons(); tree.ItemHeight=Z(26); tree.Indent=Z(20); tree.HideSelection=true; tree.BorderStyle=BorderStyle.None; tree.ShowLines=false; tree.ForeColor=Ui.Ink; tree.BackColor=Color.White;
+    tree.CheckBoxes=true; tree.ImageList=Icons(); tree.ItemHeight=Z(26); tree.Indent=Z(20); tree.HideSelection=false; tree.BorderStyle=BorderStyle.None; tree.ShowLines=false; tree.ForeColor=Ui.Ink; tree.BackColor=Color.White;
     tree.HandleCreated+=delegate{ try{ SetWindowTheme(tree.Handle,"explorer",null); }catch(Exception){ } };
     tree.AfterCheck+=(o,e)=>{ if(busy) return; busy=true; Cascade(e.Node,e.Node.Checked); busy=false; Fill(); };
+    auto.Text="Tự gom hàng nhập"; auto.Checked=true; LoadRule(); auto.CheckedChanged+=delegate{ SaveRule(); if(Step==3){ Remember(); BuildTree(); } }; gomB.Font=tachB.Font=Fnt("Segoe UI",9f);
+    B(gomB,"Gom",1,delegate{ SetGom(SelKey(),true); }); B(tachB,"Tách",1,delegate{ SetGom(SelKey(),false); });
+    var menu=new ContextMenuStrip(); menu.Items.Add("Gom thành 1 món",null,delegate{ SetGom(SelKey(),true); }); menu.Items.Add("Tách ra các chi tiết",null,delegate{ SetGom(SelKey(),false); });
+    tree.NodeMouseClick+=(o,e)=>{ if(e.Button!=MouseButtons.Right) return; tree.SelectedNode=e.Node; var n=Find((string)e.Node.Tag); if(n==null) return; menu.Items[0].Enabled=!n.Gom; menu.Items[1].Enabled=n.Gom; menu.Show(tree,e.Location); };
     B(all,"Chọn tất cả",1,delegate{ SetAll(true); }); B(none,"Bỏ chọn",1,delegate{ SetAll(false); }); all.Font=none.Font=wipe.Font=Fnt("Segoe UI",9f);
     merge.Text="Cộng gộp các máy theo tên"; merge.CheckedChanged+=delegate{ Fill(); };
     B(err,"Tôi gặp lỗi",1,delegate{ Report(); }); B(clean,"Gỡ công cụ",1,delegate{ Clean(true); }); B(wipe,"Xoá danh sách",1,delegate{ Wipe(); Poll(); });
     B(back,"Quay lại",1,delegate{ Go(Step-1); }); B(next,"Tiếp tục",0,delegate{ if(Step==3) Close(); else Go(Step+1); });
     Head(hList,"Dữ liệu đã nhận",listCard); Head(hTree,"Cây cụm",left); Head(hGrid,"Danh sách chi tiết",right);
-    card.Controls.AddRange(new Control[]{body,cmd,act,status}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write}); foot.Controls.AddRange(new Control[]{err,clean,back,next});
+    card.Controls.AddRange(new Control[]{body,cmd,act,status}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree,auto,gomB,tachB}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write}); foot.Controls.AddRange(new Control[]{err,clean,back,next});
     split.BackColor=Ui.Page; split.SplitterWidth=Z(12); left.Dock=right.Dock=DockStyle.Fill; split.Panel1.Controls.Add(left); split.Panel2.Controls.Add(right);
     Controls.AddRange(new Control[]{title,card,listCard,split,foot,side});
     split.Size=new Size(Z(854),Z(400)); split.SplitterDistance=Z(330); split.Panel1MinSize=Z(270); split.Panel2MinSize=Z(476);
@@ -225,7 +236,7 @@ public class Wizard : Form {
     } else { body.Bounds=new Rectangle(x,Z(58),w,Z(24)); split.Bounds=new Rectangle(x,Z(90),w,bot-Z(90)); LayLeft(); LayRight(); }
     ResumeLayout();
   }
-  void LayLeft(){ int w=left.Width,h=left.Height; hTree.Bounds=new Rectangle(Z(14),Z(8),Z(90),Z(32)); none.Bounds=new Rectangle(w-Z(10)-Z(72),Z(9),Z(72),Z(30)); all.Bounds=new Rectangle(w-Z(16)-Z(72)-Z(86),Z(9),Z(86),Z(30)); tree.Bounds=new Rectangle(Z(8),Z(48),Math.Max(10,w-Z(9)),Math.Max(10,h-Z(50))); }
+  void LayLeft(){ int w=left.Width,h=left.Height; hTree.Bounds=new Rectangle(Z(14),Z(8),Z(90),Z(32)); none.Bounds=new Rectangle(w-Z(10)-Z(72),Z(9),Z(72),Z(30)); all.Bounds=new Rectangle(w-Z(16)-Z(72)-Z(86),Z(9),Z(86),Z(30)); tree.Bounds=new Rectangle(Z(8),Z(48),Math.Max(10,w-Z(9)),Math.Max(10,h-Z(48)-Z(46))); auto.Bounds=new Rectangle(Z(14),h-Z(40),Math.Max(10,w-Z(140)),Z(32)); gomB.Bounds=new Rectangle(w-Z(122),h-Z(39),Z(54),Z(30)); tachB.Bounds=new Rectangle(w-Z(64),h-Z(39),Z(54),Z(30)); }
   void LayRight(){
     if(Step!=3) return; int w=right.Width,h=right.Height; hGrid.Bounds=new Rectangle(Z(14),Z(8),Z(165),Z(32)); merge.Bounds=new Rectangle(w-Z(206),Z(10),Z(200),Z(28)); grid.Bounds=new Rectangle(1,Z(48),Math.Max(10,w-2),Math.Max(10,h-Z(48)-Z(104)));
     int y=h-Z(92); pick.Bounds=new Rectangle(Z(12),y+Z(3),Math.Max(Z(112),Math.Min(Z(240),w-Z(368))),Z(28)); int x=pick.Right+Z(6); give.Bounds=new Rectangle(x,y,Z(54),Z(34)); drop.Bounds=new Rectangle(x+Z(60),y,Z(54),Z(34)); lib.Bounds=new Rectangle(x+Z(120),y,Z(80),Z(34)); write.Bounds=new Rectangle(w-Z(12)-Z(136),y,Z(136),Z(34));
@@ -302,21 +313,37 @@ public class Wizard : Form {
   }
   void Remember(){ if(Step==3) foreach(var t in Each(tree.Nodes)){ memo[(string)t.Tag]=t.Checked; if(t.IsExpanded) opened.Add((string)t.Tag); else opened.Remove((string)t.Tag); } }
   static IEnumerable<TreeNode> Each(TreeNodeCollection c){ foreach(TreeNode t in c){ yield return t; foreach(var x in Each(t.Nodes)) yield return x; } }
+  // --- Gom cum nhap tu file ngoai
+  public Dictionary<string,bool> Rule=new Dictionary<string,bool>();
+  void LoadRule(){ try{ if(File.Exists(P("gom.txt"))) foreach(var l in Session.Decode(File.ReadAllBytes(P("gom.txt"))).Split('\n')){ var f=l.TrimEnd('\r').Split('\t'); if(f.Length==2&&f[0]=="TU") auto.Checked=f[1]=="1"; else if(f.Length==2&&f[0]!="") Rule[f[0]]=f[1]=="1"; } }catch(Exception e){ lastError=e.Message; } }
+  void SaveRule(){ try{ Directory.CreateDirectory(Dir); File.WriteAllText(P("gom.txt"),"TU\t"+(auto.Checked?"1":"0")+"\r\n"+string.Concat(Rule.Select(p=>p.Key+"\t"+(p.Value?"1":"0")+"\r\n").ToArray()),new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } }
+  static IEnumerable<Node> Asms(Node n){ foreach(var k in n.Kids) if(!k.Part){ yield return k; foreach(var x in Asms(k)) yield return x; } }
+  Node Find(string key){ return Sess.SelectMany(s=>Asms(s.Root)).FirstOrDefault(n=>n.Key==key); }
+  public void SetGom(string key,bool on){
+    var n=key==null?null:Find(key); if(n==null){ Say(on?"Hãy bấm vào tên một cụm trong cây trước, rồi bấm Gom.":"Hãy bấm vào tên một cụm đã gom (biểu tượng cam) trước, rồi bấm Tách.",Color.Firebrick); return; }
+    if(n.Gom==on){ Say(on?"Cụm này đã gom rồi.":"Cụm này chưa gom nên không cần tách.",Grey); return; }
+    int c=Gom.Parts(n).Count(); if(c==0){ Say("Cụm này không có chi tiết nào.",Grey); return; } string b=Gom.Base(n.Name); Remember();
+    foreach(var a in Sess.SelectMany(s=>Asms(s.Root)).Where(a=>a.Sys==n.Sys||(Gom.Base(a.Name)==b&&Gom.Parts(a).Count()==c)).ToList()){ Rule[a.Sys]=on; foreach(var m in memo.Keys.Where(m=>m.StartsWith(a.Key+"/")).ToList()) memo.Remove(m); if(!on) opened.Add(a.Key); }
+    SaveRule(); Step=-1; BuildTree(); Step=3; var t=Each(tree.Nodes).FirstOrDefault(x=>(string)x.Tag==key); if(t!=null){ tree.SelectedNode=t; t.EnsureVisible(); }
+    Say(on?"✓  Đã gom "+b+": "+c+" mảnh tính là 1 món.":"✓  Đã tách "+b+" thành các chi tiết riêng.",Green);
+  }
+  string SelKey(){ return tree.SelectedNode==null?null:(string)tree.SelectedNode.Tag; }
   void BuildTree(){
+    Gom.Mark(Sess,Rule,auto.Checked);
     busy=true; tree.BeginUpdate(); tree.Nodes.Clear();
     foreach(var s in Sess){ var t=Add(tree.Nodes,s.Root,s.Label+"  ("+s.Time.ToString("HH:mm")+")",false); t.Expand(); }
     tree.EndUpdate(); busy=false; Fill();
   }
   TreeNode Add(TreeNodeCollection c,Node n,string text,bool parentOn){
     bool on; if(!memo.TryGetValue(n.Key,out on)) on=parentOn;   // cum moi them theo trang thai cum cha
-    int ic=n.Part?1:c==tree.Nodes?2:0; var t=new TreeNode(text,ic,ic){Tag=n.Key}; c.Add(t); t.Checked=on;
-    foreach(var k in n.Kids) Add(t.Nodes,k,k.Name,on); if(opened.Contains(n.Key)) t.Expand(); return t;
+    if(n.Gom) text+="   (gom "+n.Size+")"; int ic=n.Gom?3:n.Part?1:c==tree.Nodes?2:0; var t=new TreeNode(text,ic,ic){Tag=n.Key}; c.Add(t); t.Checked=on;
+    if(!n.Gom) foreach(var k in n.Kids) Add(t.Nodes,k,k.Name,on); if(opened.Contains(n.Key)) t.Expand(); return t;
   }
   static void Cascade(TreeNode t,bool v){ foreach(TreeNode k in t.Nodes){ k.Checked=v; Cascade(k,v); } }
   public void SetAll(bool v){ busy=true; foreach(TreeNode t in tree.Nodes){ t.Checked=v; Cascade(t,v); } busy=false; Fill(); }
   public void Fill(){
     var on=new HashSet<string>(Each(tree.Nodes).Where(t=>t.Checked).Select(t=>(string)t.Tag)); Rows=Bom.Build(Sess,on,merge.Checked,Pend); var amber=Color.FromArgb(176,96,0);
-    grid.Rows.Clear(); int i=0; foreach(var r in Rows){ int n=grid.Rows.Add(++i,r.Machine,r.Name,r.Qty,r.Mat==""?"Chưa gán":r.Mat,(r.Pend?(r.Mat==""?"Chờ xoá":"Chờ ghi"):"")+(r.Pend&&r.Bad?", ":"")+(r.Bad?"Chưa đặt tên":"")); if(r.NoMat){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=amber; } else if(r.Pend){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=Ui.Blue; } if(r.Bad) grid.Rows[n].DefaultCellStyle.BackColor=Color.FromArgb(255,243,205); } grid.ClearSelection();
+    grid.Rows.Clear(); int i=0; foreach(var r in Rows){ int n=grid.Rows.Add(++i,r.Machine,r.Name,r.Qty,r.Size>0?"":r.Mat==""?"Chưa gán":r.Mat,r.Size>0?"Gom "+r.Size+" mảnh":(r.Surf?"Chỉ có mặt"+(r.Pend||r.Bad?", ":""):"")+(r.Pend?(r.Mat==""?"Chờ xoá":"Chờ ghi"):"")+(r.Pend&&r.Bad?", ":"")+(r.Bad?"Chưa đặt tên":"")); if(r.NoMat){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=amber; } else if(r.Pend){ var c=grid.Rows[n].Cells[4].Style; c.ForeColor=c.SelectionForeColor=Ui.Blue; } if(r.Bad) grid.Rows[n].DefaultCellStyle.BackColor=Color.FromArgb(255,243,205); } grid.ClearSelection();
     act.Enabled=give.Enabled=drop.Enabled=Rows.Count>0; int pc=PendHere().Count; write.Enabled=pc>0; write.Text=pc>0?"Ghi vào Creo ("+pc+")":"Ghi vào Creo"; int nm=Rows.Count(r=>r.NoMat); int bad=Rows.Count(r=>r.Bad);
     if(Rows.Count==0) Say("Chưa có chi tiết nào. Hãy tích cụm hoặc chi tiết bên trái.",Grey);
     else Say("Tổng "+Rows.Sum(r=>r.Qty)+" chi tiết, "+Rows.Count+" dòng."+(nm>0?" "+nm+" dòng chưa có vật liệu.":"")+(bad>0?" "+bad+" dòng chưa đặt tên (tô vàng).":""),Green);
@@ -335,7 +362,7 @@ public class Wizard : Form {
   public void Give(){
     var ix=Chosen(); if(ix==null) return;
     var m=Mats.FirstOrDefault(x=>x.Name.Equals(pick.Text.Trim(),StringComparison.OrdinalIgnoreCase)); if(m==null){ Say(pick.Text.Trim()==""?"Hãy chọn vật liệu trong ô bên trái nút Gán.":"“"+pick.Text.Trim()+"” chưa có trong thư viện. Bấm Thư viện để thêm.",Color.Firebrick); return; }
-    foreach(int i in ix) foreach(var id in Rows[i].Ids) Pend[id]=m.Name; Redraw(ix);
+    foreach(int i in ix) foreach(var id in Rows[i].Ids) Pend[id]=m.Name; if(ix.All(i=>Rows[i].Size>0)){ Say("Cụm đã gom không gán vật liệu được. Muốn gán, hãy bấm Tách trước.",Color.Firebrick); return; } Redraw(ix);
     Say("✓  Đã gán "+m.Name+" cho "+ix.Count+" dòng. Bấm Ghi vào Creo để lưu vào model.",Green);
   }
   // Dang cho ghi thi huy viec cho; da co vat lieu trong Creo thi danh dau cho xoa
@@ -390,7 +417,7 @@ public class Wizard : Form {
   }
   public void Clean(bool ask){
     if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM đã xuất và thư viện vật liệu được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-    Wipe(); foreach(var f in new[]{Lsp,LspGan,"ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
+    Wipe(); foreach(var f in new[]{Lsp,LspGan,"gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);
   }

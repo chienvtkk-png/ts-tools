@@ -41,7 +41,7 @@ public static class Xlsx {
     for(int k=0;k<rows.Count;k++){
       var r=rows[k]; int n=first+k, b=r.Bad?4:0; string m=mac(r), x=N("A"+n,5+b,k+1); int c=1, ln=1;
       if(!one){ x+=S("B"+n,6+b,m); ln=Lines(m,wid[1]); c=2; }
-      ln=Math.Max(Math.Max(ln,Lines(r.Name,wid[c])),Lines(r.Mat,wid[nc-2])); x+=S(col(c)+n,6+b,r.Name)+N(q+n,7+b,r.Qty)+S(mt+n,6+b,r.Mat)+S(end+n,8+b,r.Bad?"Chưa đặt tên":""); row(n,Math.Min(400,5+15*ln),x);
+      ln=Math.Max(Math.Max(ln,Lines(r.Name,wid[c])),Lines(r.Mat,wid[nc-2])); x+=S(col(c)+n,6+b,r.Name)+N(q+n,7+b,r.Qty)+S(mt+n,6+b,r.Mat)+S(end+n,8+b,r.Size>0?"Gom "+r.Size+" mảnh":r.Bad?"Chưa đặt tên":r.Surf?"Chỉ có mặt":""); row(n,Math.Min(400,5+15*ln),x);
     }
     string tx=S("A"+tot,13,"Tổng cộng"); for(int i=1;i<nc-3;i++) tx+=S(col(i)+tot,13,""); 
     tx+="<c r=\""+q+tot+"\" s=\"14\"><f>SUBTOTAL(109,"+q+first+":"+q+last+")</f><v>"+rows.Sum(r=>(long)r.Qty)+"</v></c>"+S(mt+tot,13,"")+S(end+tot,13,""); row(tot,24,tx);

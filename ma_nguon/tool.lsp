@@ -39,14 +39,24 @@
   (let ((d (sd-inq-part-density p :contents)))
     (if (numberp d) (round (* d 1000000000)) 0)))
 
-;; Moi dong: A/P <tab> cap <tab> ten [<tab> ma noi dung <tab> vat lieu <tab> ty trong]
+;; Loai chi tiet: F = chi co mat (surface), W = chi co day, E = rong, S = khoi dac
+(defun ts-is (fn o) (and (fboundp fn) (funcall fn o)))
+(defun ts-kind (p)
+  (cond ((ts-is 'sd-inq-face-part-p p) "F")
+        ((ts-is 'sd-inq-wire-part-p p) "W")
+        ((ts-is 'sd-inq-empty-part-p p) "E")
+        (t "S")))
+
+;; Moi dong: A/P <tab> cap <tab> ten <tab> ma noi dung [<tab> vat lieu <tab> ty trong <tab> loai]
 (defun ts-dump (s obj depth)
   (if (sd-inq-part-p obj)
-      (format s "P~A~D~A~A~A~A~A~A~A~D~%" *ts-tab* depth *ts-tab*
+      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~%" *ts-tab* depth *ts-tab*
               (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj)
-              *ts-tab* (ts-mat obj) *ts-tab* (ts-dens obj))
+              *ts-tab* (ts-mat obj) *ts-tab* (ts-dens obj)
+              *ts-tab* (ts-kind obj))
     (progn
-      (format s "A~A~D~A~A~%" *ts-tab* depth *ts-tab* (sd-inq-obj-basename obj))
+      (format s "A~A~D~A~A~A~A~%" *ts-tab* depth *ts-tab*
+              (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj))
       (dolist (child (sd-inq-obj-children obj))
         (when (ts-keep-p child)
           (ts-dump s child (+ depth 1)))))))

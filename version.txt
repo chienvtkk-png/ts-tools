@@ -1,4 +1,6 @@
-0.6.1
-6086110d2a959de90fd6e286ac92c198e854b8db690bca3ca66ea8dea2e6cab8
-Thêm nút Xoá để huỷ gán hoặc xoá vật liệu của chi tiết.
+0.7
+14133a164a40e3e37fec2fe8eba5ac7febb0019d169b647c2b61840bcad30fc1
+Tự gom cụm nhập từ file ngoài (STEP, ASM...) thành 1 món.
+Nút Gom và Tách để chỉnh từng cụm.
+Ghi chú các chi tiết chỉ có mặt (surface).
 Sau khi cập nhật, dán lại lệnh trong từng Creo.
