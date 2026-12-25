@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.9.2.0")]
-[assembly: AssemblyFileVersion("0.9.2.0")]
+[assembly: AssemblyVersion("0.9.3.0")]
+[assembly: AssemblyFileVersion("0.9.3.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -371,7 +371,15 @@ public class Wizard : Form {
   }
   public List<KRow> KhungRows(KMay m,KCum c){
     var on=new HashSet<string>(); Keys2(c.N,on); foreach(var x in KhungForm.Skip(c.N,Khung)){ var no=new HashSet<string>(); Keys2(x,no); on.ExceptWith(no); }
-    var l=new List<KRow>(); foreach(var b in KhungBom(c.N,on)){ var r=new KRow{Sys=b.Ids.First(),Creo=b.Name,Mat=b.Mat,Qty=b.Qty}; m.Count.TryGetValue(r.Sys,out r.All); Khung.Fill(c.N.Sys,r); l.Add(r); } return l;
+    var map=new Dictionary<string,Row>(); foreach(var b in KhungBom(c.N,on)) foreach(var id in b.Ids) map[id]=b;
+    var l=new List<KRow>(); KTree(m,c.N,c.N.Sys,null,0,on,map,new HashSet<object>(),l); var sub=Asms(c.N).ToList(); foreach(var r in l) if(r.Asm) r.Qty=sub.Count(x=>x.Sys==r.Sys); return l;
+  }
+  // Theo dung thu tu cay Creo; chi tiet (hoac cum con) lap lai trong cung cum chi co 1 ban ve, o cho gap dau tien
+  void KTree(KMay m,Node n,string cum,KRow par,int d,HashSet<string> on,Dictionary<string,Row> map,HashSet<object> seen,List<KRow> l){
+    foreach(var k in n.Kids){ if(!on.Contains(k.Key)||k.Gom) continue; Row b; KRow r;
+      if(k.Part){ if(k.Sys==""||!map.TryGetValue(k.Sys,out b)||!seen.Add(b)) continue; r=new KRow{Sys=k.Sys,Creo=b.Name,Mat=b.Mat,Qty=b.Qty}; }
+      else { if(!Gom.Parts(k).Any(p=>on.Contains(p.Key)&&map.ContainsKey(p.Sys))||k.Sys==""||!seen.Add("A"+k.Sys)) continue; r=new KRow{Sys=k.Sys,Creo=k.Name,Asm=true,Flat=Khung.Flat.Contains(cum+"|"+k.Sys)}; }
+      r.Par=par; r.Depth=d; m.Count.TryGetValue(r.Sys,out r.All); Khung.Fill(cum,r); if(r.Flat) r.Ma=r.Ten=""; l.Add(r); if(!k.Part) KTree(m,k,cum,r,d+1,on,map,seen,l); }
   }
   // Danh sach chon cum: ca may va cac cum con 3 cap, chi giu cum co chi tiet gia cong; cac ban giong nhau chi hien 1 lan
   static void AddCum(KMay m,Node n,int d,HashSet<string> have,string pre){
@@ -383,16 +391,17 @@ public class Wizard : Form {
     var map=new Dictionary<string,string>(); int sheets=0, free=0, other=0; bool stop=false; var mine=new HashSet<string>(rows.Select(r=>r.Sys)); mine.Add(c.N.Sys); foreach(var a in Asms(c.N)) mine.Add(a.Sys);
     foreach(var x in t.Split('\n').Select(x=>x.TrimEnd('\r').Split('\t'))){ if(x[0]=="KHAC") stop=true; if(x[0]!="T"||x.Length!=3) continue; sheets++; if(x[2]==""){ free++; continue; } if(!mine.Contains(x[2])) other++; string v; map[x[2]]=map.TryGetValue(x[2],out v)?v+", "+x[1]:x[1]; }
     if(stop) return "Chưa cập nhật gì: bản vẽ đang mở có vẻ không phải của cụm này ("+other+"/"+sheets+" tờ vẽ chi tiết ở cụm khác). Hãy mở đúng bản vẽ hoặc chọn đúng cụm.";
-    foreach(var r in rows){ string v; r.To=map.TryGetValue(r.Sys,out v)?v:"Chưa có"; } int miss=rows.Count(r=>r.To=="Chưa có");
-    return "✓  Annotation đã nhận. Bản vẽ có "+sheets+" tờ"+(free>0?", "+free+" tờ không gắn với 3D":"")+(other>0?", "+other+" tờ vẽ chi tiết ngoài cụm":"")+". "+(miss>0?miss+" chi tiết của cụm chưa có tờ.":"Mọi chi tiết gia công của cụm đều có bản vẽ.");
+    foreach(var r in rows){ string v; r.To=map.TryGetValue(r.Sys,out v)?v:"Chưa có"; } int miss=rows.Count(r=>r.To=="Chưa có"&&!r.Flat);
+    return "✓  Annotation đã nhận. Bản vẽ có "+sheets+" tờ"+(free>0?", "+free+" tờ không gắn với 3D":"")+(other>0?", "+other+" tờ vẽ chi tiết ngoài cụm":"")+". "+(miss>0?miss+" dòng của cụm chưa có tờ.":"Mọi chi tiết gia công của cụm đều có bản vẽ.");
   }
   // rows = null: chi luu. Nguoc lai gui du lieu cua DUNG cum dang chon sang Creo dang mo cum do
   public void SaveKhung(KMay m,KCum c,List<KRow> rows,int bo){
     Khung.Save(P("ten_ve.txt")); if(rows==null) return; Del(P("banve_"+m.Id.Substring(6)+".txt")); var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); var sb=new StringBuilder(); var seen=new HashSet<string>();
-    Action<string,string,string,string,string,int,string,string,string> ln=(sys,ten,ma,rev,mat,qty,dn,tr,fi)=>{ if(sys!=""&&seen.Add(sys)) sb.Append("K\t"+string.Join("\t",new[]{sys,v[0],ten,ma,mat,(qty*bo).ToString("00"),rev,dn,tr,fi,v[3],v[4],v[5]})+"\r\n"); };
-    foreach(var r in rows) ln(r.Sys,r.Ten,r.Ma,r.Rev,r.Mat,r.Qty,KhungStore.DrawNo(r),r.Treat,r.Fin);
-    string ma2=v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]; ln(c.N.Sys,cu[0],ma2,ma2==""?"":"R0","",1,ma2==""?"":ma2+"-R0","",""); // ban ve lap cua cum
-    var sub=Asms(c.N).ToList(); foreach(var a in sub) ln(a.Sys,Khung.CumOf(a)[0],"","","",sub.Count(x=>x.Sys==a.Sys),"","","");
+    Action<string,string,string,string,string,int,string,string,string> ln=(sys,ten,ma,rev,mat,qty,dn,tr,fi)=>{ if(sys!=""&&seen.Add(sys)) sb.Append("K\t"+string.Join("\t",new[]{sys,v[0],ten,ma,mat,qty.ToString("00"),rev,dn,tr,fi,v[3],v[4],v[5]})+"\r\n"); };
+    Func<string,int,int> qn=(sys,one)=>{ int all; return bo>0?one*bo:m.Count.TryGetValue(sys,out all)?all:one; }; // bo = 0: ghi tong ca may
+    foreach(var r in rows) if(!r.Flat) ln(r.Sys,r.Ten,r.Ma,r.Rev,r.Mat,qn(r.Sys,r.Qty),KhungStore.DrawNo(r),r.Treat,r.Fin);
+    string ma2=v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]; ln(c.N.Sys,cu[0],ma2,ma2==""?"":"R0","",qn(c.N.Sys,1),ma2==""?"":ma2+"-R0","",""); // ban ve lap cua cum
+    var sub=Asms(c.N).ToList(); foreach(var a in sub) ln(a.Sys,Khung.CumOf(a)[0],"","","",qn(a.Sys,sub.Count(x=>x.Sys==a.Sys)),"","","");
     File.WriteAllText(P("khung_"+m.Id.Substring(6)+".txt"),sb.ToString(),new UTF8Encoding(false));
   }
   public string KhungCmd{ get{ return "(load \""+Fwd+"/"+LspKt+"\")"; } }
