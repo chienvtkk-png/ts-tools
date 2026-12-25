@@ -1,5 +1,6 @@
-0.9.1
-5b2eae8002cddae300e85707d63a7a37fc658288004026a16d743b65a30f55eb
-Khung tên theo mẫu AMA TECH: Draw No, Part name, Qty, Material, Treatment, Finish, người ký.
-Đánh số bản vẽ tự động theo cụm.
+0.9.2
+0f09f4b92ce48cc5ca62f4933d2aa0ccec9887c1df5f47e3e9506a71cfd9669c
+Qty và Draw No tính riêng cho từng cụm; thêm cột tổng cả máy.
+Cùng một chi tiết ở hai cụm có hai bản vẽ riêng.
+Không cập nhật nếu đang mở nhầm bản vẽ của cụm khác.
 Sau khi cập nhật, dán lại lệnh trong từng Creo.

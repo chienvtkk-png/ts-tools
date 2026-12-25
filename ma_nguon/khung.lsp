@@ -96,7 +96,7 @@
     (ts-kt-docu "DOCU-REGISTER-TR-TYPE" "TKC" (first x) "???" (second x))))
 
 ;; Bao lai cho phan mem: to nao ve chi tiet nao
-(defun ts-kt-report ()
+(defun ts-kt-report (updated)
   (let ((tab (string (code-char 9))) (owner nil))
     (with-open-file (s (format nil "~A/banve_~A.txt" *ts-dir* *ts-id*)
                        :direction :output :if-exists :supersede
@@ -106,7 +106,19 @@
         (setq owner (ts-kt-owner sh))
         (format s "T~A~A~A~A~%" tab (sd-am-inq-name sh) tab
                 (if owner (sd-inq-obj-contents-sysid owner) "")))
+      (unless updated (format s "KHAC~%"))
       (format s "HET~%"))))
+
+;; Ban ve dang mo co dung la cua cum da chon khong: da so to phai co trong du lieu
+(defun ts-kt-match-p ()
+  (let ((yes 0) (no 0) (owner nil))
+    (dolist (sh (sd-am-inq-all-sheets))
+      (setq owner (ts-kt-owner sh))
+      (when owner
+        (if (gethash (sd-inq-obj-contents-sysid owner) *ts-kt*)
+            (setq yes (+ yes 1))
+          (setq no (+ no 1)))))
+    (>= yes no)))
 
 (cond ((null *ts-id*)
        (sd-display-message "Hay dan lenh Lay du lieu cua TKC Design Tools vao Creo nay truoc."))
@@ -118,5 +130,8 @@
        (unless (equal (get 'ts-kt-register 'done) 10)
          (ts-kt-register)
          (setf (get 'ts-kt-register 'done) 10))
-       (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
-       (ts-kt-report)))
+       (if (ts-kt-match-p)
+           (progn (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
+                  (ts-kt-report t))
+         (progn (ts-kt-report nil)
+                (sd-display-message "Chua cap nhat: ban ve nay khong phai cua cum dang chon trong TKC Design Tools.")))))
