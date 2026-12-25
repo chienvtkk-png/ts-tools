@@ -1,6 +1,6 @@
 ;; ts_khung_ten.lsp - Creo Elements/Direct Annotation 20.x
-;; Dang ky nhom text reference "TKC" cho khung ten: TEN_MAY, TEN_CHI_TIET,
-;; MA_CHI_TIET, VAT_LIEU, SO_LUONG, REVISION. Gia tri lay tu TKC Design Tools
+;; Dang ky nhom text reference "TKC" cho khung ten (MACHINE_NAME, PART_NAME,
+;; DRAW_NO, QTY, MATERIAL, TREATMENT, FINISH...). Gia tri lay tu TKC Design Tools
 ;; theo chi tiet 3D cua to ban ve dang mo.
 ;; Khong sua model 3D. Chi cap nhat chu cua cac text reference nhom TKC.
 
@@ -19,7 +19,8 @@
       (when (null pos) (return (nreverse out)))
       (setq start (+ pos 1)))))
 
-;; K <tab> ma noi dung <tab> may <tab> ten <tab> ma <tab> vat lieu <tab> sl <tab> rev
+;; K, ma noi dung, roi 12 cot: 0 may, 1 ten, 2 ma, 3 vat lieu, 4 sl, 5 rev,
+;; 6 draw no, 7 treatment, 8 finish, 9 designer, 10 check, 11 approved
 (defun ts-kt-read ()
   (let ((file (format nil "~A/khung_~A.txt" *ts-dir* *ts-id*)) (line nil) (f nil) (n 0))
     (clrhash *ts-kt*)
@@ -29,7 +30,7 @@
           (setq line (read-line s nil nil))
           (when (null line) (return))
           (setq f (ts-kt-split (string-right-trim (list (code-char 13)) line)))
-          (when (and (equal (first f) "K") (= (length f) 8))
+          (when (and (equal (first f) "K") (= (length f) 14))
             (setq n (+ n 1))
             (setf (gethash (second f) *ts-kt*) (cddr f))))))
     n))
@@ -68,6 +69,12 @@
 (defun ts-kt-vl  () (ts-kt-get 3))
 (defun ts-kt-sl  () (ts-kt-get 4))
 (defun ts-kt-rev () (ts-kt-get 5))
+(defun ts-kt-dno () (ts-kt-get 6))
+(defun ts-kt-tre () (ts-kt-get 7))
+(defun ts-kt-fin () (ts-kt-get 8))
+(defun ts-kt-des () (ts-kt-get 9))
+(defun ts-kt-chk () (ts-kt-get 10))
+(defun ts-kt-app () (ts-kt-get 11))
 
 ;; Goi lenh cua Annotation qua ten, de file van nap duoc khi module chua bat
 (defun ts-kt-docu (name &rest args)
@@ -75,8 +82,15 @@
               (mapcar #'(lambda (a) (list 'quote a)) args))))
 
 (defun ts-kt-register ()
+  (ts-kt-docu "DOCU-UNREGISTER-TR-GROUP" "TKC")
   (ts-kt-docu "DOCU-REGISTER-TR-GROUP" "TKC" "SHEET")
-  (dolist (x '(("TEN_MAY" ts-kt-may) ("TEN_CHI_TIET" ts-kt-ten)
+  (dolist (x '(("MACHINE_NAME" ts-kt-may) ("PART_NAME" ts-kt-ten)
+               ("DRAW_NO" ts-kt-dno) ("DRAW_NO_WITHOUT_REV" ts-kt-ma)
+               ("REV" ts-kt-rev) ("QTY" ts-kt-sl) ("MATERIAL" ts-kt-vl)
+               ("TREATMENT" ts-kt-tre) ("FINISH" ts-kt-fin)
+               ("DESIGNER" ts-kt-des) ("CHECK" ts-kt-chk) ("APPROVED" ts-kt-app)
+               ;; ten cu cua ban 0.9, giu de khung da gan van chay
+               ("TEN_MAY" ts-kt-may) ("TEN_CHI_TIET" ts-kt-ten)
                ("MA_CHI_TIET" ts-kt-ma) ("VAT_LIEU" ts-kt-vl)
                ("SO_LUONG" ts-kt-sl) ("REVISION" ts-kt-rev)))
     (ts-kt-docu "DOCU-REGISTER-TR-TYPE" "TKC" (first x) "???" (second x))))
@@ -101,8 +115,8 @@
       ((= (ts-kt-read) 0)
        (sd-display-message "Chua co du lieu khung ten cho Creo nay. Hay bam Luu trong TKC Design Tools."))
       (t
-       (unless (get 'ts-kt-register 'done)
+       (unless (equal (get 'ts-kt-register 'done) 10)
          (ts-kt-register)
-         (setf (get 'ts-kt-register 'done) t))
+         (setf (get 'ts-kt-register 'done) 10))
        (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
        (ts-kt-report)))

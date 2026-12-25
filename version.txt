@@ -1,5 +1,5 @@
-0.9
-6748951c31af1130263639ba2f26bcafa766c73f4f091c08ead433c97ea0aaae
-Khung tên 2D: nhập một lần, tự điền tên máy, tên, mã, vật liệu, số lượng, revision trong Annotation.
-Cho biết chi tiết nào chưa có tờ bản vẽ.
+0.9.1
+5b2eae8002cddae300e85707d63a7a37fc658288004026a16d743b65a30f55eb
+Khung tên theo mẫu AMA TECH: Draw No, Part name, Qty, Material, Treatment, Finish, người ký.
+Đánh số bản vẽ tự động theo cụm.
 Sau khi cập nhật, dán lại lệnh trong từng Creo.

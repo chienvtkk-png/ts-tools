@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.9.0.0")]
-[assembly: AssemblyFileVersion("0.9.0.0")]
+[assembly: AssemblyVersion("0.9.1.0")]
+[assembly: AssemblyFileVersion("0.9.1.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -367,8 +367,13 @@ public class Wizard : Form {
       var m=new KMay{Id=s.Id,Top=top.Name,Label=s.Label+" · "+top.Name}; var on=new HashSet<string>(); Keys2(top,on);
       var one=new Session{Id=s.Id,Label=s.Label}; one.Root.Key=s.Root.Key; one.Root.Kids.Add(top);
       foreach(var b in Bom.Build(new[]{one},on,false,Pend)){ if(b.Size>0||b.Ids.Count==0||Kinds.Of(b)!="GC") continue; var r=new KRow{Sys=b.Ids.First(),Creo=b.Name,Mat=b.Mat,Qty=b.Qty}; Khung.Fill(r); m.Rows.Add(r); }
-      m.Asm.Add(top); m.Asm.AddRange(Asms(top)); foreach(var a in m.Asm){ int c; m.Count.TryGetValue(a.Sys,out c); m.Count[a.Sys]=c+1; } o.Add(m); }
+      m.Asm.Add(top); m.Asm.AddRange(Asms(top)); var have=new HashSet<string>(m.Rows.Select(x=>x.Sys)); AddCum(m,top,0,have,s.Label+" · "); foreach(var a in m.Asm){ int c; m.Count.TryGetValue(a.Sys,out c); m.Count[a.Sys]=c+1; } o.Add(m); }
     ReadSheets(o); return o;
+  }
+  // Danh sach chon cum: ca may va cac cum con 3 cap, chi giu cum co chi tiet gia cong; cac ban giong nhau chi hien 1 lan
+  static void AddCum(KMay m,Node n,int d,HashSet<string> have,string pre){
+    var c=new KCum{N=n,Label=(d==0?pre:new string(' ',d*5))+n.Name}; foreach(var p in Gom.Parts(n)) if(have.Contains(p.Sys)) c.Ids.Add(p.Sys);
+    if(c.Ids.Count==0||m.Cums.Any(x=>x.N.Sys==n.Sys)) return; m.Cums.Add(c); if(d<3&&!n.Gom) foreach(var k in n.Kids) if(!k.Part) AddCum(m,k,d+1,have,pre);
   }
   // Danh dau chi tiet nao da co to ban ve. Tra ve cau tom tat neu Annotation da tra loi
   string ReadSheets(List<KMay> l){
@@ -381,9 +386,10 @@ public class Wizard : Form {
   public void SaveKhung(List<KMay> l,bool send){
     Khung.Save(P("ten_ve.txt")); if(!send) return;
     foreach(var g in l.GroupBy(m=>m.Id)){ var sb=new StringBuilder(); var seen=new HashSet<string>(); Del(P("banve_"+g.Key.Substring(6)+".txt"));
-      foreach(var m in g){ string[] v; if(!Khung.May.TryGetValue(m.Top,out v)) v=new[]{Gom.Base(m.Top),"1"}; int n=int.Parse(v[1]);
-        foreach(var r in m.Rows) if(seen.Add(r.Sys)) sb.Append("K\t"+string.Join("\t",new[]{r.Sys,v[0],r.Ten,r.Ma,r.Mat,(r.Qty*n).ToString(),r.Rev})+"\r\n");
-        foreach(var a in m.Asm) if(a.Sys!=""&&seen.Add(a.Sys)) sb.Append("K\t"+string.Join("\t",new[]{a.Sys,v[0],a==m.Asm[0]?v[0]:Gom.Base(a.Name),"","",(m.Count[a.Sys]*n).ToString(),""})+"\r\n"); } // ban ve lap cua cum
+      foreach(var m in g){ var v=Khung.MayOf(m.Top); int n; if(!int.TryParse(v[1],out n)||n<1) n=1; Func<string,string,string,string,string,int,string,string,string,string> ln=(sys,ten,ma,rev,mat,qty,dn,tr,fi)=>"K\t"+string.Join("\t",new[]{sys,v[0],ten,ma,mat,(qty*n).ToString("00"),rev,dn,tr,fi,v[3],v[4],v[5]})+"\r\n";
+        foreach(var r in m.Rows) if(seen.Add(r.Sys)) sb.Append(ln(r.Sys,r.Ten,r.Ma,r.Rev,r.Mat,r.Qty,KhungStore.DrawNo(r),r.Treat,r.Fin));
+        // ban ve lap cua cum: <ma du an>-<ma cum>
+        foreach(var a in m.Asm) if(a.Sys!=""&&seen.Add(a.Sys)){ var c=Khung.CumOf(a); string ma=a==m.Asm[0]||v[2]==""||!Khung.Cum.ContainsKey(a.Sys)?"":v[2]+"-"+c[1]; sb.Append(ln(a.Sys,a==m.Asm[0]?v[0]:c[0],ma,ma==""?"":"R0","",m.Count[a.Sys],ma==""?"":ma+"-R0","","")); } }
       File.WriteAllText(P("khung_"+g.Key.Substring(6)+".txt"),sb.ToString(),new UTF8Encoding(false)); }
   }
   public string KhungCmd{ get{ return "(load \""+Fwd+"/"+LspKt+"\")"; } }
