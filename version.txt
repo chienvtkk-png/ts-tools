@@ -1,5 +1,6 @@
-0.9.4
-6d9e872c22938c229dd2fda9ca8c62264c3c36d35cf1d1a6386a7764f3bb3d6a
-Cụm hàn có thêm bản vẽ gia công sau hàn: bản vẽ hàn -02, bản vẽ gia công -02-GC.
-Trong 2D, tờ hàn đứng trước, tờ gia công đứng sau.
+0.9.5
+1dcda6a533e948bb6b5ed7bf3a7196d1693313fca3d432dd7bfdd7e04d48b71d
+Theo quy ước AMA TECH: bản gia công sau hàn giữ số gốc -01, bản tổng hàn là -01(BTH).
+Tự ghi dòng công đoạn "1/17 Bước 1: ..." (STEP_1, STEP_2, STEP_3).
+Gợi ý số tờ 1010100 và báo tờ đánh sai số.
 Sau khi cập nhật, dán lại lệnh trong từng Creo.

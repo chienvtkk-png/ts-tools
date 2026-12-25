@@ -19,8 +19,9 @@
       (when (null pos) (return (nreverse out)))
       (setq start (+ pos 1)))))
 
-;; K, ma noi dung, roi 12 cot: 0 may, 1 ten, 2 ma, 3 vat lieu, 4 sl, 5 rev,
-;; 6 draw no, 7 treatment, 8 finish, 9 designer, 10 check, 11 approved
+;; K, ma noi dung, roi 15 cot: 0 may, 1 ten, 2 ma, 3 vat lieu, 4 sl, 5 rev,
+;; 6 draw no, 7 treatment, 8 finish, 9 designer, 10 check, 11 approved,
+;; 12-14 dong cong doan han
 (defun ts-kt-read ()
   (let ((file (format nil "~A/khung_~A.txt" *ts-dir* *ts-id*)) (line nil) (f nil) (n 0))
     (clrhash *ts-kt*)
@@ -30,7 +31,7 @@
           (setq line (read-line s nil nil))
           (when (null line) (return))
           (setq f (ts-kt-split (string-right-trim (list (code-char 13)) line)))
-          (when (and (equal (first f) "K") (= (length f) 14))
+          (when (and (equal (first f) "K") (= (length f) 17))
             (setq n (+ n 1))
             (setf (gethash (second f) *ts-kt*) (cddr f))))))
     n))
@@ -60,18 +61,19 @@
 (defun ts-kt-num (sheet)
   (or (parse-integer (format nil "~A" (sd-am-inq-name sheet)) :junk-allowed t) 0))
 
-(defun ts-kt-gc-name-p (sheet)
-  (search "GC" (string-upcase (format nil "~A" (sd-am-inq-name sheet)))))
+(defun ts-kt-bth-name-p (sheet)
+  (search "BTH" (string-upcase (format nil "~A" (sd-am-inq-name sheet)))))
 
-;; Khoa du lieu cua mot to. Cum han co them ban ve gia cong (khoa "...#GC"):
-;; to co chu GC trong ten la to gia cong; neu khong to nao co chu GC thi to co
-;; so lon nhat trong cac to cua cum han do la to gia cong.
+;; Khoa du lieu cua mot to. Cum han co gia cong lai co 2 ban ve: ban gia cong
+;; (khoa goc) va ban tong han (khoa "...#BTH"). To co chu BTH trong ten la ban
+;; tong han; neu khong to nao co chu BTH thi to so nho nhat la ban gia cong
+;; (1010000), cac to con lai la ban tong han (1010001).
 (defun ts-kt-key (sheet)
-  (let* ((owner (ts-kt-owner sheet)) (o nil) (gc nil) (same nil) (last nil)
+  (let* ((owner (ts-kt-owner sheet)) (o nil) (bth nil) (same nil) (low nil)
          (id (if owner (sd-inq-obj-contents-sysid owner) nil)))
     (when id
-      (setq gc (concatenate 'string id "#GC"))
-      (if (null (gethash gc *ts-kt*))
+      (setq bth (concatenate 'string id "#BTH"))
+      (if (null (gethash bth *ts-kt*))
           id
         (progn
           (dolist (sh (sd-am-inq-all-sheets))
@@ -79,13 +81,16 @@
             (when (and o (equal (sd-inq-obj-contents-sysid o) id))
               (push sh same)))
           (setq same (nreverse same))
-          (cond ((some #'ts-kt-gc-name-p same)
-                 (if (ts-kt-gc-name-p sheet) gc id))
-                ((< (length same) 2) id)
-                (t (dolist (sh same)
-                     (when (or (null last) (>= (ts-kt-num sh) (ts-kt-num last)))
-                       (setq last sh)))
-                   (if (equal (sd-am-inq-name sheet) (sd-am-inq-name last)) gc id))))))))
+          (if (some #'ts-kt-bth-name-p same)
+              (if (ts-kt-bth-name-p sheet) bth id)
+            (progn
+              (dolist (sh same)
+                (when (or (null low) (< (ts-kt-num sh) (ts-kt-num low)))
+                  (setq low sh)))
+              (if (or (null low)
+                      (equal (sd-am-inq-name sheet) (sd-am-inq-name low)))
+                  id
+                bth))))))))
 
 (defun ts-kt-get (i)
   (let* ((key (ts-kt-key (sd-am-inq-curr-sheet)))
@@ -105,6 +110,12 @@
 (defun ts-kt-des () (ts-kt-get 9))
 (defun ts-kt-chk () (ts-kt-get 10))
 (defun ts-kt-app () (ts-kt-get 11))
+;; Dong cong doan o goc ban ve: khong co thi de trong, khong ghi dau -
+(defun ts-kt-step (i)
+  (let ((v (ts-kt-get i))) (if (equal v "-") " " v)))
+(defun ts-kt-b1 () (ts-kt-step 12))
+(defun ts-kt-b2 () (ts-kt-step 13))
+(defun ts-kt-b3 () (ts-kt-step 14))
 
 ;; Goi lenh cua Annotation qua ten, de file van nap duoc khi module chua bat
 (defun ts-kt-docu (name &rest args)
@@ -119,6 +130,7 @@
                ("REV" ts-kt-rev) ("QTY" ts-kt-sl) ("MATERIAL" ts-kt-vl)
                ("TREATMENT" ts-kt-tre) ("FINISH" ts-kt-fin)
                ("DESIGNER" ts-kt-des) ("CHECK" ts-kt-chk) ("APPROVED" ts-kt-app)
+               ("STEP_1" ts-kt-b1) ("STEP_2" ts-kt-b2) ("STEP_3" ts-kt-b3)
                ;; ten cu cua ban 0.9, giu de khung da gan van chay
                ("TEN_MAY" ts-kt-may) ("TEN_CHI_TIET" ts-kt-ten)
                ("MA_CHI_TIET" ts-kt-ma) ("VAT_LIEU" ts-kt-vl)
@@ -156,9 +168,9 @@
       ((= (ts-kt-read) 0)
        (sd-display-message "Chua co du lieu khung ten cho Creo nay. Hay bam Luu trong TKC Design Tools."))
       (t
-       (unless (equal (get 'ts-kt-register 'done) 10)
+       (unless (equal (get 'ts-kt-register 'done) 11)
          (ts-kt-register)
-         (setf (get 'ts-kt-register 'done) 10))
+         (setf (get 'ts-kt-register 'done) 11))
        (if (ts-kt-match-p)
            (progn (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
                   (ts-kt-report t))
