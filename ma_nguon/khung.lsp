@@ -57,9 +57,39 @@
     ;; chua nap 3D thi Creo tra ve chuoi, khong phai doi tuong
     (if (or (null owner) (stringp owner)) nil owner)))
 
+(defun ts-kt-num (sheet)
+  (or (parse-integer (format nil "~A" (sd-am-inq-name sheet)) :junk-allowed t) 0))
+
+(defun ts-kt-gc-name-p (sheet)
+  (search "GC" (string-upcase (format nil "~A" (sd-am-inq-name sheet)))))
+
+;; Khoa du lieu cua mot to. Cum han co them ban ve gia cong (khoa "...#GC"):
+;; to co chu GC trong ten la to gia cong; neu khong to nao co chu GC thi to co
+;; so lon nhat trong cac to cua cum han do la to gia cong.
+(defun ts-kt-key (sheet)
+  (let* ((owner (ts-kt-owner sheet)) (o nil) (gc nil) (same nil) (last nil)
+         (id (if owner (sd-inq-obj-contents-sysid owner) nil)))
+    (when id
+      (setq gc (concatenate 'string id "#GC"))
+      (if (null (gethash gc *ts-kt*))
+          id
+        (progn
+          (dolist (sh (sd-am-inq-all-sheets))
+            (setq o (ts-kt-owner sh))
+            (when (and o (equal (sd-inq-obj-contents-sysid o) id))
+              (push sh same)))
+          (setq same (nreverse same))
+          (cond ((some #'ts-kt-gc-name-p same)
+                 (if (ts-kt-gc-name-p sheet) gc id))
+                ((< (length same) 2) id)
+                (t (dolist (sh same)
+                     (when (or (null last) (>= (ts-kt-num sh) (ts-kt-num last)))
+                       (setq last sh)))
+                   (if (equal (sd-am-inq-name sheet) (sd-am-inq-name last)) gc id))))))))
+
 (defun ts-kt-get (i)
-  (let* ((owner (ts-kt-owner (sd-am-inq-curr-sheet)))
-         (row (if owner (gethash (sd-inq-obj-contents-sysid owner) *ts-kt*) nil))
+  (let* ((key (ts-kt-key (sd-am-inq-curr-sheet)))
+         (row (if key (gethash key *ts-kt*) nil))
          (val (if row (nth i row) nil)))
     (if (and (stringp val) (> (length val) 0)) val "-")))
 
@@ -97,15 +127,14 @@
 
 ;; Bao lai cho phan mem: to nao ve chi tiet nao
 (defun ts-kt-report (updated)
-  (let ((tab (string (code-char 9))) (owner nil))
+  (let ((tab (string (code-char 9))))
     (with-open-file (s (format nil "~A/banve_~A.txt" *ts-dir* *ts-id*)
                        :direction :output :if-exists :supersede
                        :if-does-not-exist :create :external-format :utf-8)
       (format s "B~A~A~%" tab (or (sd-am-inq-drawing-no) ""))
       (dolist (sh (sd-am-inq-all-sheets))
-        (setq owner (ts-kt-owner sh))
         (format s "T~A~A~A~A~%" tab (sd-am-inq-name sh) tab
-                (if owner (sd-inq-obj-contents-sysid owner) "")))
+                (or (ts-kt-key sh) "")))
       (unless updated (format s "KHAC~%"))
       (format s "HET~%"))))
 

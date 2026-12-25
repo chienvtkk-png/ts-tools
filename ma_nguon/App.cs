@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.9.3.0")]
-[assembly: AssemblyFileVersion("0.9.3.0")]
+[assembly: AssemblyVersion("0.9.4.0")]
+[assembly: AssemblyFileVersion("0.9.4.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -372,14 +372,15 @@ public class Wizard : Form {
   public List<KRow> KhungRows(KMay m,KCum c){
     var on=new HashSet<string>(); Keys2(c.N,on); foreach(var x in KhungForm.Skip(c.N,Khung)){ var no=new HashSet<string>(); Keys2(x,no); on.ExceptWith(no); }
     var map=new Dictionary<string,Row>(); foreach(var b in KhungBom(c.N,on)) foreach(var id in b.Ids) map[id]=b;
-    var l=new List<KRow>(); KTree(m,c.N,c.N.Sys,null,0,on,map,new HashSet<object>(),l); var sub=Asms(c.N).ToList(); foreach(var r in l) if(r.Asm) r.Qty=sub.Count(x=>x.Sys==r.Sys); return l;
+    var l=new List<KRow>(); KTree(m,c.N,c.N.Sys,null,0,on,map,new HashSet<object>(),l); var sub=Asms(c.N).ToList(); foreach(var r in l) if(r.Asm) r.Qty=sub.Count(x=>x.Sys==r.Sys); else if(r.Gc) r.Qty=r.Par.Qty; return l;
   }
   // Theo dung thu tu cay Creo; chi tiet (hoac cum con) lap lai trong cung cum chi co 1 ban ve, o cho gap dau tien
   void KTree(KMay m,Node n,string cum,KRow par,int d,HashSet<string> on,Dictionary<string,Row> map,HashSet<object> seen,List<KRow> l){
     foreach(var k in n.Kids){ if(!on.Contains(k.Key)||k.Gom) continue; Row b; KRow r;
       if(k.Part){ if(k.Sys==""||!map.TryGetValue(k.Sys,out b)||!seen.Add(b)) continue; r=new KRow{Sys=k.Sys,Creo=b.Name,Mat=b.Mat,Qty=b.Qty}; }
       else { if(!Gom.Parts(k).Any(p=>on.Contains(p.Key)&&map.ContainsKey(p.Sys))||k.Sys==""||!seen.Add("A"+k.Sys)) continue; r=new KRow{Sys=k.Sys,Creo=k.Name,Asm=true,Flat=Khung.Flat.Contains(cum+"|"+k.Sys)}; }
-      r.Par=par; r.Depth=d; m.Count.TryGetValue(r.Sys,out r.All); Khung.Fill(cum,r); if(r.Flat) r.Ma=r.Ten=""; l.Add(r); if(!k.Part) KTree(m,k,cum,r,d+1,on,map,seen,l); }
+      r.Par=par; r.Depth=d; m.Count.TryGetValue(r.Sys,out r.All); Khung.Fill(cum,r); if(r.Flat) r.Ma=r.Ten=""; l.Add(r); if(r.Asm&&!r.Flat&&Khung.Gc.Contains(cum+"|"+k.Sys)){ var w=new KRow{Sys=k.Sys+"#GC",Creo="GC sau hàn: "+KhungStore.Clean(k.Name),Gc=true,Par=r,Depth=d,All=r.All}; Khung.Fill(cum,w); l.Add(w); }
+      if(!k.Part) KTree(m,k,cum,r,d+1,on,map,seen,l); }
   }
   // Danh sach chon cum: ca may va cac cum con 3 cap, chi giu cum co chi tiet gia cong; cac ban giong nhau chi hien 1 lan
   static void AddCum(KMay m,Node n,int d,HashSet<string> have,string pre){
@@ -399,7 +400,7 @@ public class Wizard : Form {
     Khung.Save(P("ten_ve.txt")); if(rows==null) return; Del(P("banve_"+m.Id.Substring(6)+".txt")); var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); var sb=new StringBuilder(); var seen=new HashSet<string>();
     Action<string,string,string,string,string,int,string,string,string> ln=(sys,ten,ma,rev,mat,qty,dn,tr,fi)=>{ if(sys!=""&&seen.Add(sys)) sb.Append("K\t"+string.Join("\t",new[]{sys,v[0],ten,ma,mat,qty.ToString("00"),rev,dn,tr,fi,v[3],v[4],v[5]})+"\r\n"); };
     Func<string,int,int> qn=(sys,one)=>{ int all; return bo>0?one*bo:m.Count.TryGetValue(sys,out all)?all:one; }; // bo = 0: ghi tong ca may
-    foreach(var r in rows) if(!r.Flat) ln(r.Sys,r.Ten,r.Ma,r.Rev,r.Mat,qn(r.Sys,r.Qty),KhungStore.DrawNo(r),r.Treat,r.Fin);
+    foreach(var r in rows) if(!r.Flat) ln(r.Sys,r.Ten,r.Ma,r.Rev,r.Mat,qn(r.Gc?r.Par.Sys:r.Sys,r.Qty),KhungStore.DrawNo(r),r.Treat,r.Fin);
     string ma2=v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]; ln(c.N.Sys,cu[0],ma2,ma2==""?"":"R0","",qn(c.N.Sys,1),ma2==""?"":ma2+"-R0","",""); // ban ve lap cua cum
     var sub=Asms(c.N).ToList(); foreach(var a in sub) ln(a.Sys,Khung.CumOf(a)[0],"","","",qn(a.Sys,sub.Count(x=>x.Sys==a.Sys)),"","","");
     File.WriteAllText(P("khung_"+m.Id.Substring(6)+".txt"),sb.ToString(),new UTF8Encoding(false));

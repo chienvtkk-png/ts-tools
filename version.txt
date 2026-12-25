@@ -1,6 +1,5 @@
-0.9.3
-45ce5991b184d759c1d7edf55f6d40ac514ada6cc204e50114e9e9455e4543fb
-Đánh số theo bậc: chi tiết trong cụm hàn, cụm lắp con -02 thành -02-01, -02-02.
-Cụm hàn, cụm lắp con có dòng riêng trong Khung tên 2D.
-Chọn Qty của 1 cụm hoặc cả máy.
-Thêm nút Đánh lại từ đầu.
+0.9.4
+6d9e872c22938c229dd2fda9ca8c62264c3c36d35cf1d1a6386a7764f3bb3d6a
+Cụm hàn có thêm bản vẽ gia công sau hàn: bản vẽ hàn -02, bản vẽ gia công -02-GC.
+Trong 2D, tờ hàn đứng trước, tờ gia công đứng sau.
+Sau khi cập nhật, dán lại lệnh trong từng Creo.
