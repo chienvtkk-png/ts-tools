@@ -1,6 +1,5 @@
-0.8
-561605b0d9f5b2b5e61ba1f216c9fb743065f66cf8fe78acca3321a49ce0c572
-Tự phân loại Gia công, Mua ngoài, Chưa rõ; sửa được và tự ghi nhớ.
-Lọc danh sách theo loại.
-Excel tách riêng sheet Gia công và Mua ngoài.
-Chỉ hàng gia công mới cần vật liệu.
+0.9
+6748951c31af1130263639ba2f26bcafa766c73f4f091c08ead433c97ea0aaae
+Khung tên 2D: nhập một lần, tự điền tên máy, tên, mã, vật liệu, số lượng, revision trong Annotation.
+Cho biết chi tiết nào chưa có tờ bản vẽ.
+Sau khi cập nhật, dán lại lệnh trong từng Creo.
