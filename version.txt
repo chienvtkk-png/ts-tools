@@ -1,5 +1,5 @@
-1.0
-f3de4a5d6238632bd10c83ab8f6869d789f60d698b8061bd7783f2aac997c1ad
-Gửi lệnh thẳng vào Creo, không phải sao chép và dán nữa.
-Bấm chuột phải vào chi tiết để gán vật liệu.
-Lấy dữ liệu, ghi vật liệu, khung tên, xuất file: mỗi việc một nút.
+1.1
+83d386c36ecfb8106a2f9f5ded0cbf670cd0c828f67b9b79ea14002b839be45a
+Creo tự kết nối khi mở, chỉ dùng chuột, không phải dán lệnh.
+Mở phần mềm là tự lấy dữ liệu và vào thẳng bước Chọn cụm.
+Nút Lấy lại để đọc lại model vừa sửa.

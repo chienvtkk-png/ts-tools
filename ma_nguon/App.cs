@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -140,9 +140,9 @@ public class StepItem : Control {
 
 public class Wizard : Form {
   public string Dir; public int Step=0; public List<Session> Sess=new List<Session>(); public List<Row> Rows=new List<Row>();
-  static readonly string[] Names={"Cài đặt","Mở Creo","Lấy dữ liệu","Chọn cụm"}; const string Lsp="ts_doc_cum.lsp", LspGan="ts_gan_vat_lieu.lsp", LspKt="ts_khung_ten.lsp", LspXu="ts_xuat.lsp", LspTd="ts_tu_dong.lsp", LspNoi="ts_noi_creo.lsp";
+  static readonly string[] Names={"Cài đặt","Mở Creo","Lấy dữ liệu","Chọn cụm"}; const string Lsp="ts_doc_cum.lsp", LspGan="ts_gan_vat_lieu.lsp", LspKt="ts_khung_ten.lsp", LspXu="ts_xuat.lsp", LspTd="ts_tu_dong.lsp", LspNoi="ts_noi_creo.lsp", LspKd="ts_khoi_dong.lsp";
   StepItem[] nav=new StepItem[4]; Label title=new Label(), body=new Label(), status=new Label();
-  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public CheckBox auto=new CheckBox(); public Loai Kinds=new Loai(); public ComboBox filter=new ComboBox(); public List<Row> AllRows=new List<Row>(); Btn kGC=new Btn(), kMN=new Btn(), kAuto=new Btn(), kRule=new Btn(), kKhung=new Btn(), kXuat=new Btn(); public KhungStore Khung=new KhungStore(); Label kLab=new Label(); Btn gomB=new Btn(), tachB=new Btn(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
+  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public CheckBox auto=new CheckBox(); public Loai Kinds=new Loai(); public ComboBox filter=new ComboBox(); public List<Row> AllRows=new List<Row>(); Btn kGC=new Btn(), kMN=new Btn(), kAuto=new Btn(), kRule=new Btn(), kKhung=new Btn(), kXuat=new Btn(); public CheckBox tuNoi=new CheckBox(); public KhungStore Khung=new KhungStore(); Label kLab=new Label(); Btn gomB=new Btn(), tachB=new Btn(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
   Panel side=new Panel(), foot=new Card(); Card card=new Card(), listCard=new Card(), left=new Card(), right=new Card(); SplitContainer split=new SplitContainer(); Label hList=new Label(), hTree=new Label(), hGrid=new Label(), brand=new Label();
   public CheckBox merge=new CheckBox(); public TreeView tree=new Tree(); DataGridView grid=new DataGridView(), list=new DataGridView(); System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
   static readonly Color Green=Ui.Green, Grey=Ui.Grey;
@@ -213,9 +213,9 @@ public class Wizard : Form {
     B(all,"Chọn tất cả",1,delegate{ SetAll(true); }); B(none,"Bỏ chọn",1,delegate{ SetAll(false); }); all.Font=none.Font=wipe.Font=Fnt("Segoe UI",9f);
     merge.Text="Gộp các máy theo tên"; merge.CheckedChanged+=delegate{ Fill(); };
     B(err,"Tôi gặp lỗi",1,delegate{ Report(); }); B(clean,"Gỡ công cụ",1,delegate{ Clean(true); }); B(wipe,"Xoá danh sách",1,delegate{ Wipe(); Poll(); });
-    B(back,"Quay lại",1,delegate{ Go(Step-1); }); B(next,"Tiếp tục",0,delegate{ if(Step==3) Close(); else Go(Step+1); });
+    B(back,"Quay lại",1,delegate{ if(Step==3) Lay(true); else Go(Step-1); }); B(next,"Tiếp tục",0,delegate{ if(Step==3) Close(); else { Go(Step+1); if(Step==2&&Sess.Count==0) Lay(true); } });
     Head(hList,"Dữ liệu đã nhận",listCard); Head(hTree,"Cây cụm",left); Head(hGrid,"Danh sách",right);
-    card.Controls.AddRange(new Control[]{body,cmd,act,status}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree,auto,gomB,tachB}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write,filter,kLab,kGC,kMN,kAuto,kRule}); foot.Controls.AddRange(new Control[]{kKhung,kXuat,err,clean,back,next});
+    tuNoi.Text="Tự kết nối khi mở Creo (không phải dán lệnh)"; tuNoi.CheckedChanged+=delegate{ if(!ve) DatTuNoi(tuNoi.Checked); }; card.Controls.AddRange(new Control[]{body,cmd,act,status,tuNoi}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree,auto,gomB,tachB}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write,filter,kLab,kGC,kMN,kAuto,kRule}); foot.Controls.AddRange(new Control[]{kKhung,kXuat,err,clean,back,next});
     split.BackColor=Ui.Page; split.SplitterWidth=Z(12); left.Dock=right.Dock=DockStyle.Fill; split.Panel1.Controls.Add(left); split.Panel2.Controls.Add(right);
     Controls.AddRange(new Control[]{title,card,listCard,split,foot,side});
     split.Size=new Size(Z(854),Z(400)); split.SplitterDistance=Z(330); split.Panel1MinSize=Z(270); split.Panel2MinSize=Z(476);
@@ -234,7 +234,7 @@ public class Wizard : Form {
     int p=Z(24), cw=w-2*p;
     if(Step<2){
       card.Bounds=new Rectangle(x,Z(72),w,Z(330)); body.Bounds=new Rectangle(p,Z(22),cw,Z(170));
-      act.Bounds=new Rectangle(p,Z(204),Z(200),Z(40)); status.Bounds=new Rectangle(p,Step==0?Z(256):Z(204),cw,Z(50));
+      tuNoi.Bounds=new Rectangle(p+Z(220),Z(210),Z(400),Z(28)); act.Bounds=new Rectangle(p,Z(204),Z(200),Z(40)); status.Bounds=new Rectangle(p,Step==0?Z(256):Z(204),cw,Z(50));
     } else if(Step==2){
       card.Bounds=new Rectangle(x,Z(72),w,Z(194)); body.Bounds=new Rectangle(p,Z(16),cw,Z(118)); act.Bounds=new Rectangle(w-p-Z(130),Z(142),Z(130),Z(34)); cmd.Bounds=new Rectangle(p,Z(146),cw-Z(142),Z(28));
       int y=Z(280), h=bot-y; listCard.Bounds=new Rectangle(x,y,w,h); hList.Bounds=new Rectangle(Z(16),Z(8),Z(300),Z(32)); wipe.Bounds=new Rectangle(w-Z(12)-Z(120),Z(9),Z(120),Z(30));
@@ -260,16 +260,16 @@ public class Wizard : Form {
   public void Go(int s){
     Remember(); Step=Math.Max(0,Math.Min(3,s));
     for(int i=0;i<4;i++){ nav[i].State=i<Step?2:i==Step?1:0; nav[i].Cursor=i<Step?Cursors.Hand:Cursors.Default; nav[i].Invalidate(); }
-    title.Text=Names[Step]; back.Enabled=Step>0; next.Text=Step==3?"Đóng":"Tiếp tục";
+    title.Text=Names[Step]; back.Enabled=Step>0; back.Text=Step==3?"Lấy lại":"Quay lại"; den=false; tuNoi.Visible=Step==0; if(Step==0) VeTuNoi(); next.Text=Step==3?"Đóng":"Tiếp tục";
     card.Visible=Step<3; listCard.Visible=cmd.Visible=Step==2; split.Visible=Step==3; act.Visible=Step!=1; clean.Visible=Step==0||Step==3;
     act.Kind=Step==3?2:0; act.Enabled=true; next.Kind=Step==3?1:0; next.Invalidate(); Lay();
     next.Enabled=true; Say("",Grey);
     if(Step==0){
-      body.Text="Công cụ này đọc cây cụm từ nhiều cửa sổ Creo đang mở, để bạn tích chọn cụm tuỳ ý và xuất danh sách chi tiết.\n\n•  Chỉ sửa model khi bạn bấm Ghi vào Creo để gán vật liệu. Không tự lưu model.\n•  Không thay đổi cài đặt của Creo.\n\nBấm nút dưới đây để chép công cụ vào "+Dir+".";
+      body.Text="Công cụ này đọc cây cụm từ nhiều cửa sổ Creo đang mở, để bạn tích chọn cụm tuỳ ý và xuất danh sách chi tiết.\n\n•  Chỉ sửa model khi bạn bấm Ghi vào Creo để gán vật liệu. Không tự lưu model.\n•  Chỉ thêm dòng tự kết nối vào cài đặt cá nhân của Creo khi bạn cho phép.\n\nBấm nút dưới đây để chép công cụ vào "+Dir+".";
       act.Text="Cài đặt"; next.Enabled=Installed(); if(next.Enabled) Say("✓  Đã cài. Bấm Tiếp tục.",Green);
     } else if(Step==1) body.Text="1.  Mở các cửa sổ Creo Elements/Direct Modeling như bạn vẫn làm.\n2.  Mở máy hoặc cụm cần xem trong từng cửa sổ. Lần đầu nên dùng BẢN SAO.\n\nCửa sổ này tự đếm số Creo đang chạy.";
     else if(Step==2){
-      body.Text="Bấm Lấy từ Creo. Phần mềm tự đọc mọi cửa sổ Creo đang mở, mỗi Creo hiện một dòng dưới đây.\n\nNếu không thấy dòng nào: lệnh đã được sao chép sẵn, dán (Ctrl+V, Enter) vào ô nhập lệnh của Creo đó MỘT lần. Các lần sau sẽ tự động.\n\nKhi model thay đổi, bấm Lấy từ Creo lần nữa.";
+      body.Text="Bấm Lấy từ Creo. Phần mềm tự đọc mọi cửa sổ Creo đang mở, mỗi Creo hiện một dòng dưới đây.\n\nNếu không kết nối được: đóng Creo rồi mở lại một lần. Hoặc dán lệnh dưới đây (đã sao chép sẵn) vào ô nhập lệnh của Creo.\n\nKhi model thay đổi, bấm Lấy từ Creo lần nữa.";
       cmd.Text="(load \""+Fwd+"/"+LspNoi+"\")"; act.Text="Lấy từ Creo";
     } else { body.Text="Tích cụm hoặc chi tiết cần lấy. Tích cụm sẽ lấy mọi thứ bên trong; bỏ tích mục nào để loại mục đó."; act.Text="Mở bằng Excel"; BuildTree(); }
     Poll();
@@ -291,7 +291,7 @@ public class Wizard : Form {
     try{ Cursor=Cursors.WaitCursor; Updater.Apply(u,Application.ExecutablePath); Process.Start(Application.ExecutablePath); Close(); }
     catch(Exception e){ Cursor=Cursors.Default; lastError="Cập nhật: "+e.Message; MessageBox.Show(this,"Chưa cập nhật được, bản hiện tại vẫn dùng bình thường.\n\n"+e.Message,"Cập nhật"); }
   }
-  bool Installed(){ try{ return File.ReadAllText(P(Lsp))==Script("tool.lsp")&&File.ReadAllText(P(LspGan))==Script("gan.lsp")&&File.ReadAllText(P(LspKt))==Script("khung.lsp")&&File.ReadAllText(P(LspXu))==Script("xuat.lsp")&&File.ReadAllText(P(LspNoi))==Script("noi.lsp"); }catch(Exception){ return false; } }
+  bool Installed(){ try{ return File.ReadAllText(P(Lsp))==Script("tool.lsp")&&File.ReadAllText(P(LspGan))==Script("gan.lsp")&&File.ReadAllText(P(LspKt))==Script("khung.lsp")&&File.ReadAllText(P(LspXu))==Script("xuat.lsp")&&File.ReadAllText(P(LspNoi))==Script("noi.lsp")&&File.ReadAllText(P(LspKd))==Script("khoidong.lsp"); }catch(Exception){ return false; } }
 
   // Doc cac file phien; tra ve true neu co thay doi
   bool Reload(){
@@ -311,7 +311,7 @@ public class Wizard : Form {
     if(Step==1) Say(n>0?"✓  Đang thấy "+n+" cửa sổ Creo. Mở đủ máy xong thì bấm Tiếp tục.":"Chưa thấy Creo. Nếu Creo đã mở rồi, bạn cứ bấm Tiếp tục.",n>0?Green:Grey);
     else if(Step==2){
       if(ch||list.Rows.Count!=Sess.Count){ list.Rows.Clear(); foreach(var s in Sess) list.Rows.Add(s.Label,string.Join(", ",s.Root.Kids.Select(k=>k.Name).ToArray()),s.Count(false),s.Count(true),s.Time.ToString("HH:mm:ss")); list.ClearSelection(); }
-      next.Enabled=Sess.Count>0;
+      next.Enabled=Sess.Count>0; if(den&&readErr==""&&Sess.Count>0&&Sess.All(s=>s.Root.Kids.Count>0)){ den=false; Go(3); return; }
       if(readErr!="") Say("Creo đã gửi dữ liệu nhưng phần mềm không đọc được. Hãy bấm “Tôi gặp lỗi”.\n"+readErr,Color.Firebrick);
       else if(Sess.Count==0&&noiMsg!="") Say(noiMsg,Color.Firebrick);
       else if(Sess.Count==0) Say("Đang chờ dữ liệu từ Creo...\nNếu Creo báo lỗi hoặc chờ quá 1 phút, bấm “Tôi gặp lỗi”.",Grey);
@@ -492,13 +492,13 @@ public class Wizard : Form {
   public List<string> Picked(){ return Each(tree.Nodes).Where(t=>t.Checked&&(t.Parent==null||!t.Parent.Checked)).Select(t=>t.Parent==null?"Toàn bộ "+t.Text:t.Text).ToList(); }
   public void Act(){
     try{
-      if(Step==0){ Install(); Go(0); }
-      else if(Step==2){ try{ Clipboard.SetText(cmd.Text); }catch(Exception){ } act.Enabled=false; act.Text="Đang gửi…"; Noi.Gui(this,"(load \""+Fwd+"/"+Lsp+"\")",n=>{ if(Step!=2) return; act.Enabled=true; act.Text="Lấy từ Creo"; noiMsg=n>0?"Creo đã nhận lệnh nhưng chưa trả dữ liệu. Nếu chờ quá 1 phút, bấm “Tôi gặp lỗi”.":"Chưa gửi thẳng được vào Creo. Lệnh đã sao chép: dán vào ô nhập lệnh của Creo một lần rồi Enter."; Poll(); }); }
+      if(Step==0){ Install(); Go(0); BatDau(); }
+      else if(Step==2) Lay(false);
       else if(Step==3){ var t=DateTime.Now; string f=P(Xlsx.FileName(Rows,t)); Xlsx.Write(f,Rows,Picked(),merge.Checked,t); Say("✓  Đã lưu: "+f,Green); Process.Start(f); }
     }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
   }
   string Script(string res){ using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(res))) return r.ReadToEnd().Replace("@DIR@",Fwd); }
-  void Write(){ Directory.CreateDirectory(Dir); File.WriteAllText(P(Lsp),Script("tool.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspGan),Script("gan.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspKt),Script("khung.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspXu),Script("xuat.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspNoi),Script("noi.lsp"),new UTF8Encoding(false)); }
+  void Write(){ Directory.CreateDirectory(Dir); File.WriteAllText(P(Lsp),Script("tool.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspGan),Script("gan.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspKt),Script("khung.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspXu),Script("xuat.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspNoi),Script("noi.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspKd),Script("khoidong.lsp"),new UTF8Encoding(false)); }
   public void Install(){ try{ Write(); } catch(UnauthorizedAccessException){ Dir=@"C:\Users\Public\TS_Tools"; Write(); } }
   public void Wipe(){ if(Directory.Exists(Dir)) foreach(var f in Directory.GetFiles(Dir,"phien_*.txt").Concat(Directory.GetFiles(Dir,"*gan_*.txt")).Concat(Directory.GetFiles(Dir,"khung_*.txt")).Concat(Directory.GetFiles(Dir,"banve_*.txt")).Concat(Directory.GetFiles(Dir,"*xuat_*.txt").Where(x=>Path.GetFileName(x)!="xuat_vao.txt"))) Del(f); if(Directory.Exists(Dir)) foreach(var d in Directory.GetDirectories(Dir,"xuat_*")) DelTmp(d); made=0; }
   void Del(string f){ try{ File.Delete(f); }catch(Exception e){ lastError=e.Message; } }
@@ -507,9 +507,22 @@ public class Wizard : Form {
     try{ Clipboard.SetText(s); }catch(Exception){ }
     MessageBox.Show(this,s+"\r\n\r\nThông tin trên đã được sao chép. Hãy dán vào khung chat cho Claude, kèm ảnh chụp thông báo lỗi trong Creo.","Báo lỗi");
   }
+  // Doc moi Creo dang mo. den = nhan duoc du lieu thi sang thang buoc Chon cum.
+  bool den; public void Lay(bool sang){
+    try{ if(Step==2) Clipboard.SetText(cmd.Text); }catch(Exception){ } int cu=Step; if(cu==2){ act.Enabled=false; act.Text="Đang gửi…"; } else { back.Enabled=false; back.Text="Đang lấy…"; }
+    Noi.Gui(this,"(load \""+Fwd+"/"+Lsp+"\")",n=>{ if(Step==3){ back.Enabled=true; back.Text="Lấy lại"; Poll(); if(n==0) Say(KhongNoi(),Color.Firebrick); return; } if(Step!=2) return; act.Enabled=true; act.Text="Lấy từ Creo"; den=sang&&n>0; noiMsg=n>0?"Creo đã nhận lệnh nhưng chưa trả dữ liệu. Nếu chờ quá 1 phút, bấm “Tôi gặp lỗi”.":KhongNoi(); Poll(); }); }
+  string KhongNoi(){ bool b=false; try{ b=TuNoi.Dang(Fwd+"/"+LspKd); }catch(Exception e){ lastError=e.Message; } return CreoCount()==0?"Chưa thấy Creo nào đang mở.":b?"Creo này mở từ trước khi bật tự kết nối. Hãy lưu model, đóng Creo rồi mở lại, sau đó bấm Lấy từ Creo.":"Chưa kết nối được với Creo. Hãy tích “Tự kết nối khi mở Creo” ở bước Cài đặt, rồi mở lại Creo."; }
+  public void DatTuNoi(bool b){ try{ if(b){ int n=TuNoi.Bat(Fwd+"/"+LspKd); if(n==0) Say("Không thấy thư mục cài đặt cá nhân của Creo. Hãy mở Creo một lần rồi thử lại.",Color.Firebrick); else Say("✓  Đã bật. Creo sẽ tự kết nối từ lần mở sau.",Green); } else { TuNoi.Tat(); Say("Đã tắt tự kết nối.",Grey); } File.WriteAllText(P("tu_noi.txt"),b?"1":"0"); }catch(Exception e){ lastError=e.Message; Say("Không đổi được thiết lập: "+e.Message,Color.Firebrick); } VeTuNoi(); }
+  bool ve; void VeTuNoi(){ ve=true; try{ tuNoi.Checked=TuNoi.Dang(Fwd+"/"+LspKd); }catch(Exception e){ lastError=e.Message; } ve=false; }
+  // Mo phan mem: neu da cai thi hoi mot lan ve tu ket noi, roi lay du lieu luon
+  public void BatDau(){
+    if(!Installed()) return;
+    try{ if(!File.Exists(P("tu_noi.txt"))&&TuNoi.ThuMuc().Count>0&&!TuNoi.Dang(Fwd+"/"+LspKd)) DatTuNoi(MessageBox.Show(this,"Cho Creo tự kết nối với phần mềm mỗi khi mở?\n\nKhi đó bạn chỉ dùng chuột, không phải dán lệnh. Phần mềm thêm một dòng nạp vào file sd_customize cá nhân của Creo. Model và các thiết lập khác không đổi. Tắt lại được ở bước Cài đặt.","Tự kết nối",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes);
+      else if(File.Exists(P("tu_noi.txt"))&&File.ReadAllText(P("tu_noi.txt")).Trim()=="1"&&!TuNoi.Dang(Fwd+"/"+LspKd)) TuNoi.Bat(Fwd+"/"+LspKd); }catch(Exception e){ lastError=e.Message; }
+    if(CreoCount()==0) Go(1); else { Go(2); Lay(true); } }
   public void Clean(bool ask){
     if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM đã xuất, thư viện vật liệu, phân loại và khung tên được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-    Wipe(); foreach(var f in new[]{Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,"xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
+    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } Wipe(); foreach(var f in new[]{Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,"tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);
   }
@@ -540,6 +553,6 @@ public static class Program {
     Application.EnableVisualStyles();
     string d=@"C:\TS_Tools"; if(!Directory.Exists(d)&&Directory.Exists(@"C:\Users\Public\TS_Tools")) d=@"C:\Users\Public\TS_Tools";
     var w=new Wizard(d); w.Wipe(); w.Refresh2();
-    w.Shown+=delegate{ w.CheckUpdate(false); }; Application.Run(w);
+    w.Shown+=delegate{ w.BatDau(); w.CheckUpdate(false); }; Application.Run(w);
   }
 }
