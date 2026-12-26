@@ -1,6 +1,5 @@
-0.9.6
-124e8f944ca2b5ffc7ed29d533a4f20e15536fb3e1bed4a5b9a0dbf7c5a9c9f0
-Thêm mục Xuất STEP / DXF theo cụm để gửi gia công.
-Tên file lấy theo Draw No, kèm danh sách Excel.
-Báo rõ chi tiết nào thiếu file.
-Sau khi cập nhật, dán lại lệnh trong từng Creo.
+0.9.7
+b328230e0ea4ac4c80f9b5567dca1f2d1809ba323dda1d6c2518b69f1726ffa2
+Tự trải kim loại tấm và xuất DXF cắt 1:1 theo cụm.
+Bảng hệ số K theo vật liệu và độ dày, có ô tính K từ mẫu thử.
+Báo rõ tấm nào chưa trải được và lý do.

@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("0.9.6.0")]
-[assembly: AssemblyFileVersion("0.9.6.0")]
+[assembly: AssemblyVersion("0.9.7.0")]
+[assembly: AssemblyFileVersion("0.9.7.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -424,11 +424,11 @@ public class Wizard : Form {
   string XF(string k,XJob j){ return P(k+j.Id.Substring(6)+".txt"); } string XTmp(XJob j){ return P("xuat_"+j.Id.Substring(6)); }
   public string XuatCmd{ get{ return "(load \""+Fwd+"/"+LspXu+"\") ts_xuat"; } }
   public XuatForm MakeXuat(){
-    var l=KhungData(); if(l.Count==0) return null; string dest=""; try{ if(File.Exists(P("xuat_vao.txt"))) dest=Session.Decode(File.ReadAllBytes(P("xuat_vao.txt"))).Trim(); }catch(Exception e){ lastError=e.Message; } if(dest=="") dest=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Gui gia cong");
+    var l=KhungData(); if(l.Count==0) return null; try{ Xuat.K.Load(P("he_so_k.txt")); }catch(Exception e){ lastError=e.Message; } string dest=""; try{ if(File.Exists(P("xuat_vao.txt"))) dest=Session.Decode(File.ReadAllBytes(P("xuat_vao.txt"))).Trim(); }catch(Exception e){ lastError=e.Message; } if(dest=="") dest=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Gui gia cong");
     return new XuatForm(l,XuatRows,dest,(m,c)=>{ var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); return (v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]+" ")+(cu[0]==""?KhungStore.Clean(c.N.Name):cu[0]); },
       j=>{ Del(XF("kqxuat_",j)); DelTmp(XTmp(j)); Directory.CreateDirectory(XTmp(j)); File.WriteAllText(XF("xuat_",j),Xuat.JobText(j),new UTF8Encoding(false)); return XuatCmd; },
       j=>{ string f=XF("kqxuat_",j); try{ if(!File.Exists(f)) return null; string t=Session.Decode(File.ReadAllBytes(f)); return t.TrimEnd().EndsWith("HET")?t:null; }catch(IOException){ return null; } },
-      XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } });
+      XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")));
   }
   void OpenXuat(){ try{ using(var f=MakeXuat()){ if(f==null) Say("Chưa có chi tiết nào thuộc loại Gia công. Hãy phân loại trước.",Color.Firebrick); else { f.ShowDialog(this); foreach(var s in Sess) DelTmp(P("xuat_"+s.Id.Substring(6))); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được mục xuất file: "+e.Message,Color.Firebrick); } }
   // --- Vat lieu
