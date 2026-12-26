@@ -42,11 +42,12 @@ public class WriteForm : Form {
   System.Windows.Forms.Timer t=new System.Windows.Forms.Timer(); public Label info=new Label();
   public WriteForm(string cmd,Func<string> poll){
     Func<int,int> Z=Wizard.Z; Text="Ghi vật liệu vào Creo"; Font=Wizard.Fnt("Segoe UI",10f); BackColor=Color.White; ForeColor=Ui.Ink; AutoScaleMode=AutoScaleMode.None; ClientSize=new Size(Z(640),Z(420)); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=MinimizeBox=false; ShowInTaskbar=false; StartPosition=FormStartPosition.CenterParent;
-    var h=new Label{Text="1.  Lệnh đã được sao chép. Dán (Ctrl+V, Enter) vào từng cửa sổ Creo bên dưới.\n2.  Trong hộp thoại “TKC Gan vat lieu”, bấm OK.\n3.  Nếu hộp thoại không hiện, gõ thêm  ts_gan_vat_lieu  rồi Enter.\n\nCreo chưa lưu model. Bạn kiểm tra rồi tự lưu.",Bounds=new Rectangle(Z(20),Z(16),Z(600),Z(108))};
+    var h=new Label{Text="Đang gửi vào Creo…",Bounds=new Rectangle(Z(20),Z(16),Z(600),Z(108))};
     var c=new TextBox{Text=cmd,ReadOnly=true,Font=Wizard.Fnt("Consolas",10f),BackColor=Color.FromArgb(240,244,249),Bounds=new Rectangle(Z(20),Z(132),Z(480),Z(28))};
     var b=new Btn{Text="Sao chép",Kind=0,Bounds=new Rectangle(Z(510),Z(129),Z(110),Z(32))}; b.Click+=delegate{ try{ Clipboard.SetText(cmd); b.Text="Đã chép ✓"; }catch(Exception){ } };
     info.Bounds=new Rectangle(Z(20),Z(178),Z(600),Z(180)); info.Text=poll();
     var x=new Btn{Text="Đóng",DialogResult=DialogResult.OK,Bounds=new Rectangle(Z(510),Z(370),Z(110),Z(36))}; CancelButton=x; Controls.AddRange(new Control[]{h,c,b,info,x});
     try{ Clipboard.SetText(cmd); }catch(Exception){ } t.Interval=1000; t.Tick+=delegate{ info.Text=poll(); }; t.Start(); FormClosed+=delegate{ t.Dispose(); };
+    const string luu="\n\nCreo chưa lưu model. Bạn kiểm tra rồi tự lưu."; Shown+=delegate{ Noi.Gui(this,cmd,n=>{ h.Text=n>0?"✓  Đã gửi vào "+n+" Creo, không cần dán lệnh.\nNếu Creo hiện hộp thoại “TKC Gan vat lieu” thì bấm OK."+luu:"Chưa gửi thẳng được. Lệnh đã sao chép: dán (Ctrl+V, Enter) vào ô nhập lệnh của Creo.\nNếu hiện hộp thoại “TKC Gan vat lieu” thì bấm OK."+luu; }); };
   }
 }

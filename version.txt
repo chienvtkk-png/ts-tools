@@ -1,5 +1,5 @@
-0.9.9
-073c1fd744e00b357eaa291de1c1e4b948e55092ca2b261d0136a54cec3b14d0
-Thêm Bảng ren: lỗ ren trong DXF trải tấm cắt theo đúng mũi khoan taro.
-Kiểm tra ren của mọi chi tiết trong cụm, báo lỗ nào vẽ sai đường kính.
-Sau khi cập nhật, bấm lại Sao chép lệnh rồi dán vào Creo.
+1.0
+f3de4a5d6238632bd10c83ab8f6869d789f60d698b8061bd7783f2aac997c1ad
+Gửi lệnh thẳng vào Creo, không phải sao chép và dán nữa.
+Bấm chuột phải vào chi tiết để gán vật liệu.
+Lấy dữ liệu, ghi vật liệu, khung tên, xuất file: mỗi việc một nút.
