@@ -1,4 +1,5 @@
-1.2
-0ad8ea842ecd3b8c9996e5f2191e16481767a6a4b6d76510ad76ef68160fbee2
-Tab TKC ngay trong Creo: Gán vật liệu trên 3D, Danh sách, Khung tên 2D, Xuất STEP / DXF.
-Sau khi cập nhật, đóng Creo rồi mở lại một lần để thấy tab.
+1.3
+dde434cdfd93896b8a106ae653acc4c526b075097c5d14add884f5705619b256
+Đưa hết chức năng lên tab TKC trong Creo: vật liệu, phân loại, Excel, khung tên, xuất STEP / DXF, thiết lập.
+Bấm nút là mở thẳng việc đó, không qua cửa sổ chính. Có tab TKC cả bên Annotation (2D).
+Sau khi cập nhật, đóng Creo rồi mở lại một lần.
