@@ -38,13 +38,13 @@
   (let* ((want (/ (coerce e9 'double-float) 1000000000)) (val want) (got nil) (ok nil))
     (dotimes (i 2)
       (unless ok
-        (sd-call-cmds (custom::part_prop p :BASE_DENSITY val) :failure nil)
+        (sd-call-cmds (set_part_base_density :parts p :dens val) :failure nil)
         (setq got (sd-inq-part-density p :contents))
         (cond ((and (numberp got) (< (abs (- got want)) (* want 0.001))) (setq ok t))
               ((and (numberp got) (> got 0)) (setq val (* val (/ want got)))))))
     ;; ty trong rieng cua ban the hien (neu co) se che ty trong goc
     (when (and ok (numberp (sd-inq-part-density p :instance)))
-      (sd-call-cmds (custom::part_prop p :DENSITY val) :failure nil))
+      (sd-call-cmds (set_part_inst_density :parts p :dens val) :failure nil))
     ok))
 
 ;; Go vat lieu khoi chi tiet. Ty trong giu nguyen.

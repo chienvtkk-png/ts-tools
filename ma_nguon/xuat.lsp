@@ -49,12 +49,16 @@
       (sd-module-active-p "STEP")
       (and (fboundp 'sd-module-activate) (sd-module-activate "STEP"))))
 
+;; Tim ten lenh luc chay, sau khi module da bat, de khong tao ten trung voi lenh cua Creo
+(defun ts-xu-call (name args)
+  (eval (list 'sd-call-cmds (cons (intern name (find-package "TS-TOOLS")) args)
+              :failure nil)))
+
 (defun ts-xu-step ()
-  (sd-call-cmds (step_export :select *ts-o* :filename *ts-f* :overwrite) :failure nil))
+  (ts-xu-call "STEP_EXPORT" '(:select *ts-o* :filename *ts-f* :overwrite)))
 
 (defun ts-xu-dxf ()
-  (sd-call-cmds (custom::am_save_sheet_dxf :sheet *ts-o* :filename *ts-f* :overwrite :yes)
-                :failure nil))
+  (ts-xu-call "AM_SAVE_SHEET_DXF" '(:sheet *ts-o* :filename *ts-f* :overwrite :yes)))
 
 (defun ts-xu-run (with-step with-dxf)
   (let ((job (ts-xu-read)) (seen (make-hash-table :test #'equal)) (n (make-hash-table :test #'equal))

@@ -1,5 +1,4 @@
-0.9.7
-b328230e0ea4ac4c80f9b5567dca1f2d1809ba323dda1d6c2518b69f1726ffa2
-Tự trải kim loại tấm và xuất DXF cắt 1:1 theo cụm.
-Bảng hệ số K theo vật liệu và độ dày, có ô tính K từ mẫu thử.
-Báo rõ tấm nào chưa trải được và lý do.
+0.9.8
+1ce5b5d8d9ee8ab1c7649236c2bf8d3666a4a8c64b6a6e10c6d855ce08344757
+Sửa lỗi "There is no package with the name CUSTOM" khi xuất STEP / DXF và khi ghi vật liệu.
+Sau khi cập nhật, bấm lại Sao chép lệnh rồi dán vào Creo.
