@@ -1,4 +1,5 @@
-0.9.8
-1ce5b5d8d9ee8ab1c7649236c2bf8d3666a4a8c64b6a6e10c6d855ce08344757
-Sửa lỗi "There is no package with the name CUSTOM" khi xuất STEP / DXF và khi ghi vật liệu.
+0.9.9
+073c1fd744e00b357eaa291de1c1e4b948e55092ca2b261d0136a54cec3b14d0
+Thêm Bảng ren: lỗ ren trong DXF trải tấm cắt theo đúng mũi khoan taro.
+Kiểm tra ren của mọi chi tiết trong cụm, báo lỗ nào vẽ sai đường kính.
 Sau khi cập nhật, bấm lại Sao chép lệnh rồi dán vào Creo.

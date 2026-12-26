@@ -60,9 +60,52 @@
 (defun ts-xu-dxf ()
   (ts-xu-call "AM_SAVE_SHEET_DXF" '(:sheet *ts-o* :filename *ts-f* :overwrite :yes)))
 
+;; --- Ren khai bao trong 3D. Chi doc.
+;; Vai ham cua Creo khong duoc cong khai trong goi OLI, nen tim theo ten
+(defun ts-xu-fn (name)
+  (let ((y (find-symbol name "OLI"))) (if (and y (fboundp y)) y nil)))
+(defun ts-xu-do (name &rest args)
+  (let ((f (ts-xu-fn name))) (if f (apply f args) nil)))
+(defun ts-xu-n (x) (if (numberp x) (format nil "~,5F" (coerce x 'double-float)) ""))
+(defun ts-xu-pt (p)
+  (let ((tab (string (code-char 9))))
+    (if (and p (ts-xu-fn "GPNT3D_X"))
+        (format nil "~A~A~A~A~A" (ts-xu-n (ts-xu-do "GPNT3D_X" p)) tab
+                (ts-xu-n (ts-xu-do "GPNT3D_Y" p)) tab (ts-xu-n (ts-xu-do "GPNT3D_Z" p)))
+      (format nil "~A~A" tab tab))))
+
+(defun ts-xu-faces ()
+  (let ((l (sd-call-cmds (get_selection :focus_type *sd-cylinder-seltype*
+                                        :select :selected_part *ts-o* :all_3d)
+                         :failure nil)))
+    (if (listp l) l (list l))))
+
+(defun ts-xu-ren (parts)
+  (let ((tab (string (code-char 9))) (th nil) (lo nil) (gl nil))
+    (with-open-file (s (format nil "~A/renxuat_~A.txt" *ts-dir* *ts-id*)
+                       :direction :output :if-exists :supersede
+                       :if-does-not-exist :create :external-format :utf-8)
+      (dolist (x parts)
+        (setq *ts-o* (second x))
+        (dolist (f (ts-xu-faces))
+          (setq th (ts-xu-do "SD-INQ-THREAD" f))
+          (when th
+            (setq lo (ts-xu-do "SD-INQ-GEO-PROPS" f :dest-space :local))
+            (setq gl (ts-xu-do "SD-INQ-GEO-PROPS" f :dest-space :global))
+            (when lo
+              (format s "R~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~%" tab (first x)
+                      tab (getf th :thread-type) tab (ts-xu-n (getf th :nominal-diameter))
+                      tab (ts-xu-n (getf th :core-diameter)) tab (ts-xu-n (getf th :pitch))
+                      tab (or (getf th :nominal-diameter-inch) (getf th :thread-name) "")
+                      tab (ts-xu-n (ts-xu-do "SD-CYLINDER-RADIUS" lo))
+                      tab (ts-xu-pt (ts-xu-do "SD-CYLINDER-CENTER" lo))
+                      tab (ts-xu-pt (if gl (ts-xu-do "SD-CYLINDER-CENTER" gl) nil)))))))
+      (format s "HET~%"))
+    (setq *ts-o* nil)))
+
 (defun ts-xu-run (with-step with-dxf)
   (let ((job (ts-xu-read)) (seen (make-hash-table :test #'equal)) (n (make-hash-table :test #'equal))
-        (res nil) (tab (string (code-char 9))) (key nil) (name nil) (k 0))
+        (res nil) (parts nil) (tab (string (code-char 9))) (key nil) (name nil) (k 0))
     (when job
       ;; --- STEP
       (when (and with-step (> (hash-table-count (first job)) 0))
@@ -75,6 +118,7 @@
                          (setq *ts-o* o)
                          (setq *ts-f* (ts-xu-path name "stp"))
                          (ts-xu-step)
+                         (when (sd-inq-part-p o) (push (list name o) parts))
                          (push (list "S" name (if (probe-file *ts-f*) "OK" "LOI")) res))
                      seen))))
       ;; --- DXF
@@ -105,7 +149,9 @@
                          :if-does-not-exist :create :external-format :utf-8)
         (dolist (x (reverse res))
           (format s "~A~A~A~A~A~A~A~%" (first x) tab (second x) tab (third x) tab (or (fourth x) "")))
-        (format s "HET~%")))))
+        (format s "HET~%"))
+      ;; doc ren sau cung: neu loi o day thi cac file da xuat van dung duoc
+      (when (and parts (ts-xu-fn "SD-INQ-THREAD")) (ts-xu-ren parts)))))
 
 (defun ts-xu-title ()
   (let ((job (ts-xu-read)))

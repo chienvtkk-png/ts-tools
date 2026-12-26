@@ -7,8 +7,8 @@ public struct V3 { public double X,Y,Z; public V3(double x,double y,double z){X=
   public double Dot(V3 b){return X*b.X+Y*b.Y+Z*b.Z;} public V3 Cross(V3 b){return new V3(Y*b.Z-Z*b.Y,Z*b.X-X*b.Z,X*b.Y-Y*b.X);} public double Len{get{return Math.Sqrt(Dot(this));}} public V3 Unit(){double l=Len; return l<1e-12?this:this*(1/l);} }
 public struct V2 { public double X,Y; public V2(double x,double y){X=x;Y=y;} public static V2 operator+(V2 a,V2 b){return new V2(a.X+b.X,a.Y+b.Y);} public static V2 operator-(V2 a,V2 b){return new V2(a.X-b.X,a.Y-b.Y);} public static V2 operator*(V2 a,double k){return new V2(a.X*k,a.Y*k);} public double Dot(V2 b){return X*b.X+Y*b.Y;} public double Cross(V2 b){return X*b.Y-Y*b.X;} public double Len{get{return Math.Sqrt(X*X+Y*Y);}} }
 // Mot doan bien dang phang: L = doan thang, A = cung, C = duong tron, P = da tuyen
-public class Doan { public char K; public List<V2> P=new List<V2>(); public V2 O; public double R; public V2 A{get{return P[0];}} public V2 B{get{return P[P.Count-1];}} }
-public class HinhTrai { public double Day, Dai, Rong, DienTich, Dt50; public int Uon; public List<Doan> Cat=new List<Doan>(), DuongUon=new List<Doan>(); public string Chu=""; }
+public class Doan { public char K; public List<V2> P=new List<V2>(); public V2 O; public double R; public V3 O3, Z3; public Ren1 Ren; public V2 A{get{return P[0];}} public V2 B{get{return P[P.Count-1];}} }
+public class HinhTrai { public double Day, Dai, Rong, DienTich, Dt50; public int Uon; public List<Doan> Cat=new List<Doan>(), DuongUon=new List<Doan>(); public string Chu="", Lo=""; }
 class Ref { public int I; }
 class Ent { public string N; public List<object> A; }
 class Step {
@@ -74,6 +74,7 @@ public static class Trai {
       if(f.L.Count>1&&f.L.All(l=>l.All(e=>e.K=='C'))) return double.NaN; v+=sg*(ar<0?-1:1)*t*f.R; } return v/3; }
   static bool Tiep(Canh e,MTam a,MTam b){ if(a==b||a.K=='?'||b.K=='?') return false; var p=e.P[e.P.Count/2]; if(e.K=='L') p=(e.A+e.B)*0.5; return a.Nor(p).Dot(b.Nor(p))>0.9995; }
   static List<MTam> Loang(MTam f0,string la){ var o=new List<MTam>{f0}; f0.La=la; for(int i=0;i<o.Count;i++) foreach(var e in o[i].L.SelectMany(x=>x)) foreach(var g in e.F) if(g!=o[i]&&g.La==""&&Tiep(e,o[i],g)){ g.La=la; o.Add(g); } return o; }
+  static bool CungMat(MTam a,MTam b){ return a.K==b.K&&(a.K=='T'?DongTruc(a,b)&&Math.Abs(a.R-b.R)<0.001&&a.Loi==b.Loi:a.K=='P'&&a.N.Dot(b.N)>0.99999&&Math.Abs((b.O-a.O).Dot(a.N))<0.001); }
   static bool DongTruc(MTam a,MTam b){ return Math.Abs(a.Z.Dot(b.Z))>0.99999&&(b.O-a.O-a.Z*(b.O-a.O).Dot(a.Z)).Len<0.01; }
   // k(day) tra ve he so K, hoac NaN neu bang chua co
   public static HinhTrai Doc(string step,double dayMax,Func<double,double> k){ bool mong=false; try{ return Doc(step,dayMax,k,ref mong); }catch(TraiLoi e){ e.Nang=mong||e.Message.Contains("STEP")||e.Message.Contains("lạ"); throw; }catch(Exception e){ throw new TraiLoi("không trải được: "+e.Message){Nang=true}; } }
@@ -84,7 +85,8 @@ public static class Trai {
     double day=Math.Abs((op.O-f0.O).Dot(f0.N)); if(day>dayMax+1e-6) throw new TraiLoi("dày "+day.ToString("0.##",Ci)+" mm, quá giới hạn tấm"); mong=true;
     var a=Loang(f0,"A"); if(a.Contains(op)) throw new TraiLoi("mép bo tròn hoặc tiết diện kín, không trải được"); var b=Loang(op,"B");
     if(a.Concat(b).Any(f=>f.K=='P'&&!f0.Equals(f)&&f.Dt<1e-6)) throw new TraiLoi("có mặt suy biến");
-    int kep=0; foreach(var f in fs) if(f.La==""){ var ne=f.L.SelectMany(x=>x).SelectMany(e=>e.F).ToList(); if(!ne.Any(x=>x.La=="A")||!ne.Any(x=>x.La=="B")) kep++; }
+    // thanh ben co the bi chia lop theo be day: di theo cac mat ke nhau cung be mat, ca nhom phai cham du hai mat tam
+    int kep=0; foreach(var f in fs) if(f.La==""){ var nh=new List<MTam>{f}; bool ca=false,cb=false; for(int i=0;i<nh.Count;i++) foreach(var x in nh[i].L.SelectMany(y=>y).SelectMany(e=>e.F)){ if(x.La=="A") ca=true; else if(x.La=="B") cb=true; else if(!nh.Contains(x)&&CungMat(nh[i],x)) nh.Add(x); } if(!ca||!cb) kep++; }
     var ta=a.Where(f=>f.K=='T').ToList(); var tb=b.Where(f=>f.K=='T').ToList(); double kk=0; if(ta.Count+tb.Count>0){ if(ta.Count==0||tb.Count==0) throw new TraiLoi("góc bo chỉ có một phía, không phải góc uốn"); }
     foreach(var x in new[]{new{P=ta,Q=tb},new{P=tb,Q=ta}}) foreach(var f in x.P){ var g=x.Q.FirstOrDefault(y=>DongTruc(f,y)&&Math.Abs(Math.Abs(f.R-y.R)-day)<0.02); if(g==null) throw new TraiLoi("góc bo R"+f.R.ToString("0.##",Ci)+" không đều chiều dày, không phải góc uốn"); f.Rn=Math.Min(f.R,g.R); f.R50=f.Rn+day/2; }
     if(ta.Count>0){ kk=k(day); if(double.IsNaN(kk)) throw new TraiLoi("chưa có hệ số K (tấm dày "+day.ToString("0.##",Ci)+" mm)"); foreach(var f in ta.Concat(tb)) f.Rn+=kk*day; }
@@ -102,9 +104,11 @@ public static class Trai {
         V2 a=g.Loc(e.A),b=g.Loc(e.B),u=b-a,v=p2-p1; if(u.Len<1e-6||Math.Abs(u.Len-v.Len)>0.01) throw new TraiLoi("mép nối góc uốn không khớp"); double l=u.Len*v.Len; g.C=u.Dot(v)/l; g.S=u.Cross(v)/l; g.Tx=p1.X-(g.C*a.X-g.S*a.Y); g.Ty=p1.Y-(g.S*a.X+g.C*a.Y); g.Dat=true; q.Enqueue(g); } }
     var h=new HinhTrai(); double sum=0; foreach(var f in da){ if(!f.Dat) throw new TraiLoi("không nối được các mặt"); double t=0; foreach(var lp in ori[f]) foreach(var e in lp){ var m=e.Select(f.Map).ToList(); for(int i=0;i+1<m.Count;i++) t+=m[i].Cross(m[i+1]); } t=Math.Abs(t)/2; sum+=t; h.Dt50+=f.K=='T'?t*f.R50/f.Rn:t; }
     foreach(var f in da) foreach(var e in f.L.SelectMany(x=>x).Distinct()){ if(giua.Contains(e)) continue; if(e.F.Count(x=>x==f)>1) continue; var d=new Doan{K='P',P=e.P.Select(f.Map).ToList()};
-      if(e.K=='L'||(f.K=='T'&&e.K=='C'&&Math.Abs(e.Z.Dot(f.Z))>0.99999)){ d.K='L'; d.P=new List<V2>{d.A,d.B}; } else if(f.K=='P'&&e.K=='C'&&Math.Abs(e.Z.Dot(f.N))>0.99999){ d.K=e.Kin?'C':'A'; d.O=f.Map(e.O); d.R=e.R1; } if(d.K=='P'||d.K=='A'||d.K=='C'||(d.A-d.B).Len>1e-5) h.Cat.Add(d); }
+      if(e.K=='L'||(f.K=='T'&&e.K=='C'&&Math.Abs(e.Z.Dot(f.Z))>0.99999)){ d.K='L'; d.P=new List<V2>{d.A,d.B}; } else if(f.K=='P'&&e.K=='C'&&Math.Abs(e.Z.Dot(f.N))>0.99999){ d.K=e.Kin?'C':'A'; d.O=f.Map(e.O); d.R=e.R1; d.O3=e.O; d.Z3=e.Z; } if(d.K=='P'||d.K=='A'||d.K=='C'||(d.A-d.B).Len>1e-5) h.Cat.Add(d); }
     // noi thanh vong kin
     var con=h.Cat.ToList(); var vong=new List<List<Doan>>(); while(con.Count>0){ var v=new List<Doan>{con[0]}; con.RemoveAt(0); while((v[v.Count-1].B-v[0].A).Len>0.01){ var end=v[v.Count-1].B; int j=-1; double bd=0.01; bool rev=false; for(int i=0;i<con.Count;i++){ if(con[i].K=='C') continue; double x=(con[i].A-end).Len; if(x<bd){ bd=x; j=i; rev=false; } x=(con[i].B-end).Len; if(x<bd){ bd=x; j=i; rev=true; } } if(j<0) throw new TraiLoi("biên dạng trải bị hở"); var d=con[j]; con.RemoveAt(j); if(rev) d.P.Reverse(); v.Add(d); } vong.Add(v); }
+    // lo tron bi chia thanh nhieu cung thi gop lai thanh mot duong tron
+    foreach(var v in vong) if(v.Count>1&&v.All(d=>d.K=='A'&&(d.O-v[0].O).Len<0.002&&Math.Abs(d.R-v[0].R)<0.002)){ var c=new Doan{K='C',O=v[0].O,R=v[0].R,O3=v[0].O3,Z3=v[0].Z3,P=v.SelectMany((d,i)=>i==0?d.P:d.P.Skip(1)).ToList()}; v.Clear(); v.Add(c); }
     // gop cac doan thang noi tiep cung phuong
     foreach(var v in vong){ for(int i=0;i<v.Count&&v.Count>3;){ var x=v[i]; var y=v[(i+1)%v.Count]; if(x!=y&&x.K=='L'&&y.K=='L'){ V2 u=x.B-x.A,w=y.B-y.A; if(Math.Abs(u.Cross(w))<1e-4*u.Len&&u.Dot(w)>0){ x.P[1]=y.B; v.Remove(y); if(i>=v.Count) i=v.Count-1; continue; } } i++; } }
     var poly=vong.Select(v=>v.SelectMany(d=>d.P.Take(d.P.Count-1)).ToList()).ToList(); var ar=poly.Select(p=>Math.Abs(Shoe(p))).ToList(); int big=ar.IndexOf(ar.Max()); h.DienTich=2*ar[big]-ar.Sum(); if(Math.Abs(h.DienTich-sum)>Math.Max(0.5,sum*0.001)) throw new TraiLoi("hình trải không khớp diện tích, có thể các cánh chồng lên nhau"); if(Cat(poly[big])) throw new TraiLoi("các cánh trải ra chồng lên nhau"); for(int i=0;i<poly.Count;i++) if(i!=big&&!Trong(poly[i][0],poly[big])) throw new TraiLoi("có lỗ nằm ngoài biên dạng");
