@@ -9,6 +9,7 @@
 
 (defparameter *ts-dir* "@DIR@")
 (defvar *ts-id* nil)
+(defvar *ts-lib* nil)            ; t: chi nap ham (ts_xuat.lsp dung)
 (defvar *ts-kt* (make-hash-table :test #'equal))
 
 (defun ts-kt-split (line)
@@ -161,7 +162,8 @@
           (setq no (+ no 1)))))
     (>= yes no)))
 
-(cond ((null *ts-id*)
+(cond (*ts-lib* nil)
+      ((null *ts-id*)
        (sd-display-message "Hay dan lenh Lay du lieu cua TKC Design Tools vao Creo nay truoc."))
       ((not (and (find-package "DOCU") (fboundp 'sd-am-inq-all-sheets)))
        (sd-display-message "Hay bat module Annotation va mo ban ve truoc, roi dan lai lenh."))

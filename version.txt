@@ -1,6 +1,6 @@
-0.9.5
-1dcda6a533e948bb6b5ed7bf3a7196d1693313fca3d432dd7bfdd7e04d48b71d
-Theo quy ước AMA TECH: bản gia công sau hàn giữ số gốc -01, bản tổng hàn là -01(BTH).
-Tự ghi dòng công đoạn "1/17 Bước 1: ..." (STEP_1, STEP_2, STEP_3).
-Gợi ý số tờ 1010100 và báo tờ đánh sai số.
+0.9.6
+124e8f944ca2b5ffc7ed29d533a4f20e15536fb3e1bed4a5b9a0dbf7c5a9c9f0
+Thêm mục Xuất STEP / DXF theo cụm để gửi gia công.
+Tên file lấy theo Draw No, kèm danh sách Excel.
+Báo rõ chi tiết nào thiếu file.
 Sau khi cập nhật, dán lại lệnh trong từng Creo.
