@@ -1,0 +1,40 @@
+;; ts_chung.lsp - cac ham ghi vat lieu dung chung. Chi dinh nghia ham, khong tu chay gi.
+
+(in-package :ts-tools)
+(use-package :oli)
+
+;; Ten vat lieu dang gan, "" neu chua co (giong trong ts_doc_cum.lsp)
+(defun ts-mat (p)
+  (let ((m (sd-inq-item-attribute p "WERKSTOFF" :WERKSTOFF :attachment :contents)))
+    (unless (stringp m)
+      (setq m (sd-inq-item-attribute p "WERKSTOFF" :WERKSTOFF :attachment :instance)))
+    (if (stringp m) m "")))
+
+;; Dat ty trong goc roi doc lai. Neu don vi cua phien khac g/mm thi tu bu ty le.
+(defun ts-set-dens (p e9)
+  (let* ((want (/ (coerce e9 'double-float) 1000000000)) (val want) (got nil) (ok nil))
+    (dotimes (i 2)
+      (unless ok
+        (sd-call-cmds (set_part_base_density :parts p :dens val) :failure nil)
+        (setq got (sd-inq-part-density p :contents))
+        (cond ((and (numberp got) (< (abs (- got want)) (* want 0.001))) (setq ok t))
+              ((and (numberp got) (> got 0)) (setq val (* val (/ want got)))))))
+    ;; ty trong rieng cua ban the hien (neu co) se che ty trong goc
+    (when (and ok (numberp (sd-inq-part-density p :instance)))
+      (sd-call-cmds (set_part_inst_density :parts p :dens val) :failure nil))
+    ok))
+
+;; Go vat lieu khoi chi tiet. Ty trong giu nguyen.
+(defun ts-del-mat (p)
+  (dolist (at '(:contents :instance))
+    (when (sd-inq-item-attribute p "WERKSTOFF" :values :attachment at)
+      (sd-detach-item-attribute p "WERKSTOFF" :attachment at)))
+  (equal (ts-mat p) ""))
+
+(defun ts-set-mat (p mat)
+  (if (sd-inq-item-attribute p "WERKSTOFF" :values :attachment :contents)
+      (sd-mod-item-attribute p "WERKSTOFF" :attachment :contents
+                             :values (list :WERKSTOFF mat))
+    (sd-attach-item-attribute p "WERKSTOFF" :attachment :contents
+                              :values (list :WERKSTOFF mat)))
+  (equal (ts-mat p) mat))

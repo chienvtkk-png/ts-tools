@@ -1,0 +1,172 @@
+;; ts_tab.lsp - tab TKC tren thanh cong cu cua Creo Elements/Direct Modeling 20.x
+;; Nap luc khoi dong. Chi sua model khi bam OK trong hop thoai Gan vat lieu. KHONG tu luu model.
+;; Chu trong (ts-vn "...") duoc phan mem doi sang ma #xxxx# khi chep, nen file nay toan ASCII.
+
+(load "@DIR@/ts_chung.lsp")
+(in-package :ts-tools)
+(use-package :oli)
+
+(defvar *ts-tab-ok* nil)
+(defvar *ts-tab-lenh* nil)
+(defvar *ts-vl-cu* nil)          ; vat lieu dung lan truoc
+
+;; "G#e1#n" -> chu co dau
+(defun ts-vn (s)
+  (let ((out nil) (i 0) (j 0) (n (length s)))
+    (loop
+      (when (>= i n) (return))
+      (if (char= (char s i) #\#)
+          (progn
+            (setq j (position #\# s :start (+ i 1)))
+            (push (code-char (parse-integer s :start (+ i 1) :end j :radix 16)) out)
+            (setq i (+ j 1)))
+        (progn (push (char s i) out) (setq i (+ i 1)))))
+    (coerce (nreverse out) 'string)))
+
+;; Goi ham cua Creo theo ten; Creo khong co ham do thi bo qua
+(defun ts-goi (name &rest args)
+  (let ((f (find-symbol name "OLI")))
+    (if (and f (fboundp f)) (apply f args) nil)))
+
+(defun ts-bao (s) (ts-goi "SD-DISPLAY-MESSAGE" s))
+
+;; ---------------------------------------------------------------- thu vien vat lieu
+(defun ts-tach (line)
+  (let ((out nil) (start 0) (pos nil) (tab (code-char 9)))
+    (loop
+      (setq pos (position tab line :start start))
+      (push (subseq line start pos) out)
+      (when (null pos) (return (nreverse out)))
+      (setq start (+ pos 1)))))
+
+;; "7.85" (g/cm3) -> 7850000 (1e-9 g/mm3); 0 neu khong hieu
+(defun ts-e9 (s)
+  (let ((v 0) (le nil) (n 0) (d nil))
+    (dotimes (i (length s))
+      (setq d (digit-char-p (char s i)))
+      (cond ((and d (< n 6)) (setq v (+ (* v 10) d)) (when le (setq n (+ n 1))))
+            (d nil)
+            ((and (null le) (or (char= (char s i) #\.) (char= (char s i) #\,))) (setq le t))
+            (t (return-from ts-e9 0))))
+    (* v (expt 10 (- 6 n)))))
+
+(defun ts-vl-doc ()
+  (let ((l nil) (line nil) (f nil) (file "@DIR@/vat_lieu.txt"))
+    (when (probe-file file)
+      (with-open-file (s file :direction :input :external-format :utf-8)
+        (loop
+          (setq line (read-line s nil nil))
+          (when (null line) (return))
+          (when (and (> (length line) 0) (= (char-code (char line 0)) 65279))
+            (setq line (subseq line 1)))
+          (setq f (ts-tach (string-right-trim (list (code-char 13)) line)))
+          (when (and (>= (length f) 3) (> (length (first f)) 0))
+            (push (list (first f) (ts-e9 (third f))) l)))))
+    (if l (nreverse l) (list (list "SS400" 7850000)))))
+
+(defun ts-vl-ten () (mapcar #'first (ts-vl-doc)))
+(defun ts-vl-dau ()
+  (let ((l (ts-vl-ten)))
+    (if (member *ts-vl-cu* l :test #'equal) *ts-vl-cu* (first l))))
+
+;; ---------------------------------------------------------------- gan vat lieu tren 3D
+(defun ts-gan-3d-chay (parts mat with-dens)
+  (let ((e9 (second (assoc mat (ts-vl-doc) :test #'equal))) (seen nil) (ok 0) (loi nil) (id nil))
+    (dolist (p parts)
+      (setq id (sd-inq-obj-contents-sysid p))
+      (unless (member id seen :test #'equal)
+        (push id seen)
+        (cond ((sd-inq-obj-contents-read-only-p p)
+               (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "chỉ đọc")) loi))
+              ((not (ts-set-mat p mat))
+               (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "không ghi được vật liệu")) loi))
+              ((and with-dens e9 (> e9 0) (not (ts-set-dens p e9)))
+               (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "đã ghi vật liệu, chưa ghi được tỷ trọng")) loi))
+              (t (setq ok (+ ok 1))))))
+    (setq *ts-vl-cu* mat)
+    (ts-bao (format nil "~A ~A: ~D ~A~{~%~A~}" (ts-vn "Đã gán") mat ok (ts-vn "chi tiết") (nreverse loi)))))
+
+(sd-defdialog 'ts_gan_3d
+  :dialog-title (ts-vn "TKC Gán vật liệu")
+  :toolbox-button nil
+  :variables
+  `((PARTS :value-type :part
+           :multiple-items t
+           :modifies nil
+           :initial-value nil
+           :title ,(ts-vn "Chi tiết")
+           :prompt-text ,(ts-vn "Bấm chọn các chi tiết trên 3D hoặc trong cây cấu trúc"))
+    (VAT_LIEU :range ,(ts-vl-ten)
+              :title ,(ts-vn "Vật liệu"))
+    (TYTRONG :value-type :boolean
+             :title ,(ts-vn "Ghi cả tỷ trọng")
+             :initial-value t))
+  ;; doc lai thu vien moi lan mo hop thoai, chon san vat lieu lan truoc
+  :after-initialization
+  '(progn
+     (sd-set-range 'vat_lieu (ts-vl-ten))
+     (setq vat_lieu (ts-vl-dau)))
+  :ok-action
+  '(ts-gan-3d-chay parts vat_lieu tytrong))
+
+;; ---------------------------------------------------------------- mo phan mem tu Creo
+(defun ts-doc-dong (file)
+  (if (probe-file file)
+      (with-open-file (s file :direction :input :external-format :utf-8)
+        (string-right-trim (list (code-char 13)) (read-line s nil "")))
+    nil))
+
+;; Doc cay cua Creo nay, ghi yeu cau, roi goi phan mem ra truoc man hinh
+(defun ts-tab-mo (viec)
+  (let ((exe (ts-doc-dong "@DIR@/tkc_exe.txt")))
+    (cond ((or (null exe) (equal exe "") (null (probe-file exe)))
+           (ts-bao (ts-vn "Không tìm thấy TKC Design Tools. Hãy mở phần mềm một lần rồi bấm lại.")))
+          (t
+           (load "@DIR@/ts_doc_cum.lsp")
+           (if (null (ts-roots))
+               (ts-bao (ts-vn "Chưa có model nào trong Creo này."))
+             (progn
+               (with-open-file (s "@DIR@/yeu_cau.txt" :direction :output :if-exists :supersede
+                                  :if-does-not-exist :create :external-format :utf-8)
+                 (format s "~A~A~A~%HET~%" viec (code-char 9) *ts-id*))
+               (ts-goi "SD-SHELL-EXECUTE" "open" exe nil nil 5)))))))
+
+;; ---------------------------------------------------------------- tab
+(defun ts-tab-ds ()
+  (list (list "GanVatLieu" (ts-vn "Gán vật liệu") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
+              (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu và tỷ trọng"))
+        (list "DanhSach" (ts-vn "Danh sách, BOM") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/Bom/am_bom_table"
+              (ts-vn "Mở TKC Design Tools với model này"))
+        (list "KhungTen" (ts-vn "Khung tên 2D") '(ts-tools::ts-tab-mo "KHUNG") "Annotation/Drawing/modify_frametype"
+              (ts-vn "Đặt mã bản vẽ và điền khung tên"))
+        (list "Xuat" (ts-vn "Xuất STEP / DXF") '(ts-tools::ts-tab-mo "XUAT") "Annotation/Filing/save_sheet_dxf"
+              (ts-vn "Xuất file gửi gia công theo cụm"))))
+
+(defun ts-tab-tao ()
+  (unless (and *ts-tab-ok* (ts-goi "SD-FLUENTUI-RIBBON-TAB-EXIST-P" "TKC_TAB"))
+    (let ((kq nil) (ds (ts-tab-ds)))
+      (unless *ts-tab-lenh*
+        (dolist (x ds)
+          (push (ts-goi "SD-DEFINE-AVAILABLE-COMMAND" "SolidDesigner" "TKC" (first x)
+                        :groupTitle "TKC" :commandTitle (second x) :action (third x)
+                        :image (fourth x) :description (fifth x)
+                        :update-unknown-commands (equal (first x) "Xuat"))
+                kq))
+        (setq *ts-tab-lenh* t))
+      (when (ts-goi "SD-FLUENTUI-RIBBON-TAB-EXIST-P" "TKC_TAB")
+        (ts-goi "SD-FLUENTUI-DESTROY-RIBBON-TAB" "TKC_TAB"))
+      (setq *ts-tab-ok* (ts-goi "SD-FLUENTUI-ADD-RIBBON-TAB" "TKC_TAB"
+                                :application "SolidDesigner" :title "TKC"))
+      (push *ts-tab-ok* kq)
+      (push (ts-goi "SD-FLUENTUI-ADD-RIBBON-GROUP" "TKC_NHOM" :parent "TKC_TAB"
+                    :title "TKC Design Tools") kq)
+      (dolist (x ds)
+        (push (ts-goi "SD-FLUENTUI-ADD-RIBBON-BUTTON" :parent '("TKC_TAB" "TKC_NHOM")
+                      :largeImage t :availCmd (list "SolidDesigner" "TKC" (first x))) kq))
+      (ts-goi "SD-FLUENTUI-RECALC-RIBBON-LAYOUT")
+      ;; de nut "Toi gap loi" biet buoc nao khong duoc
+      (with-open-file (s "@DIR@/tab_creo.txt" :direction :output :if-exists :supersede
+                         :if-does-not-exist :create :external-format :utf-8)
+        (format s "~{~A~^ ~}~%" (mapcar #'(lambda (v) (if v "1" "0")) (nreverse kq)))))))
+
+(ts-tab-tao)

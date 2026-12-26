@@ -73,3 +73,6 @@
     (length objs)))
 
 (ts-send)
+
+;; Tab TKC tren thanh cong cu: tao lai neu luc mo Creo chua tao duoc
+(when (fboundp 'ts-tab-tao) (ts-tab-tao))
