@@ -321,6 +321,8 @@
                 (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
                       (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") t))
               (ts-nut-dxf-2d)
+              (list "InVe" (ts-vn "In bản vẽ") "am_plot_ex" "SolidDesigner/Print/print"
+                    (ts-vn "Mở hộp thoại in của Creo") t)
               (list "MauIn" (ts-vn "Màu in") '(ts-tools::ts-tab-mo "MAUIN" nil) "Annotation/Main_Tasks/plot"
                     (ts-vn "Chọn màu và độ dày nét khi in bản vẽ ra PDF") t)
               (list "LamTiep" (ts-vn "Làm tiếp") "ts_viec_lam_tiep" "Annotation/Drawing/reset_standard_views"

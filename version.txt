@@ -1,4 +1,4 @@
-1.20
-b9a9f54a8072f78127a74588707874cf2f87fe52e4417e86a54452143bd011c3
-Bên 2D có nút Màu in: tự chọn màu và độ dày nét khi in bản vẽ ra PDF.
-Không cần tắt Creo.
+1.21
+619719f9fcd787523ddfb66a1b5d3c4e5fec35ee519433399dc0cb06a229501d
+Sửa lỗi kiểu in màu chưa vào được Creo.
+Thêm nút In bản vẽ mở thẳng hộp thoại in.
