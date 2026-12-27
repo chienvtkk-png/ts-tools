@@ -70,6 +70,7 @@
                          :if-does-not-exist :create :external-format :utf-8)
         (dolist (x res) (format s "~A~A~A~%" (first x) *ts-tab* (second x)))
         (format s "HET~%"))
+      (when (fboundp 'ts-cay-moi) (funcall 'ts-cay-moi))
       (ts-send))))
 
 (defun ts-gan-title ()

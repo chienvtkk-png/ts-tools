@@ -106,6 +106,7 @@
              (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "đã ghi vật liệu, chưa ghi được tỷ trọng")) loi))
             (t (setq ok (+ ok 1)))))
     (setq *ts-vl-cu* (if giu nil mat))
+    (ts-cay-moi)
     (ts-bao (format nil "~A ~D ~A~%~A: ~A~%~A: ~A~%~A: ~A~{~%~A~}" (ts-vn "Đã gán") ok (ts-vn "chi tiết.")
                     (ts-vn "Vật liệu") mat (ts-vn "Xử lý vật liệu") nhiet (ts-vn "Xử lý bề mặt") bemat (nreverse loi)))))
 
@@ -156,6 +157,7 @@
              (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "chỉ đọc")) loi))
             ((and (ts-del-mat p) (ts-set-xl p "" "")) (setq ok (+ ok 1)))
             (t (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "không xoá được")) loi))))
+    (ts-cay-moi)
     (ts-bao (format nil "~A: ~D ~A~{~%~A~}" (ts-vn "Đã xoá vật liệu, xử lý") ok
                     (ts-vn "chi tiết. Tỷ trọng giữ nguyên.") (nreverse loi)))))
 
@@ -168,6 +170,116 @@
            :prompt-text ,(ts-vn "Bấm chọn các chi tiết cần xoá vật liệu")))
   :ok-action
   '(ts-xoa-vl-chay parts))
+
+;; ---------------------------------------------------------------- xem thong tin ngay trong Creo. Chi doc, khong sua model
+(defvar *ts-loi* nil)            ; phan nao khong tao duoc, de nut "Toi gap loi" bao lai
+
+(defun ts-tt-chu (s) (if (or (null s) (equal s "")) (ts-vn "(chưa gán)") s))
+
+;; ty trong goc, g/cm3
+(defun ts-tt-dens (p)
+  (let ((d (ts-goi "SD-INQ-PART-DENSITY" p :contents)))
+    (if (and (numberp d) (> d 0) (< d 1)) (format nil "~,2F g/cm3" (* d 1000)) (ts-vn "(chưa đặt)"))))
+
+;; "/May/Cum A/Cum B/Chi tiet" -> "May > Cum A > Cum B"
+(defun ts-tt-cum (p)
+  (let ((s (ts-goi "SD-INQ-OBJ-PATHNAME" p)) (l nil) (i 0) (j nil) (out ""))
+    (when (stringp s)
+      (loop
+        (setq j (position #\/ s :start i))
+        (when (> (or j (length s)) i) (push (subseq s i j) l))
+        (when (null j) (return))
+        (setq i (+ j 1)))
+      (dolist (x (reverse (cdr l)))
+        (setq out (if (equal out "") x (concatenate 'string out " > " x)))))
+    (if (equal out "") "-" out)))
+
+;; so luong trong ca phien: moi ban dung chung noi dung tinh la 1
+(defun ts-tt-dem (id o)
+  (cond ((sd-inq-part-p o) (if (equal (sd-inq-obj-contents-sysid o) id) 1 0))
+        (t (let ((n 0)) (dolist (k (sd-inq-obj-children o)) (setq n (+ n (ts-tt-dem id k)))) n))))
+(defun ts-tt-sl (p)
+  (format nil "~D" (ts-tt-dem (sd-inq-obj-contents-sysid p) (sd-pathname-to-obj "/"))))
+
+;; ten, cum, so luong, vat lieu, xu ly vat lieu, xu ly be mat, ty trong
+(defun ts-tt-doc (p)
+  (if p
+      (list (sd-inq-obj-basename p) (ts-tt-cum p) (ts-tt-sl p) (ts-tt-chu (ts-mat p))
+            (ts-tt-chu (ts-xl p :NHIET)) (ts-tt-chu (ts-xl p :BEMAT)) (ts-tt-dens p))
+    (list "" "" "" "" "" "" "")))
+
+(handler-case
+  (sd-defdialog 'ts_thong_tin
+    :dialog-title (ts-vn "TKC Thông tin chi tiết")
+    :toolbox-button nil
+    :variables
+    `((CHI_TIET :value-type :part :modifies nil :initial-value nil
+                :title ,(ts-vn "Chi tiết")
+                :prompt-text ,(ts-vn "Bấm vào chi tiết trên 3D hoặc trong cây để xem vật liệu")
+                :after-input
+                (let ((l (ts-tt-doc chi_tiet)))
+                  (setq tt_ten (first l))
+                  (setq tt_cum (second l))
+                  (setq tt_sl (third l))
+                  (setq tt_vl (fourth l))
+                  (setq tt_nhiet (fifth l))
+                  (setq tt_bemat (sixth l))
+                  (setq tt_ty (seventh l))))
+      ("-")
+      (TT_TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Tên"))
+      (TT_CUM :value-type :display-only :initial-value "" :title ,(ts-vn "Nằm ở"))
+      (TT_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
+      ("-")
+      (TT_VL :value-type :display-only :initial-value "" :title ,(ts-vn "Vật liệu"))
+      (TT_NHIET :value-type :display-only :initial-value "" :title ,(ts-vn "Xử lý vật liệu"))
+      (TT_BEMAT :value-type :display-only :initial-value "" :title ,(ts-vn "Xử lý bề mặt"))
+      (TT_TY :value-type :display-only :initial-value "" :title ,(ts-vn "Tỷ trọng")))
+    :prompt-variable 'chi_tiet)
+  (error (e) (push (format nil "thong tin: ~A" e) *ts-loi*)))
+
+;; ---- cot vat lieu canh ten chi tiet trong cay cau truc
+(defun ts-cay-o (node viec)
+  (or (ignore-errors
+        (let ((p (sd-pathname-to-obj (ts-goi "BROWSERNODE-OBJPATH" node))))
+          (if (and p (sd-inq-part-p p)) (funcall viec p) "")))
+      ""))
+(defun ts-cay-vl (node) (ts-cay-o node #'ts-mat))
+(defun ts-cay-nhiet (node) (ts-cay-o node #'(lambda (p) (ts-xl p :NHIET))))
+(defun ts-cay-bemat (node) (ts-cay-o node #'(lambda (p) (ts-xl p :BEMAT))))
+
+(defvar *ts-cay-co* nil)         ; da khai bao kieu hien thi TKC
+(defvar *ts-cay-bat* nil)        ; dang hien cot vat lieu
+
+(defun ts-cay-khai ()
+  (unless *ts-cay-co*
+    (ts-goi "SD-CREATE-COLUMN-DEFINITION" :tkc-vat-lieu :title (ts-vn "Vật liệu") :display-fnc 'ts-cay-vl)
+    (ts-goi "SD-CREATE-COLUMN-DEFINITION" :tkc-xu-ly :title (ts-vn "Xử lý vật liệu") :display-fnc 'ts-cay-nhiet)
+    (ts-goi "SD-CREATE-COLUMN-DEFINITION" :tkc-be-mat :title (ts-vn "Xử lý bề mặt") :display-fnc 'ts-cay-bemat)
+    (setq *ts-cay-co*
+          (ts-goi "SD-CREATE-BROWSER-VIEW" "TKC" :title (ts-vn "TKC Vật liệu") :tree-config '(:instance-name)
+                  :detail-config '(:tkc-vat-lieu :tkc-xu-ly :tkc-be-mat)
+                  :activate-detail-configuration t)))
+  *ts-cay-co*)
+
+(defun ts-cay-hien ()
+  (and (ts-cay-khai)
+       (ts-goi "SD-SET-CURRENT-BROWSER-VIEW" "TKC")
+       (progn (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" t) t)))
+
+;; bam lan 1: hien cot, bam lan 2: an cot
+(defun ts-cay-doi ()
+  (handler-case
+    (cond ((and *ts-cay-bat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
+           (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" nil)
+           (setq *ts-cay-bat* nil))
+          ((ts-cay-hien) (setq *ts-cay-bat* t))
+          (t (ts-bao (ts-vn "Creo này không cho thêm cột vào cây cấu trúc."))))
+    (error (e) (ts-bao (format nil "~A ~A" (ts-vn "Không hiện được cột vật liệu trong cây:") e)))))
+
+;; sau khi gan, xoa: ve lai cot neu dang hien
+(defun ts-cay-moi ()
+  (when (and *ts-cay-bat* (ignore-errors (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P")))
+    (ignore-errors (ts-cay-hien))))
 
 ;; ---------------------------------------------------------------- phan loai: ghi ra file, phan mem doc sau. Khong sua model
 (defun ts-pl-chay (parts loai)
@@ -270,11 +382,15 @@
    (list "TKC_VL" (ts-vn "Chi tiết")
          (list "GanVatLieu" (ts-vn "Gán vật liệu") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
                (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu, xử lý vật liệu, xử lý bề mặt") t)
+         (list "ThongTin" (ts-vn "Thông tin chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
+               (ts-vn "Bấm vào chi tiết để xem vật liệu, xử lý, tỷ trọng và nằm ở cụm nào") t)
+         (list "CayVatLieu" (ts-vn "Vật liệu trên cây") '(ts-tools::ts-cay-doi) "SolidDesigner/View/structure_browser"
+               (ts-vn "Hiện hoặc ẩn cột vật liệu trong cây cấu trúc của Creo") t)
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
                (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
          (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
                (ts-vn "Xếp chi tiết vào Gia công hoặc Mua ngoài") nil)
-         (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/View/structure_browser"
+         (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/Bom/bom_settings"
                (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil))
    (list "TKC_DS" (ts-vn "Xuất file")
          (ts-nut-excel)
@@ -318,8 +434,8 @@
     (with-open-file (s (if anno "@DIR@/tab_creo_2d.txt" "@DIR@/tab_creo.txt")
                        :direction :output :if-exists :supersede
                        :if-does-not-exist :create :external-format :utf-8)
-      (format s "~A ~{~A~}~%" (if (member tab *ts-tab-da* :test #'equal) "co" "khong")
-              (mapcar #'(lambda (v) (if v "1" "0")) (nreverse kq))))))
+      (format s "~A ~{~A~}~{ | ~A~}~%" (if (member tab *ts-tab-da* :test #'equal) "co" "khong")
+              (mapcar #'(lambda (v) (if v "1" "0")) (nreverse kq)) *ts-loi*))))
 
 (defun ts-tab-can (tab anno)
   (not (and (member tab *ts-tab-da* :test #'equal)

@@ -1,5 +1,5 @@
-1.7
-bc0795669f49214b531636cead3ebefd434f6e107d9728c998a76e32326a410c
-Danh sách và Excel có cột Cụm: chi tiết nằm ở cụm nào, theo đúng cây của Creo.
-Thêm Xử lý vật liệu và Xử lý bề mặt cạnh Vật liệu, lưu cùng model và tự điền Treatment, Finish trong khung tên.
+1.8
+9e681b874fa7783efbaf6a6ea390d1a66ceddd076b3575373f20b9dc48f44886
+Nút Thông tin chi tiết: bấm vào chi tiết trên 3D, Creo hiện ngay vật liệu, xử lý, tỷ trọng, nằm ở cụm nào.
+Nút Vật liệu trên cây: hiện cột vật liệu cạnh tên chi tiết trong cây của Creo.
 Sau khi cập nhật, đóng Creo rồi mở lại một lần.
