@@ -563,3 +563,106 @@
                            (dolist (x kq) (format s "~A~A~A~%" (first x) tab (or (second x) "OK")))
                            (format s "HET~%"))))))))
 (push :inpdf *ts-them*)
+
+;; ---------------------------------------------------------------- 2D: danh so to dang cha con
+(defvar *ts-so-id* nil)
+(defvar *ts-so-ve* nil)          ; ten to dang mo luc bat dau (doi theo khi doi so)
+(defvar *ts-so-cach* nil)        ; cach doi so Creo chap nhan: 1 hoac 2
+(defvar *ts-so-hong* nil)
+
+;; dong them cho yeu_cau.txt: G ma-cum ten-cum; N ma-3D cac cum cha co ban ve, cha gan nhat dung cuoi
+(defun ts-so-tin (s)
+  (ts-in-tin s)
+  (when (ts-2d-co)
+    (ts-kt-tay-doc)
+    (let ((tab (code-char 9)) (co (make-hash-table :test #'equal)) (o nil))
+      (format s "G~A~A~A~A~%" tab (or (ts-kt-tay "*" "MACHUNG") "") tab (or (ts-kt-tay "*" "TENCUM") ""))
+      (dolist (sh (sd-am-inq-all-sheets))
+        (setq o (ts-kt-owner sh))
+        (when o (setf (gethash (sd-inq-obj-contents-sysid o) co) :chua)))
+      (when (> (hash-table-count co) 0)
+        (dolist (k (sd-inq-obj-children (sd-pathname-to-obj "/"))) (ts-so-di k nil co s))))))
+(defun ts-so-di (o cha co s)     ; cha: cac ma cha co ban ve, gan nhat dung dau
+  (let* ((id (sd-inq-obj-contents-sysid o)) (v (gethash id co)) (tab (code-char 9)))
+    (when (eq v :chua)
+      (setf (gethash id co) :roi)
+      (format s "N~A~A~A~{~A|~}~%" tab id tab (reverse cha)))
+    (unless (sd-inq-part-p o)
+      (dolist (k (sd-inq-obj-children o)) (ts-so-di k (if v (cons id cha) cha) co s)))))
+
+(defun ts-so-ghi (&rest a)       ; nhat ky de tim loi
+  (with-open-file (s "@DIR@/nhat_ky_so.txt" :direction :output :if-exists :append :if-does-not-exist :create)
+    (format s "~{~A ~}~%" a)))
+
+(defun ts-so-lenh (cach sh cu moi)
+  (if (= cach 1)
+      (sd-call-cmds (am_sheet_prop :the_sheet sh :name moi) :success t :failure nil)
+    (let ((l (find-symbol "AM_SHEET_RENAME" "OLI")))
+      (if l (eval (list 'sd-call-cmds (list l :sheet cu :new-name moi) :success t :failure nil)) nil))))
+
+(defun ts-so-chuyen-tay (cu moi) ; gia tri dien tay cua to chua nap 3D nho theo so to
+  (let ((l nil) (a (format nil "to ~A" cu)) (b (format nil "to ~A" moi)))
+    (maphash #'(lambda (k v) (when (and (equal (first k) (ts-kt-bv)) (equal (second k) a)) (push (cons k v) l))) *ts-kt-tay*)
+    (dolist (x l)
+      (remhash (car x) *ts-kt-tay*)
+      (setf (gethash (list (first (car x)) b (third (car x))) *ts-kt-tay*) (cdr x)))
+    (when l (ts-kt-tay-ghi))))
+
+(defun ts-so-mot (d)             ; d: (cu moi co). co: "0" so tam, "1" so cuoi, "2" chi dien lai khung ten
+  (let* ((cu (first d)) (moi (second d)) (co (third d)) (sh (ts-dk-to2 cu)) (kq nil))
+    (cond ((null sh) (ts-vn "không còn tờ này"))
+          ((equal co "2") (ts-kt-cap1 (sd-am-inq-name sh)) nil)
+          ((ts-dk-to2 moi) (ts-vn "số mới đang có tờ khác dùng"))
+          (*ts-so-hong* (ts-vn "Creo không cho đổi số"))
+          (t
+           (dolist (c (if *ts-so-cach* (list *ts-so-cach*) (list 1 2)))
+             (unless (ts-dk-to2 moi)
+               (setq kq (ts-so-lenh c sh cu moi))
+               (ts-so-ghi "to" cu "->" moi "cach" c "lenh" kq "co" (if (ts-dk-to2 moi) t nil))
+               (when (ts-dk-to2 moi) (setq *ts-so-cach* c))))
+           (cond ((null (ts-dk-to2 moi))
+                  (unless *ts-so-cach* (setq *ts-so-hong* t))
+                  (ts-vn "Creo không cho đổi số"))
+                 (t
+                  (when (equal *ts-so-ve* cu) (setq *ts-so-ve* moi))
+                  (ts-so-chuyen-tay cu moi)
+                  (when (equal co "1") (ts-kt-cap1 (sd-am-inq-name (ts-dk-to2 moi))))
+                  nil))))))
+
+(defun ts-so-doc ()              ; danh sach dong, nil neu khong phai viec cua Creo nay
+  (let ((out nil) (l nil) (f "@DIR@/so_viec.txt"))
+    (when (and *ts-in-ma* (probe-file f))
+      (with-open-file (s f :direction :input :external-format :utf-8)
+        (loop (setq l (read-line s nil nil)) (when (or (null l) (equal l "HET")) (return)) (push (ts-kt-split l) out)))
+      (setq out (nreverse out))
+      (if (and l (equal (first (first out)) *ts-in-ma*)) out nil))))
+
+(defun ts-so-xong (kq huy)
+  (let ((sh (if *ts-so-ve* (ts-dk-to2 *ts-so-ve*) nil)) (tab (code-char 9)))
+    (when (and sh (not (equal (sd-am-inq-name sh) (sd-am-inq-name (sd-am-inq-curr-sheet)))))
+      (sd-call-cmds (am_current_sheet (sd-am-inq-name sh)) :failure nil))
+    (with-open-file (s "@DIR@/so_kq.txt" :direction :output :if-exists :supersede
+                       :if-does-not-exist :create :external-format :utf-8)
+      (format s "~A~A~A~%" *ts-so-id* tab (if huy "HUY" "XONG"))
+      (dolist (x (sd-am-inq-all-sheets)) (format s "T~A~A~%" tab (sd-am-inq-name x)))
+      (dolist (x kq) (format s "L~A~A~A~A~%" tab (first x) tab (or (second x) "OK")))
+      (format s "HET~%"))))
+
+(defun ts-so-bat ()
+  (let ((v (if (ts-2d-co) (ts-so-doc) nil)))
+    (when v
+      (delete-file "@DIR@/so_viec.txt")
+      (setq *ts-so-id* (second (first v)) *ts-so-cach* nil *ts-so-hong* nil *ts-in-ma* nil)
+      (ts-kt-read)
+      (ts-dk-dat "*" "MACHUNG" (second (second v)) "")
+      (ts-dk-dat "*" "TENCUM" (third (second v)) "")
+      (ts-kt-tay-ghi)
+      (ts-kt-san)
+      (setq *ts-so-ve* (if (sd-am-inq-curr-sheet) (format nil "~A" (sd-am-inq-name (sd-am-inq-curr-sheet))) nil))
+      (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
+      (ts-viec-dat "DANHSO"
+                   (mapcar #'(lambda (d) (cons (if (equal (third d) "2") (first d) (format nil "~A > ~A" (first d) (second d))) d))
+                           (cddr v))
+                   #'ts-so-mot
+                   #'(lambda (kq huy cua) (ts-so-xong kq huy))))))
+(push :danhso *ts-them*)

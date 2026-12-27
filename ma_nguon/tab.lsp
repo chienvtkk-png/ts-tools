@@ -247,6 +247,7 @@
                    (dolist (x to)
                      (format s "S~A~A~A~A~A~A~A~A~%" tab (first x) tab (second x) tab (third x) tab (fourth x))))
                  (when (and (equal viec "INPDF") to (fboundp 'ts-in-tin)) (funcall 'ts-in-tin s))
+                 (when (and (equal viec "DANHSO") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s))
                  (format s "HET~%"))
                (ts-goi "SD-SHELL-EXECUTE" "open" exe nil nil 5)))))))
 
@@ -322,6 +323,9 @@
                 (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
                       (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") t))
               (ts-nut-dxf-2d)
+              (when (member :danhso *ts-them*)
+                (list "DanhSo" (ts-vn "Đánh số") '(ts-tools::ts-tab-mo "DANHSO" nil nil t) "Annotation/Drawing/mod_sheet_num"
+                      (ts-vn "Đánh số tờ dạng cha con, điền luôn Draw No và Part name") t))
               (when (member :inpdf *ts-them*)
                 (list "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
                       (ts-vn "Chọn tờ, sắp thứ tự rồi in ra PDF: gộp 1 file hoặc mỗi tờ 1 file") t))

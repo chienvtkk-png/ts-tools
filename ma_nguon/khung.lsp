@@ -169,6 +169,13 @@
           ((and (< n 10000) (= (mod n 100) 0)) (format nil "-~2,'0D" (floor n 100)))
           (t (format nil "-~2,'0D" n)))))
 
+(defun ts-kt-duoi-ten (d)        ; "-01-02" -> " 01 02", "-02(BTH)" -> " 02 (BTH)"
+  (let ((p (position #\( d)) (s (substitute #\Space #\- d)))
+    (if p (concatenate 'string (subseq s 0 p) " " (subseq s p)) s)))
+(defun ts-kt-bo-r0 (v)           ; khung ten chi ghi ban sua tu R1 tro di
+  (let ((n (length v)))
+    (if (and (stringp v) (> n 3) (equal (subseq v (- n 3)) "-R0")) (subseq v 0 (- n 3)) v)))
+
 (defun ts-kt-3d (owner i)        ; vat lieu, xu ly doc thang tu model
   (if (and owner (fboundp 'ts-mat) (sd-inq-part-p owner))
       (ts-kt-co (cond ((= i 3) (ts-mat owner)) ((= i 7) (ts-xl owner :NHIET)) (t (ts-xl owner :BEMAT))))
@@ -177,7 +184,7 @@
 (defun ts-kt-auto (sheet i)      ; nil neu khong co
   (let ((owner (ts-kt-owner sheet)) (ma (ts-kt-chung sheet "MACHUNG")) (cum (ts-kt-chung sheet "TENCUM"))
         (rev (if (= i 5) nil (ts-kt-gia sheet 5))))
-    (cond ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi sheet)))
+    (cond ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi-ten (ts-kt-duoi sheet))))
                          ((ts-kt-app-o sheet 1))
                          (owner (sd-inq-obj-basename owner))))
           ((= i 3) (or (ts-kt-3d owner 3) (ts-kt-app-o sheet 3)))
@@ -186,9 +193,9 @@
                            (let ((n (ts-kt-dem (sd-inq-obj-contents-sysid owner))))
                              (if (> n 0) (format nil "~2,'0D" n) nil))
                          nil)))
-          ((= i 6) (cond (ma (concatenate 'string ma (ts-kt-duoi sheet) "-" (or rev "R0")))
-                         ((and rev (ts-kt-app-o sheet 2)) (concatenate 'string (ts-kt-app-o sheet 2) "-" rev))
-                         (t (ts-kt-app-o sheet 6))))
+          ((= i 6) (cond (ma (concatenate 'string ma (ts-kt-duoi sheet) (if (or (null rev) (equal rev "R0")) "" (concatenate 'string "-" rev))))
+                         ((and rev (not (equal rev "R0")) (ts-kt-app-o sheet 2)) (concatenate 'string (ts-kt-app-o sheet 2) "-" rev))
+                         (t (ts-kt-bo-r0 (ts-kt-app-o sheet 6)))))
           ((or (= i 7) (= i 8)) (or (ts-kt-app-o sheet i) (ts-kt-3d owner i)))
           (t (ts-kt-app-o sheet i)))))
 
