@@ -1,5 +1,4 @@
-1.12
-74b97076f80547f55fc76e300f5e5a87a12f51bdca156796a441cf8de02933d8
-Mở 2D là có sẵn nhóm ô tự điền TKC và khung tên riêng trong thư mục C:\TS_Tools\khung.
-Ô Designer, Check, Approved để trống khi chưa nhập tên.
+1.13
+a9ac09d7fef6e8ce59fbecc615a7b653aae0a169bb33b40670a6ce5fa4fb38f5
+Bên 2D có nút Thay khung: đổi sang khung công ty, giữ đúng vị trí khung cũ, thay được một lần cho mọi tờ.
 Không cần tắt Creo.

@@ -11,6 +11,7 @@
 (setq *ts-ban* "@BAN@")
 (defvar *ts-lib* nil)
 (defvar *ts-vl-cu* nil)          ; vat lieu dung lan truoc
+(defvar *ts-khung-da* nil)       ; cac khung da dang ky trong phien nay
 (defvar *ts-them* nil)           ; cac phan cua ts_them.lsp da nap duoc
 
 ;; "G#e1#n" -> chu co dau
@@ -300,7 +301,12 @@
    (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
 
 (defun ts-tab-2d-ds ()
-  (list (list "TKC_BV2" (ts-vn "Bản vẽ") (ts-nut-khung) (ts-nut-dxf-2d))
+  (list (remove nil
+          (list "TKC_BV2" (ts-vn "Bản vẽ") (ts-nut-khung)
+              (when (member :khung2d *ts-them*)
+                (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
+                      (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") t))
+              (ts-nut-dxf-2d)))
         (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
@@ -373,7 +379,6 @@
     n))
 
 ;; ---- san sang cho 2D: nhom o tu dien "TKC" va khung ten rieng cua may nay
-(defvar *ts-khung-da* nil)       ; cac khung da dang ky trong phien nay
 (defun ts-khung-dk (ten file)
   (when (and (probe-file file) (not (member ten *ts-khung-da* :test #'equal)))
     (push ten *ts-khung-da*)

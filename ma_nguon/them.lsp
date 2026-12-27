@@ -349,3 +349,62 @@
   (when (and *ts-cay-bat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
     (ts-cay-hien)))
 (push :cay *ts-them*)
+
+;; ---------------------------------------------------------------- 2D: thay khung ten, giu dung vi tri khung cu
+(defun ts-k2-goc (sh)            ; (goc-duoi-trai goc-tren-phai) cua khung mot to
+  (let* ((st (sd-am-inq-sheet sh)) (c (if st (ts-goi "SD-AM-SHEET-STRUCT-CORNERS" st) nil)))
+    (if (and (listp c) (= (length c) 2) (first c) (second c)) c nil)))
+(defun ts-k2-tam (c) (sd-vec-scale (sd-vec-add (first c) (second c)) 0.5))
+(defun ts-k2-cheo (c) (sd-vec-length (sd-vec-subtract (second c) (first c))))
+
+(defun ts-k2-duoi-p (duoi ten)
+  (let ((n (length ten)) (m (length duoi)))
+    (and (>= n m) (equal duoi (subseq ten (- n m))))))
+
+;; theo co khung cu: duong cheo A4 = 364, A3 = 514 mm
+(defun ts-k2-chon (ten c)
+  (if (not (equal ten "TU")) ten
+    (find-if #'(lambda (k) (ts-k2-duoi-p (if (< (ts-k2-cheo c) 440) "A4" "A3") k)) *ts-khung-da*)))
+
+(defun ts-k2-mot (sh ten)        ; nil: xong; chuoi: vi sao khong duoc
+  (let* ((so (sd-am-inq-name sh)) (c (ts-k2-goc sh)) (moi (if c (ts-k2-chon ten c) nil))
+         (tam (if c (ts-k2-tam c) nil)) (c2 nil) (kq nil))
+    (cond ((null c) (ts-vn "không có khung"))
+          ((null moi) (ts-vn "không có khung cùng cỡ"))
+          (t
+           (sd-call-cmds (am_current_sheet so) :failure nil)
+           (setq kq (sd-call-cmds (am_sheet_resize :sheet so :frame-type moi) :success t :failure nil))
+           (unless kq
+             (setq kq (sd-call-cmds (am_sheet_prop :the_sheet sh :frame-type moi) :success t :failure nil)))
+           (when kq (sd-call-cmds (am_frame_move tam) :failure nil))
+           (setq c2 (ts-k2-goc sh))
+           (cond ((null kq) (ts-vn "Creo không đổi được khung"))
+                 ((null c2) (ts-vn "mất khung, hãy Undo"))
+                 ((> (sd-vec-length (sd-vec-subtract (ts-k2-tam c2) tam)) 1.0) (ts-vn "đã thay nhưng lệch vị trí"))
+                 (t nil))))))
+
+(defun ts-k2-chay (ten het)
+  (let ((ok 0) (loi nil) (s nil) (cu (sd-am-inq-curr-sheet)))
+    (cond ((null cu) (ts-bao (ts-vn "Hãy mở bản vẽ trước.")))
+          (t
+           (dolist (sh (if het (sd-am-inq-all-sheets) (list cu)))
+             (setq s (ts-k2-mot sh ten))
+             (if s (push (format nil "~A ~A: ~A" (ts-vn "Tờ") (sd-am-inq-name sh) s) loi) (setq ok (+ ok 1))))
+           (when het (sd-call-cmds (am_current_sheet (sd-am-inq-name cu)) :failure nil))
+           (ts-bao (format nil "~A ~D ~A~{~%~A~}" (ts-vn "Đã thay khung") ok (ts-vn "tờ.") (reverse loi)))))))
+
+(defun ts-k2-ds ()
+  (cons (list "TU" :label (ts-vn "Theo cỡ khung cũ (A3, A4)"))
+        (mapcar #'(lambda (k) (list k :label k)) (reverse *ts-khung-da*))))
+
+(sd-defdialog 'ts_thay_khung
+  :dialog-title (ts-vn "TKC Thay khung tên")
+  :toolbox-button nil
+  :variables
+  `((KHUNG_MOI :range ,(ts-k2-ds) :initial-value "TU" :title ,(ts-vn "Khung mới"))
+    (MOI_TO :value-type :boolean :initial-value nil :title ,(ts-vn "Thay cho mọi tờ")))
+  :after-initialization
+  '(sd-set-range 'khung_moi (ts-k2-ds))
+  :ok-action
+  '(ts-k2-chay khung_moi moi_to))
+(push :khung2d *ts-them*)
