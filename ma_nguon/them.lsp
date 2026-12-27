@@ -135,12 +135,14 @@
                 (setq bemat_ct (ts-tt-tr (ts-xl chi_tiet :BEMAT)))
                 (setq loai_ct (ts-tt-loai chi_tiet))
                 (setq tt_ty (ts-tt-dens chi_tiet))
+                (setq tt_bv (ts-bv-cua chi_tiet))
                 (setq tt_kq (if (sd-inq-obj-contents-read-only-p chi_tiet)
                                 (ts-vn "Chi tiết chỉ đọc, không sửa được") ""))))
     ("-")
     (TT_TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Tên"))
     (TT_CUM :value-type :display-only :initial-value "" :title ,(ts-vn "Nằm ở"))
     (TT_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
+    (TT_BV :value-type :display-only :initial-value "" :title ,(ts-vn "Bản vẽ đã có"))
     ("-")
     (LOAI_CT :range (("GC" :label ,(ts-vn "Gia công")) ("MN" :label ,(ts-vn "Mua ngoài"))
                      ("TU" :label ,(ts-vn "Tự động theo tên")))
@@ -167,6 +169,7 @@
   :after-initialization
   '(progn
      (setq *ts-tt-bang* (ts-mua-ngoai))
+     (ts-bv-nap)
      (sd-set-range 'vl_ct (ts-tt-vl-ds nil))
      (sd-set-range 'nhiet_ct (ts-tt-xl-ds "N" :NHIET nil))
      (sd-set-range 'bemat_ct (ts-tt-xl-ds "B" :BEMAT nil)))
@@ -175,6 +178,103 @@
   '(ts-tt-ok chi_tiet vl_ct nhiet_ct bemat_ct ty_co))
 
 (push :tt *ts-them*)
+
+;; ---------------------------------------------------------------- loai cum: lap rap, chi han, han roi gia cong
+(defun ts-cum-nhom (vl)          ; nhom vat lieu han duoc voi nhau; nil neu khong ro
+  (let ((s (string-upcase vl)))
+    (flet ((co (l) (some #'(lambda (x) (eql (search x s) 0)) l)))
+      (cond ((co '("SUS" "INOX" "STS")) :inox)
+            ((co '("SS4" "S45" "S50" "SPH" "SPC" "SPCC" "Q235" "Q345" "CT3" "STK" "STKR" "SM4" "SECC" "SGCC" "A36")) :thep)
+            ((co '("A5" "A6" "A1" "AL5" "AL6")) :nhom)
+            (t nil)))))
+;; goi y: co hang mua ngoai hoac cum lap ben trong -> lap rap; moi chi tiet cung nhom vat lieu han duoc -> han
+(defun ts-cum-goi (o bang)
+  (let ((n 0) (nhom nil) (kq "H") (g nil))
+    (dolist (k (ts-con o))
+      (setq n (+ n 1))
+      (cond ((sd-inq-part-p k)
+             (setq g (ts-cum-nhom (ts-mat k)))
+             (cond ((equal (first (gethash (sd-inq-obj-contents-sysid k) bang)) "1") (setq kq "L"))
+                   ((equal kq "L") nil)
+                   ((null g) (setq kq ""))
+                   ((null nhom) (setq nhom g))
+                   ((not (eq nhom g)) (setq kq "L"))))
+            ((equal (ts-cum-loai k) "L") (setq kq "L"))
+            ((equal kq "L") nil)
+            ((equal (ts-cum-loai k) "") (setq kq (if (equal (ts-cum-goi k bang) "L") "L" (if (equal (ts-cum-goi k bang) "H") kq ""))))))
+    (if (< n 2) "" kq)))
+(defun ts-cum-ten (l)
+  (cond ((equal l "L") (ts-vn "Lắp ráp")) ((equal l "H") (ts-vn "Chỉ hàn"))
+        ((equal l "G") (ts-vn "Hàn rồi gia công")) (t (ts-vn "chưa rõ"))))
+(defun ts-cum-can (l)
+  (cond ((equal l "L") (ts-vn "1 tờ: bản lắp")) ((equal l "H") (ts-vn "1 tờ: bản tổng hàn"))
+        ((equal l "G") (ts-vn "2 tờ: tổng hàn và gia công sau hàn")) (t "-")))
+(defun ts-cum-dem (id o)
+  (let ((n (if (equal (sd-inq-obj-contents-sysid o) id) 1 0)))
+    (dolist (k (ts-con o)) (unless (sd-inq-part-p k) (setq n (+ n (ts-cum-dem id k)))))
+    n))
+
+;; ban ve da biet cua chi tiet hoac cum: phan mem ghi so_ban_ve.txt moi lan mo In PDF, Danh so
+(defvar *ts-bv-bang* nil)
+(defun ts-bv-nap ()
+  (let ((line nil) (f nil) (file "@DIR@/so_ban_ve.txt"))
+    (setq *ts-bv-bang* (make-hash-table :test 'equal))
+    (when (probe-file file)
+      (with-open-file (s file :direction :input :external-format :utf-8)
+        (loop
+          (setq line (read-line s nil nil))
+          (when (null line) (return))
+          (setq f (ts-tach (string-right-trim (list (code-char 13)) line)))
+          (when (= (length f) 8) (push f (gethash (third f) *ts-bv-bang*))))))))
+(defun ts-bv-cua (o)
+  (let ((l (reverse (gethash (sd-inq-obj-contents-sysid o) *ts-bv-bang*))) (s ""))
+    (if (null l) (ts-vn "Chưa có")
+      (progn
+        (dolist (x l) (setq s (format nil "~A~A~A ~A (~A)" s (if (equal s "") "" "; ") (ts-vn "Tờ") (second x) (first x))))
+        s))))
+
+(sd-defdialog 'ts_loai_cum
+  :dialog-title (ts-vn "TKC Loại cụm")
+  :toolbox-button nil
+  :variables
+  `((CUM_CT :value-type :assembly :modifies nil :initial-value nil :initial-optional t
+            :title ,(ts-vn "Cụm")
+            :prompt-text ,(ts-vn "Bấm vào cụm trên cây hoặc trên 3D. Chọn loại xong bấm luôn cụm kế tiếp")
+            :after-input
+            (when cum_ct
+              (setq cu_ten (sd-inq-obj-basename cum_ct))
+              (setq cu_sl (format nil "~D" (ts-cum-dem (sd-inq-obj-contents-sysid cum_ct) (sd-pathname-to-obj "/"))))
+              (setq cu_goi (ts-cum-ten (ts-cum-goi cum_ct *ts-tt-bang*)))
+              (setq cu_bv (ts-bv-cua cum_ct))
+              (setq cu_loai (ts-tt-tr (ts-cum-loai cum_ct)))
+              (setq cu_can (ts-cum-can cu_loai))
+              (setq cu_kq (if (sd-inq-obj-contents-read-only-p cum_ct) (ts-vn "Cụm chỉ đọc, không sửa được") ""))))
+    ("-")
+    (CU_TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Tên"))
+    (CU_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
+    (CU_GOI :value-type :display-only :initial-value "" :title ,(ts-vn "Gợi ý"))
+    ("-")
+    (CU_LOAI :range (("-" :label ,(ts-vn "(chưa chọn)")) ("L" :label ,(ts-vn "Lắp ráp"))
+                     ("H" :label ,(ts-vn "Chỉ hàn")) ("G" :label ,(ts-vn "Hàn rồi gia công")))
+             :initial-value "-"
+             :title ,(ts-vn "Loại cụm")
+             :after-input
+             (cond ((null cum_ct) (setq cu_loai "-") (setq cu_kq (ts-vn "Hãy bấm chọn cụm trước")))
+                   ((ts-set-cum cum_ct (ts-tt-gt cu_loai))
+                    (setq cu_can (ts-cum-can cu_loai))
+                    (setq cu_kq (ts-vn "Đã ghi vào model")))
+                   (t (setq cu_loai (ts-tt-tr (ts-cum-loai cum_ct)))
+                      (setq cu_kq (ts-vn "KHÔNG ghi được vào model")))))
+    (CU_CAN :value-type :display-only :initial-value "-" :title ,(ts-vn "Bản vẽ cần có"))
+    (CU_BV :value-type :display-only :initial-value "" :title ,(ts-vn "Bản vẽ đã có"))
+    ("-")
+    (CU_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả")))
+  :after-initialization
+  '(progn (setq *ts-tt-bang* (ts-mua-ngoai)) (ts-bv-nap))
+  :prompt-variable 'cum_ct
+  :ok-action
+  '(progn t))
+(push :cum *ts-them*)
 
 ;; ---------------------------------------------------------------- tim va lam noi chi tiet theo vat lieu
 ;; Chi lam noi tam thoi va an, hien tren man hinh. Khong doi mau, khong sua model

@@ -1,3 +1,4 @@
-1.25
-6f4c4b0782bafdcdc989f84379e45d4e76cb487384148aae3b1688475109d806
-Tự phát hiện một chi tiết đang có 2 bản vẽ, báo ngay trong cửa sổ In PDF và Đánh số.
+1.26
+d9202efdbfb5e8449016f0d832eb68d1459cd130c2fca540198dbbff66ee9971
+Nút Loại cụm trên 3D: lắp ráp, chỉ hàn, hàn rồi gia công. Bản vẽ 2D tự ghi dòng Bước theo loại.
+Tự ghi chú bản vẽ dùng chung, cảnh báo chỗ dễ đánh số sai, xem chi tiết đã có bản vẽ chưa.

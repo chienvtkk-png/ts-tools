@@ -293,6 +293,9 @@
          (when (member :tt *ts-them*)
            (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
                (ts-vn "Bấm vào chi tiết để xem và sửa loại, vật liệu, xử lý ngay trên bảng") t))
+         (when (member :cum *ts-them*)
+           (list "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
+               (ts-vn "Đánh dấu cụm là lắp ráp, chỉ hàn hay hàn rồi gia công. Bản vẽ 2D sẽ tự theo") t))
          (when (member :tim *ts-them*)
            (list "TimVatLieu" (ts-vn "Tìm vật liệu") "ts_tim_vl" "SolidDesigner/Drawlist/drawlist_browser_draw_only"
                (ts-vn "Làm nổi trên 3D các chi tiết cùng vật liệu, cùng xử lý hoặc chưa gán") t))

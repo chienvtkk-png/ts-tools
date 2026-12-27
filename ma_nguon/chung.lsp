@@ -56,3 +56,16 @@
                                        :filing '(:sd-file)
                                        :values (list :NHIET a :BEMAT b))))
     (and (equal (ts-xl p :NHIET) a) (equal (ts-xl p :BEMAT) b))))
+
+;; Loai cum, luu cung model tren cum: "L" lap rap, "H" chi han, "G" han roi gia cong, "" chua chon
+(defun ts-cum-loai (o)
+  (let ((m (sd-inq-item-attribute o "TKC_CUM" :LOAI :attachment :contents)))
+    (if (stringp m) m "")))
+(defun ts-set-cum (o loai)
+  (let ((co (sd-inq-item-attribute o "TKC_CUM" :values :attachment :contents)))
+    (cond ((sd-inq-obj-contents-read-only-p o) nil)
+          ((equal loai "") (when co (sd-detach-item-attribute o "TKC_CUM" :attachment :contents)))
+          (co (sd-mod-item-attribute o "TKC_CUM" :attachment :contents :values (list :LOAI loai)))
+          (t (sd-attach-item-attribute o "TKC_CUM" :attachment :contents
+                                       :filing '(:sd-file) :values (list :LOAI loai))))
+    (equal (ts-cum-loai o) loai)))

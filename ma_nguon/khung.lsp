@@ -80,8 +80,9 @@
 
 ;; so luong moi noi dung trong ca phien, dem 1 lan
 (defun ts-kt-dem1 (o h)
-  (if (sd-inq-part-p o)
-      (setf (gethash (sd-inq-obj-contents-sysid o) h) (+ 1 (gethash (sd-inq-obj-contents-sysid o) h 0)))
+  (when (or (sd-inq-part-p o) (sd-inq-assembly-p o))
+    (setf (gethash (sd-inq-obj-contents-sysid o) h) (+ 1 (gethash (sd-inq-obj-contents-sysid o) h 0))))
+  (unless (sd-inq-part-p o)
     (dolist (c (sd-inq-obj-children o))
       (when (or (sd-inq-part-p c) (sd-inq-assembly-p c) (sd-inq-container-p c)) (ts-kt-dem1 c h)))))
 (defun ts-kt-dem (id)
@@ -201,7 +202,8 @@
 
 (defun ts-kt-gia (sheet i)
   (let ((muc (nth i *ts-kt-muc*)))
-    (or (if muc (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil)
+    (or (if (>= i 12) (ts-kt-tay (format nil "to ~A" (sd-am-inq-name sheet)) (nth (- i 12) '("B1" "B2" "B3"))) nil)
+        (if muc (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil)
         (if (and muc (/= i 5)) (ts-kt-tay "*" muc) nil)
         (ts-kt-auto sheet i))))
 
@@ -222,6 +224,7 @@
       (setq a (ts-kt-giay t0))
       (dotimes (i 15) (push (ts-kt-get i) l))
       (push (ts-kt-may20) l)
+      (push (ts-kt-dc0) l)
       (setq l (nreverse l))
       (setq *ts-kt-san-co* l)
       (setq b (ts-kt-giay t0))
@@ -262,6 +265,9 @@
 (defun ts-kt-des () (ts-kt-step 9))
 (defun ts-kt-chk () (ts-kt-step 10))
 (defun ts-kt-app () (ts-kt-step 11))
+(defun ts-kt-dc0 ()              ; ghi chu ban ve dung chung cua to dang mo
+  (let ((sh (sd-am-inq-curr-sheet))) (or (if sh (ts-kt-tay (format nil "to ~A" (sd-am-inq-name sh)) "DC") nil) " ")))
+(defun ts-kt-dc () (if *ts-kt-san-co* (nth 16 *ts-kt-san-co*) (ts-kt-dc0)))
 (defun ts-kt-b1 () (ts-kt-step 12))
 (defun ts-kt-b2 () (ts-kt-step 13))
 (defun ts-kt-b3 () (ts-kt-step 14))
@@ -279,7 +285,7 @@
                ("REV" ts-kt-rev) ("QTY" ts-kt-sl) ("MATERIAL" ts-kt-vl)
                ("TREATMENT" ts-kt-tre) ("FINISH" ts-kt-fin)
                ("DESIGNER" ts-kt-des) ("CHECK" ts-kt-chk) ("APPROVED" ts-kt-app)
-               ("STEP_1" ts-kt-b1) ("STEP_2" ts-kt-b2) ("STEP_3" ts-kt-b3)
+               ("SHARED" ts-kt-dc) ("STEP_1" ts-kt-b1) ("STEP_2" ts-kt-b2) ("STEP_3" ts-kt-b3)
                ;; ten cu cua ban 0.9, giu de khung da gan van chay
                ("TEN_MAY" ts-kt-may) ("TEN_CHI_TIET" ts-kt-ten)
                ("MA_CHI_TIET" ts-kt-ma) ("VAT_LIEU" ts-kt-vl)
@@ -288,9 +294,9 @@
 
 ;; Dang ky mot lan trong moi phien Creo
 (defun ts-kt-san ()
-  (unless (equal (get 'ts-kt-register 'done) 13)
+  (unless (equal (get 'ts-kt-register 'done) 14)
     (ts-kt-register)
-    (setf (get 'ts-kt-register 'done) 13)))
+    (setf (get 'ts-kt-register 'done) 14)))
 
 ;; Bao lai cho phan mem: to nao ve chi tiet nao
 (defun ts-kt-report (updated)
