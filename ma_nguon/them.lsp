@@ -1,13 +1,12 @@
-;; ts_them.lsp - cac nut xem va tim trong Creo. Nap tu ts_tab.lsp. Chi doc, khong sua model.
+;; ts_them.lsp - bang chi tiet, tim vat lieu, cot vat lieu tren cay. Nap tu ts_tab.lsp.
+;; Chi sua model khi chon tren bang chi tiet. KHONG tu luu model.
 ;; Lisp cua Creo la doi cu: KHONG co handler-case, ignore-errors.
 
 (in-package :ts-tools)
 (use-package :oli)
 (setq *ts-them* nil)
 
-;; ---------------------------------------------------------------- xem thong tin ngay trong Creo. Chi doc, khong sua model
-
-(defun ts-tt-chu (s) (if (or (null s) (equal s "")) (ts-vn "(chưa gán)") s))
+;; ---------------------------------------------------------------- xem thong tin ngay trong Creo
 
 ;; ty trong goc, g/cm3
 (defun ts-tt-dens (p)
@@ -39,47 +38,6 @@
 (defun ts-tt-sl (p)
   (format nil "~D" (ts-tt-dem (sd-inq-obj-contents-sysid p) (sd-pathname-to-obj "/"))))
 
-;; ten, cum, so luong, vat lieu, xu ly vat lieu, xu ly be mat, ty trong
-(defun ts-tt-doc (p)
-  (if p
-      (list (sd-inq-obj-basename p) (ts-tt-cum p) (ts-tt-sl p) (ts-tt-chu (ts-mat p))
-            (ts-tt-chu (ts-xl p :NHIET)) (ts-tt-chu (ts-xl p :BEMAT)) (ts-tt-dens p))
-    (list "" "" "" "" "" "" "")))
-
-(sd-defdialog 'ts_thong_tin
-  :dialog-title (ts-vn "TKC Thông tin chi tiết")
-  :toolbox-button nil
-  :variables
-  `((CHI_TIET :value-type :part :modifies nil :initial-value nil
-              :title ,(ts-vn "Chi tiết")
-              :prompt-text ,(ts-vn "Bấm vào chi tiết trên 3D hoặc trong cây để xem vật liệu")
-              :after-input
-              (let ((l (ts-tt-doc chi_tiet)))
-                (setq tt_ten (first l))
-                (setq tt_cum (second l))
-                (setq tt_sl (third l))
-                (setq tt_vl (fourth l))
-                (setq tt_nhiet (fifth l))
-                (setq tt_bemat (sixth l))
-                (setq tt_ty (seventh l))))
-    ("-")
-    (TT_TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Tên"))
-    (TT_CUM :value-type :display-only :initial-value "" :title ,(ts-vn "Nằm ở"))
-    (TT_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
-    ("-")
-    (TT_VL :value-type :display-only :initial-value "" :title ,(ts-vn "Vật liệu"))
-    (TT_NHIET :value-type :display-only :initial-value "" :title ,(ts-vn "Xử lý vật liệu"))
-    (TT_BEMAT :value-type :display-only :initial-value "" :title ,(ts-vn "Xử lý bề mặt"))
-    (TT_TY :value-type :display-only :initial-value "" :title ,(ts-vn "Tỷ trọng")))
-  :prompt-variable 'chi_tiet)
-(push :tt *ts-them*)
-
-;; ---------------------------------------------------------------- tim va lam noi chi tiet theo vat lieu
-;; Chi lam noi tam thoi va an, hien tren man hinh. Khong doi mau, khong sua model
-(defvar *ts-tim-ds* nil)         ; (chi-tiet vat-lieu nhiet be-mat mua-ngoai)
-(defvar *ts-tim-biet* nil)       ; phan mem da phan loai model nay chua
-(defvar *ts-hien-cu* nil)        ; (khung-nhin cac-vat-dang-hien) truoc khi chi hien ket qua
-
 (defun ts-mua-ngoai ()
   (let ((h (make-hash-table :test 'equal)) (line nil) (f nil) (file "@DIR@/mua_ngoai.txt"))
     (when (probe-file file)
@@ -88,12 +46,145 @@
           (setq line (read-line s nil nil))
           (when (null line) (return))
           (setq f (ts-tach (string-right-trim (list (code-char 13)) line)))
-          (when (= (length f) 2) (setf (gethash (first f) h) (second f))))))
+          (when (>= (length f) 2) (setf (gethash (first f) h) (rest f))))))
     h))
+
+;; ---- bang chi tiet: xem va sua ngay tren bang
+(defvar *ts-tt-loai* nil)        ; loai vua chon trong phien nay: (ma loai)
+(defvar *ts-tt-bang* nil)        ; bang phan loai cua phan mem
+
+(defun ts-tt-tr (s) (if (equal s "") "-" s))
+(defun ts-tt-gt (s) (if (or (null s) (equal s "-")) "" s))
+
+;; danh sach chon: chua gan, cac muc san co, va muc dang dung neu khong co trong thu vien
+(defun ts-tt-ds (ds cur)
+  (cons (list "-" :label (ts-vn "(chưa gán)"))
+        (if (or (equal cur "") (member cur ds :test #'equal)) ds (cons cur ds))))
+(defun ts-tt-vl-ds (p) (ts-tt-ds (ts-vl-ten) (if p (ts-mat p) "")))
+(defun ts-tt-xl-ds (loai i p) (ts-tt-ds (cddr (ts-xl-ds loai)) (if p (ts-xl p i) "")))
+
+(defun ts-tt-loai (p)
+  (let* ((id (sd-inq-obj-contents-sysid p)) (m (assoc id *ts-tt-loai* :test #'equal))
+         (b (if m nil (second (gethash id *ts-tt-bang*)))))
+    (cond (m (second m)) ((or (equal b "GC") (equal b "MN")) b) (t "TU"))))
+
+;; ghi 1 muc roi doc lai de chac la da vao model. Tra ve cau bao
+(defun ts-tt-ghi (p muc gia-tri ty)
+  (let* ((s (ts-tt-gt gia-tri)) (e9 nil) (ok nil))
+    (cond ((null p) (ts-vn "Hãy bấm chọn chi tiết trước"))
+          ((equal muc :loai)
+           (with-open-file (f "@DIR@/phan_loai_creo.txt" :direction :output :if-exists :append
+                              :if-does-not-exist :create :external-format :utf-8)
+             (format f "~A~A~A~A~A~%" gia-tri (code-char 9) (sd-inq-obj-contents-sysid p)
+                     (code-char 9) (sd-inq-obj-basename p)))
+           (push (list (sd-inq-obj-contents-sysid p) gia-tri) *ts-tt-loai*)
+           (ts-vn "Đã ghi loại"))
+          ((sd-inq-obj-contents-read-only-p p) (ts-vn "KHÔNG ghi được: chi tiết chỉ đọc"))
+          (t
+           (cond ((equal muc :vl)
+                  (setq e9 (second (assoc s (ts-vl-doc) :test #'equal)))
+                  (setq ok (if (equal s "") (ts-del-mat p) (ts-set-mat p s))))
+                 ((equal muc :nhiet) (setq ok (ts-set-xl p s nil)))
+                 (t (setq ok (ts-set-xl p nil s))))
+           (cond ((not ok) (ts-vn "KHÔNG ghi được vào model"))
+                 ((and (equal muc :vl) ty e9 (> e9 0) (not (ts-set-dens p e9)))
+                  (ts-vn "Đã ghi vật liệu, chưa ghi được tỷ trọng"))
+                 (t (when (equal muc :vl) (setq *ts-vl-cu* (if (equal s "") nil s)))
+                    (ts-cay-moi)
+                    (format nil "~A ~A" (ts-vn "Đã ghi:") (if (equal s "") (ts-vn "(chưa gán)") s))))))))
+
+;; chua chon chi tiet hoac chi tiet chi doc: tra o ve dung gia tri trong model
+(defun ts-tt-lai (p muc gia-tri)
+  (cond ((null p) "-")
+        ((not (sd-inq-obj-contents-read-only-p p)) gia-tri)
+        ((equal muc :vl) (ts-tt-tr (ts-mat p)))
+        (t (ts-tt-tr (ts-xl p muc)))))
+
+;; bam OK: ghi not nhung muc tren bang con khac trong model
+(defun ts-tt-ok (p vl nhiet bemat ty)
+  (let ((loi nil) (s nil))
+    (when p
+      (dolist (m (list (list :vl vl (ts-mat p)) (list :nhiet nhiet (ts-xl p :NHIET))
+                       (list :bemat bemat (ts-xl p :BEMAT))))
+        (unless (equal (ts-tt-gt (second m)) (third m))
+          (setq s (ts-tt-ghi p (first m) (second m) ty))
+          (unless (equal (ts-tt-gt (second m))
+                         (cond ((equal (first m) :vl) (ts-mat p))
+                               ((equal (first m) :nhiet) (ts-xl p :NHIET))
+                               (t (ts-xl p :BEMAT))))
+            (push s loi)))))
+    (when loi (ts-bao (first loi)))))
+
+(sd-defdialog 'ts_thong_tin
+  :dialog-title (ts-vn "TKC Bảng chi tiết")
+  :toolbox-button nil
+  :variables
+  `((CHI_TIET :value-type :part :modifies nil :initial-value nil :initial-optional t
+              :title ,(ts-vn "Chi tiết")
+              :prompt-text ,(ts-vn "Bấm vào chi tiết để xem và sửa. Sửa xong bấm luôn chi tiết kế tiếp")
+              :after-input
+              (when chi_tiet
+                (setq tt_ten (sd-inq-obj-basename chi_tiet))
+                (setq tt_cum (ts-tt-cum chi_tiet))
+                (setq tt_sl (ts-tt-sl chi_tiet))
+                (sd-set-range 'vl_ct (ts-tt-vl-ds chi_tiet))
+                (sd-set-range 'nhiet_ct (ts-tt-xl-ds "N" :NHIET chi_tiet))
+                (sd-set-range 'bemat_ct (ts-tt-xl-ds "B" :BEMAT chi_tiet))
+                (setq vl_ct (ts-tt-tr (ts-mat chi_tiet)))
+                (setq nhiet_ct (ts-tt-tr (ts-xl chi_tiet :NHIET)))
+                (setq bemat_ct (ts-tt-tr (ts-xl chi_tiet :BEMAT)))
+                (setq loai_ct (ts-tt-loai chi_tiet))
+                (setq tt_ty (ts-tt-dens chi_tiet))
+                (setq tt_kq (if (sd-inq-obj-contents-read-only-p chi_tiet)
+                                (ts-vn "Chi tiết chỉ đọc, không sửa được") ""))))
+    ("-")
+    (TT_TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Tên"))
+    (TT_CUM :value-type :display-only :initial-value "" :title ,(ts-vn "Nằm ở"))
+    (TT_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
+    ("-")
+    (LOAI_CT :range (("GC" :label ,(ts-vn "Gia công")) ("MN" :label ,(ts-vn "Mua ngoài"))
+                     ("TU" :label ,(ts-vn "Tự động theo tên")))
+             :initial-value "TU"
+             :title ,(ts-vn "Loại")
+             :after-input (setq tt_kq (ts-tt-ghi chi_tiet :loai loai_ct nil)))
+    (VL_CT :range ,(ts-tt-vl-ds nil) :initial-value "-"
+           :title ,(ts-vn "Vật liệu")
+           :after-input (progn (setq tt_kq (ts-tt-ghi chi_tiet :vl vl_ct ty_co))
+                               (setq vl_ct (ts-tt-lai chi_tiet :vl vl_ct))
+                               (when chi_tiet (setq tt_ty (ts-tt-dens chi_tiet)))))
+    (NHIET_CT :range ,(ts-tt-xl-ds "N" :NHIET nil) :initial-value "-"
+              :title ,(ts-vn "Xử lý vật liệu")
+              :after-input (progn (setq tt_kq (ts-tt-ghi chi_tiet :nhiet nhiet_ct nil))
+                                  (setq nhiet_ct (ts-tt-lai chi_tiet :NHIET nhiet_ct))))
+    (BEMAT_CT :range ,(ts-tt-xl-ds "B" :BEMAT nil) :initial-value "-"
+              :title ,(ts-vn "Xử lý bề mặt")
+              :after-input (progn (setq tt_kq (ts-tt-ghi chi_tiet :bemat bemat_ct nil))
+                                  (setq bemat_ct (ts-tt-lai chi_tiet :BEMAT bemat_ct))))
+    (TT_TY :value-type :display-only :initial-value "" :title ,(ts-vn "Tỷ trọng"))
+    (TY_CO :value-type :boolean :initial-value t :title ,(ts-vn "Đổi tỷ trọng theo vật liệu"))
+    ("-")
+    (TT_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả")))
+  :after-initialization
+  '(progn
+     (setq *ts-tt-bang* (ts-mua-ngoai))
+     (sd-set-range 'vl_ct (ts-tt-vl-ds nil))
+     (sd-set-range 'nhiet_ct (ts-tt-xl-ds "N" :NHIET nil))
+     (sd-set-range 'bemat_ct (ts-tt-xl-ds "B" :BEMAT nil)))
+  :prompt-variable 'chi_tiet
+  :ok-action
+  '(ts-tt-ok chi_tiet vl_ct nhiet_ct bemat_ct ty_co))
+
+(push :tt *ts-them*)
+
+;; ---------------------------------------------------------------- tim va lam noi chi tiet theo vat lieu
+;; Chi lam noi tam thoi va an, hien tren man hinh. Khong doi mau, khong sua model
+(defvar *ts-tim-ds* nil)         ; (chi-tiet vat-lieu nhiet be-mat mua-ngoai)
+(defvar *ts-tim-biet* nil)       ; phan mem da phan loai model nay chua
+(defvar *ts-hien-cu* nil)        ; (khung-nhin cac-vat-dang-hien) truoc khi chi hien ket qua
 
 (defun ts-tim-gom (o h)
   (if (sd-inq-part-p o)
-      (let ((m (gethash (sd-inq-obj-contents-sysid o) h)))
+      (let ((m (first (gethash (sd-inq-obj-contents-sysid o) h))))
         (when m (setq *ts-tim-biet* t))
         (push (list o (ts-mat o) (ts-xl o :NHIET) (ts-xl o :BEMAT) (equal m "1")) *ts-tim-ds*))
     (dolist (k (ts-con o)) (ts-tim-gom k h))))

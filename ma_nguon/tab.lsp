@@ -276,8 +276,8 @@
          (list "GanVatLieu" (ts-vn "Gán vật liệu") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
                (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu, xử lý vật liệu, xử lý bề mặt") t)
          (when (member :tt *ts-them*)
-           (list "ThongTin" (ts-vn "Thông tin chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
-               (ts-vn "Bấm vào chi tiết để xem vật liệu, xử lý, tỷ trọng và nằm ở cụm nào") t))
+           (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
+               (ts-vn "Bấm vào chi tiết để xem và sửa loại, vật liệu, xử lý ngay trên bảng") t))
          (when (member :tim *ts-them*)
            (list "TimVatLieu" (ts-vn "Tìm vật liệu") "ts_tim_vl" "SolidDesigner/Drawlist/drawlist_browser_draw_only"
                (ts-vn "Làm nổi trên 3D các chi tiết cùng vật liệu, cùng xử lý hoặc chưa gán") t))

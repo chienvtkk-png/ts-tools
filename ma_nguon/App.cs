@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.9.1.0")]
-[assembly: AssemblyFileVersion("1.9.1.0")]
+[assembly: AssemblyVersion("1.10.0.0")]
+[assembly: AssemblyFileVersion("1.10.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -379,7 +379,7 @@ public class Wizard : Form {
   }
   // --- Phan loai
   // Cho nut "Tim vat lieu" trong Creo biet chi tiet nao la hang mua ngoai: ma <tab> 1/0
-  void GhiMuaNgoai(){ try{ var sb=new StringBuilder(); var co=new HashSet<string>(); foreach(var s in Sess){ var on=new HashSet<string>(); Keys2(s.Root,on); var gc=new HashSet<string>(Bom.Build(new[]{s},on,false,Pend).Where(b=>Kinds.Of(b)!="MN").SelectMany(b=>b.Ids)); foreach(var k in Parts(s.Root)) if(k.Sys!=""&&co.Add(k.Sys)) sb.Append(k.Sys+"\t"+(gc.Contains(Bom.Id(k))?"0":"1")+"\r\n"); }
+  void GhiMuaNgoai(){ try{ var sb=new StringBuilder(); var co=new HashSet<string>(); foreach(var s in Sess){ var on=new HashSet<string>(); Keys2(s.Root,on); var gc=new Dictionary<string,string>(); foreach(var b in Bom.Build(new[]{s},on,false,Pend)) foreach(var id in b.Ids) gc[id]=Kinds.Of(b); foreach(var k in Parts(s.Root)) if(k.Sys!=""&&co.Add(k.Sys)) sb.Append(k.Sys+"\t"+(gc.ContainsKey(Bom.Id(k))&&gc[Bom.Id(k)]!="MN"?"0\t"+gc[Bom.Id(k)]:"1\tMN")+"\r\n"); }
       if(sb.Length>0) File.WriteAllText(P("mua_ngoai.txt"),sb.ToString(),new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } }
   void SaveKinds(){ try{ Kinds.Save(P("phan_loai.txt")); GhiMuaNgoai(); }catch(Exception e){ lastError=e.Message; Say("Không lưu được phân loại: "+e.Message,Color.Firebrick); } }
   public void Classify(string c){
