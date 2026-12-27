@@ -1,4 +1,4 @@
-1.4
-c9bbeb8ff75ddb275acf27eb2b18f81de39c904f97173a92bc2d41c4cd0bd3e3
-Excel, STEP, DXF lưu thẳng vào thư mục dự án. Lần đầu tool hỏi model thuộc dự án nào, các lần sau tự nhớ.
-Thêm nút Thư mục dự án trên tab TKC (hiện ra sau khi mở lại Creo).
+1.4.1
+ad774b7227fa62834df72a023cde7a3d50bbe8bc889623f6a45036b75295e0e2
+Excel gộp thành 1 trang, thêm cột Trạng thái tô màu: Gia công, Mua ngoài, Chưa phân loại.
+Không cần mở lại Creo.
