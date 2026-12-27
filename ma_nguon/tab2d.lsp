@@ -4,3 +4,4 @@
 (in-package :ts-tools)
 
 (ts-tab-tao-2d)
+(ts-2d-san)

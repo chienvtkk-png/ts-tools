@@ -372,6 +372,19 @@
     (when (> n 0) (ts-goi "SD-FLUENTUI-RECALC-RIBBON-LAYOUT" :annotationRibbon anno))
     n))
 
+;; ---- san sang cho 2D: nhom o tu dien "TKC" va khung ten rieng cua may nay
+(defvar *ts-khung-da* nil)       ; cac khung da dang ky trong phien nay
+(defun ts-khung-dk (ten file)
+  (when (and (probe-file file) (not (member ten *ts-khung-da* :test #'equal)))
+    (push ten *ts-khung-da*)
+    (ts-kt-docu "DOCU-REGISTER-FRAME" :ui-name ten :wm-name "" :file file :default nil)))
+
+(defun ts-2d-san ()
+  (when (find-package "DOCU")
+    (let ((*ts-lib* t)) (load "@DIR@/ts_khung_ten.lsp"))
+    (ts-kt-san)
+    (when (probe-file "@DIR@/khung/dang_ky.lsp") (load "@DIR@/khung/dang_ky.lsp"))))
+
 ;; Mo Creo: tao tab voi cac nut chinh TRUOC, roi moi nap phan them (file rieng) va them nut.
 ;; Phan them co hong thi tab va cac nut chinh van con.
 ;; Nap lai khi Creo dang mo (sau khi cap nhat): thay lenh moi, them nut con thieu.
@@ -380,7 +393,8 @@
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
   (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
             (unless (ts-tab-can "TKC_TAB_2D" t)
-              (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))))
+              (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))
+              (ts-2d-san)))
         ((not (equal *ts-them* *ts-tab-so*))
          (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal))
          (ts-tab-tao))))

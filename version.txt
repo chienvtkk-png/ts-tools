@@ -1,4 +1,5 @@
-1.11
-f0b87f47a9c716727ac5f90052d96d4f9c53c6a4a10e9b067d9f7249b0774bae
-Cập nhật xong không phải tắt mở Creo nữa.
-Nếu Creo đang mở chưa tự nhận, bấm nút Cài đặt trên tab TKC một lần.
+1.12
+74b97076f80547f55fc76e300f5e5a87a12f51bdca156796a441cf8de02933d8
+Mở 2D là có sẵn nhóm ô tự điền TKC và khung tên riêng trong thư mục C:\TS_Tools\khung.
+Ô Designer, Check, Approved để trống khi chưa nhập tên.
+Không cần tắt Creo.

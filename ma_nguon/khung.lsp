@@ -108,12 +108,13 @@
 (defun ts-kt-dno () (ts-kt-get 6))
 (defun ts-kt-tre () (ts-kt-get 7))
 (defun ts-kt-fin () (ts-kt-get 8))
-(defun ts-kt-des () (ts-kt-get 9))
-(defun ts-kt-chk () (ts-kt-get 10))
-(defun ts-kt-app () (ts-kt-get 11))
 ;; Dong cong doan o goc ban ve: khong co thi de trong, khong ghi dau -
 (defun ts-kt-step (i)
   (let ((v (ts-kt-get i))) (if (equal v "-") " " v)))
+;; Nguoi ve, kiem, duyet: chua nhap thi de trong
+(defun ts-kt-des () (ts-kt-step 9))
+(defun ts-kt-chk () (ts-kt-step 10))
+(defun ts-kt-app () (ts-kt-step 11))
 (defun ts-kt-b1 () (ts-kt-step 12))
 (defun ts-kt-b2 () (ts-kt-step 13))
 (defun ts-kt-b3 () (ts-kt-step 14))
@@ -137,6 +138,12 @@
                ("MA_CHI_TIET" ts-kt-ma) ("VAT_LIEU" ts-kt-vl)
                ("SO_LUONG" ts-kt-sl) ("REVISION" ts-kt-rev)))
     (ts-kt-docu "DOCU-REGISTER-TR-TYPE" "TKC" (first x) "???" (second x))))
+
+;; Dang ky mot lan trong moi phien Creo
+(defun ts-kt-san ()
+  (unless (equal (get 'ts-kt-register 'done) 12)
+    (ts-kt-register)
+    (setf (get 'ts-kt-register 'done) 12)))
 
 ;; Bao lai cho phan mem: to nao ve chi tiet nao
 (defun ts-kt-report (updated)
@@ -170,9 +177,7 @@
       ((= (ts-kt-read) 0)
        (sd-display-message "Chua co du lieu khung ten cho Creo nay. Hay bam Luu trong TKC Design Tools."))
       (t
-       (unless (equal (get 'ts-kt-register 'done) 11)
-         (ts-kt-register)
-         (setf (get 'ts-kt-register 'done) 11))
+       (ts-kt-san)
        (if (ts-kt-match-p)
            (progn (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
                   (ts-kt-report t))
