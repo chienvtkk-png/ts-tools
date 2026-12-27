@@ -17,8 +17,8 @@ public class Loai {
     string v; if(Hand.TryGetValue(Key(r),out v)) return v; string n=Gom.Base(r.Name);
     foreach(var q in Rules) if(Like(n,q[0])||Like(r.Name,q[0])) return q[1];
     if(r.Size>0) return "MN"; if(r.Mats.Any(m=>m!="")) return "GC"; if(r.Bad) return "";
-    if(Std.IsMatch(r.Name)) return "MN"; string t=Norm(n); if(Buy.IsMatch(t)) return "MN"; if(Make.IsMatch(t)) return "GC";
-    if(Brand.IsMatch(n)||File.IsMatch(r.Name)||r.Surf) return "MN"; return "";
+    string ten=r.Nhap?global::Gom.BoDuoi(n):r.Name; if(r.Nhap) n=ten; if(Std.IsMatch(ten)) return "MN"; string t=Norm(n); if(Buy.IsMatch(t)) return "MN"; if(Make.IsMatch(t)) return "GC";
+    if(Brand.IsMatch(n)||File.IsMatch(ten)||r.Surf) return "MN"; return "";
   }
   public void Load(string f){ if(!System.IO.File.Exists(f)) return; Hand.Clear(); Rules.Clear(); foreach(var l in Session.Decode(System.IO.File.ReadAllBytes(f)).Split('\n')){ var a=l.TrimEnd('\r').Split('\t'); if(a.Length!=3||(a[2]!="GC"&&a[2]!="MN")||a[1]=="") continue; if(a[0]=="T") Hand[a[1]]=a[2]; else if(a[0]=="Q") Rules.Add(new[]{a[1],a[2]}); } }
   public void Save(string f){ Directory.CreateDirectory(Path.GetDirectoryName(f)); System.IO.File.WriteAllText(f,"TKC\t\t\r\n"+string.Concat(Rules.Select(q=>"Q\t"+q[0]+"\t"+q[1]+"\r\n").ToArray())+string.Concat(Hand.Select(q=>"T\t"+q.Key+"\t"+q.Value+"\r\n").ToArray()),new UTF8Encoding(false)); }

@@ -2,27 +2,31 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
   public static string Full{ get{ return Name+" v"+Wizard.V(Updater.Current); } }
 }
 
-public class Node { public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
+public class Node { public string Sys2=""; public bool Nhap; public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
   public string Id, Label; public DateTime Time; public Node Root=new Node();
   public int Count(bool part){ return Cnt(Root,part); }
   static int Cnt(Node n,bool p){ return n.Kids.Sum(k=>(k.Part==p?1:0)+Cnt(k,p)); }
   // Creo tra ve theo thu tu noi bo; xep theo ten nhu cay cau truc cua Creo
   static void Sort(Node n){ n.Kids=n.Kids.OrderBy(k=>k.Name,StringComparer.Ordinal).ToList(); foreach(var k in n.Kids) Sort(k); }
+  // Ca may nap tu 1 file (MAU-TKC.stp): Creo boc them 1 lop cum X_1.ASM va gan duoi .ASM/.PRT cho moi thu. Bo lop boc, danh dau de khong coi duoi do la hang nhap
+  static void MoNhap(Node t){ if(t.Part||!Gom.LaFile(t.Name)||!Het(t)) return; if(t.Kids.Count==1&&!t.Kids[0].Part){ t.Sys2=t.Kids[0].Sys; t.Kids=t.Kids[0].Kids; } Danh(t); }
+  static bool Het(Node n){ return n.Kids.All(k=>Gom.BoDuoi(k.Name)!=k.Name&&Het(k)); } // moi muc deu co duoi .ASM/.PRT: dung la nap nguyen tu file
+  static void Danh(Node n){ foreach(var k in n.Kids){ k.Nhap=true; Danh(k); } }
   // null neu Creo chua ghi xong file
   public static Session Parse(string id,string text){
     var s=new Session{Id=id}; s.Root.Key=id; var stack=new List<Node>{s.Root};
     foreach(var raw in text.Normalize(NormalizationForm.FormC).Split('\n')){
       var f=raw.TrimEnd('\r').Split('\t'); int d;
-      if(f[0]=="HET"){ Sort(s.Root); return s; }
+      if(f[0]=="HET"){ foreach(var t in s.Root.Kids) MoNhap(t); Sort(s.Root); return s; }
       if(f.Length<3||!int.TryParse(f[1],out d)||d<0||d>=stack.Count) continue;
       stack.RemoveRange(d+1,stack.Count-d-1); var up=stack[d];
       var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Kind=f.Length>6?f[6]:"",Key=up.Key+"/"+f[2]};
@@ -35,7 +39,7 @@ public class Session {
     catch(DecoderFallbackException){ return Encoding.Default.GetString(b); }
   }
 }
-public class Row { public string Machine, Name; public int Qty; public string Cls=""; public bool Bad, Pend, Surf; public int Size; // Size>0: cum da gom, gom bao nhieu manh
+public class Row { public string Machine, Name; public int Qty; public string Cls=""; public bool Bad, Pend, Surf, Nhap; public int Size; // Size>0: cum da gom, gom bao nhieu manh
   public List<string> Mats=new List<string>(); public HashSet<string> Ids=new HashSet<string>(); // Ids: ma noi dung
   public string Mat{ get{ return string.Join(" / ",Mats.Where(m=>m!="").ToArray())+(Mats.Contains("")&&Mats.Count>1?" / (thiếu)":""); } } public bool NoMat{ get{ return Cls=="GC"&&Mats.Contains(""); } } }
 public static class Bom {
@@ -61,7 +65,7 @@ public static class Bom {
       string m=s.Label+" · "+(top??"(chi tiết rời)"); bool bad=IsDefault(k.Name);
       // ten mac dinh khong gop giua cac may: p1 o may nay khac p1 o may kia
       string key=merge&&!bad?"N\t"+k.Name:"S\t"+m+"\t"+(k.Sys==""?k.Key:k.Sys);
-      Row r; if(!map.TryGetValue(key,out r)){ r=new Row{Machine=m,Name=k.Name,Bad=bad}; map[key]=r; rows.Add(r); }
+      Row r; if(!map.TryGetValue(key,out r)){ r=new Row{Machine=m,Name=k.Name,Bad=bad,Nhap=k.Nhap}; map[key]=r; rows.Add(r); }
       else if(merge&&!r.Machine.Split(new[]{"; "},StringSplitOptions.None).Contains(m)) r.Machine+="; "+m;
       if(k.Kind=="F"||k.Kind=="W"||k.Kind=="E") r.Surf=true; r.Qty++; string id=Id(k), w; if(pend.TryGetValue(id,out w)) r.Pend=true; else w=k.Mat; if(!r.Mats.Contains(w)) r.Mats.Add(w); if(k.Sys!="") r.Ids.Add(id);
     }
@@ -531,7 +535,7 @@ public class Wizard : Form {
   // cum rong: ca model. Nguoc lai: cac cum da chon tren 3D, moi lan chon tinh mot lan
   public string ExcelCreo(Session s,List<string> cum){
     Gom.Mark(Sess,Rule,auto.Checked); var on=new HashSet<string>(); var ten=new List<string>(); if(cum.Count==0){ Keys2(s.Root,on); ten.Add("Toàn bộ "+string.Join(", ",s.Root.Kids.Select(k=>k.Name).ToArray())); }
-    else { var can=cum.GroupBy(q=>q).ToDictionary(g=>g.Key,g=>g.Count()); foreach(var n in Asms(s.Root)){ int c; if(on.Contains(n.Key)||!can.TryGetValue(n.Sys,out c)||c==0) continue; can[n.Sys]=c-1; Keys2(n,on); ten.Add(n.Name); } }
+    else { var can=cum.GroupBy(q=>q).ToDictionary(g=>g.Key,g=>g.Count()); foreach(var n in Asms(s.Root)){ int c; string ma=can.ContainsKey(n.Sys)?n.Sys:n.Sys2; if(on.Contains(n.Key)||!can.TryGetValue(ma,out c)||c==0) continue; can[ma]=c-1; Keys2(n,on); ten.Add(n.Name); } }
     var l=Bom.Build(new[]{s},on,false,Pend); foreach(var a in l) a.Cls=Kinds.Of(a); if(l.Count==0){ Say("Cụm này không có chi tiết nào.",Color.Firebrick); return null; }
     var t=DateTime.Now; string p=P(Xlsx.FileName(l,t)); Xlsx.Write(p,l,ten,false,t); Say("✓  Đã lưu: "+p,Green); return p; }
   // Phan loai chon tren 3D trong Creo

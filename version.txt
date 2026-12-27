@@ -1,5 +1,4 @@
-1.3
-dde434cdfd93896b8a106ae653acc4c526b075097c5d14add884f5705619b256
-Đưa hết chức năng lên tab TKC trong Creo: vật liệu, phân loại, Excel, khung tên, xuất STEP / DXF, thiết lập.
-Bấm nút là mở thẳng việc đó, không qua cửa sổ chính. Có tab TKC cả bên Annotation (2D).
-Sau khi cập nhật, đóng Creo rồi mở lại một lần.
+1.3.1
+9376f4e5f4f738216614d82941ad83ab3213d13532f2a686557a449e6b5900be
+Sửa lỗi Excel cả máy chỉ ra 1 dòng khi model nạp từ file STEP: cả máy bị gom thành 1 món mua ngoài.
+Không cần mở lại Creo.
