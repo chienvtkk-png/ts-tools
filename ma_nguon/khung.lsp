@@ -204,17 +204,6 @@
 
 ;; Ten may: dien tay > ten ban ve trong Creo > ten may trong phan mem
 ;; dat viec cap nhat khung ten cho cac to; bao: ham goi khi xong ma khong co cua so tien trinh
-(defun ts-kt-viec (ds ve bao)
-  (ts-viec-dat "KHUNG" (mapcar #'(lambda (so) (cons (format nil "~A" so) so)) ds)
-               #'(lambda (so) (ts-kt-cap (list so) so) nil)
-               #'(lambda (kq huy cua)
-                   (unless huy (ts-kt-cap nil ve))
-                   (when (and bao (not cua)) (funcall bao (length kq))))))
-
-(defun ts-kt-may2 () (if *ts-kt-san-co* (nth 15 *ts-kt-san-co*) (ts-kt-may20)))
-(defun ts-kt-may20 ()
-  (or (ts-kt-chung (sd-am-inq-curr-sheet) "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
-
 ;; Creo chi cap nhat o cua to dang mo, nen phai di lan luot tung to
 (defun ts-kt-giay (t0) (/ (- (get-internal-real-time) t0) (* 1.0 internal-time-units-per-second)))
 (defun ts-kt-cap1 (so)           ; mot to
@@ -249,16 +238,6 @@
 (defun ts-kt-may2 () (if *ts-kt-san-co* (nth 15 *ts-kt-san-co*) (ts-kt-may20)))
 (defun ts-kt-may20 ()
   (or (ts-kt-chung (sd-am-inq-curr-sheet) "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
-
-;; Creo chi cap nhat o cua to dang mo, nen phai di lan luot tung to
-(defun ts-kt-cap (ds ve)         ; ds: ten cac to; ve: to dung lai sau cung
-  (dolist (so ds)
-    (unless (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
-      (sd-call-cmds (am_current_sheet so) :failure nil))
-    (when (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
-      (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")))
-  (unless (or (null ve) (equal ve (sd-am-inq-name (sd-am-inq-curr-sheet))))
-    (sd-call-cmds (am_current_sheet ve) :failure nil)))
 
 (defun ts-kt-may () (ts-kt-get 0))
 (defun ts-kt-ten () (ts-kt-get 1))

@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.18.0.0")]
-[assembly: AssemblyFileVersion("1.18.0.0")]
+[assembly: AssemblyVersion("1.19.0.0")]
+[assembly: AssemblyFileVersion("1.19.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -449,7 +449,7 @@ public class Wizard : Form {
   string Rieng(KMay m){ File.WriteAllText(P(LspTd),"(in-package :ts-tools)\r\n(defvar *ts-id* nil)\r\n(when (equal *ts-id* \""+m.Id.Substring(6)+"\") (load \""+Fwd+"/"+LspKt+"\"))\r\n",new UTF8Encoding(false)); return "(load \""+Fwd+"/"+LspTd+"\")"; }
   public KhungForm MakeKhung(){ KhungForm.guiCmd=Rieng; var l=KhungData(); return l.Count==0?null:NoiK(new KhungForm(l,Khung,KhungCmd,KhungRows,(m,c,r,n)=>{ try{ SaveKhung(m,c,r,n); }catch(Exception e){ lastError=e.Message; MessageBox.Show(this,"Không lưu được: "+e.Message,"Khung tên"); } },ReadSheets)); }
   KhungForm NoiK(KhungForm f){ f.NoiChua(ChuaLoai,XepGC); if(chiPhien&&coVe>=0) f.ChonTheo(toVe.Select(z=>z[1]).ToList(),toVe.Count); return f; }
-  void OpenKhung(){ try{ using(var f=MakeKhung()){ if(f==null) Say("Model này không có chi tiết nào để ra bản vẽ hoặc gửi gia công. Nếu tool xếp nhầm, hãy bấm Phân loại trong Creo rồi chọn Gia công.",Color.Firebrick); else Hien(f); } }catch(Exception e){ lastError=e.Message; Say("Không mở được khung tên: "+e.Message,Color.Firebrick); } }
+  void OpenKhung(){ try{ NapXuLy(); KhungForm.Ky=XL.Ky.ToList(); using(var f=MakeKhung()){ if(f==null) Say("Model này không có chi tiết nào để ra bản vẽ hoặc gửi gia công. Nếu tool xếp nhầm, hãy bấm Phân loại trong Creo rồi chọn Gia công.",Color.Firebrick); else { Hien(f); bool m=false; foreach(var n in new[]{f.Des.Text,f.Chk.Text,f.App_.Text}) if(n.Trim().Length>1) m|=XuLy.Them(XL.Ky,n); if(m) LuuXuLy(); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được khung tên: "+e.Message,Color.Firebrick); } }
   // --- Xuat STEP / DXF gui gia cong
   void DelTmp(string d){ try{ if(Directory.Exists(d)){ foreach(var f in Directory.GetFiles(d,"*.*").Where(x=>x.EndsWith(".stp")||x.EndsWith(".dxf"))) File.Delete(f); if(Directory.GetFileSystemEntries(d).Length==0) Directory.Delete(d); } }catch(Exception e){ lastError=e.Message; } }
   public List<XRow> XuatRows(KMay m,KCum c){
@@ -502,8 +502,8 @@ public class Wizard : Form {
     else Say("✓  "+(undo>0?"Đã huỷ "+undo+" mục đang chờ. ":"")+(del>0?del+" loại chờ xoá vật liệu và xử lý, bấm Ghi vào Creo để thực hiện.":""),Green);
   }
   // Thu vien rieng: luu ca 3 danh sach; giu ban truoc do trong thu_vien_truoc.txt
-  void EditLib(int mo=0){ LoadMats(); NapXuLy(); var cu=new ThuVien{Vl=Mats,Nhiet=XL.Nhiet,Be=XL.Be}; using(var f=new ThuVienForm(cu,mo)){ Hien(f); if(f.Result==null||f.DialogResult!=DialogResult.OK) return; var v=f.Result;
-    try{ Directory.CreateDirectory(Dir); File.WriteAllText(P("thu_vien_truoc.txt"),cu.Chu(),new UTF8Encoding(true)); MatLib.Save(P("vat_lieu.txt"),v.Vl); XL.Nhiet=v.Nhiet; XL.Be=v.Be; XL.Save(P("xu_ly.txt")); LoadMats(); NapXuLy(); Say("✓  Đã lưu thư viện: "+v.Vl.Count+" vật liệu, "+v.Nhiet.Count+" xử lý vật liệu, "+v.Be.Count+" xử lý bề mặt.",Green); }catch(Exception e){ lastError=e.Message; Say("Không lưu được thư viện: "+e.Message,Color.Firebrick); } } }
+  void EditLib(int mo=0){ LoadMats(); NapXuLy(); var cu=new ThuVien{Vl=Mats,Nhiet=XL.Nhiet,Be=XL.Be,Ky=XL.Ky}; using(var f=new ThuVienForm(cu,mo)){ Hien(f); if(f.Result==null||f.DialogResult!=DialogResult.OK) return; var v=f.Result;
+    try{ Directory.CreateDirectory(Dir); File.WriteAllText(P("thu_vien_truoc.txt"),cu.Chu(),new UTF8Encoding(true)); MatLib.Save(P("vat_lieu.txt"),v.Vl); XL.Nhiet=v.Nhiet; XL.Be=v.Be; XL.Ky=v.Ky; XL.Save(P("xu_ly.txt")); LoadMats(); NapXuLy(); Say("✓  Đã lưu thư viện: "+v.Vl.Count+" vật liệu, "+v.Nhiet.Count+" xử lý vật liệu, "+v.Be.Count+" xử lý bề mặt, "+v.Ky.Count+" người ký.",Green); }catch(Exception e){ lastError=e.Message; Say("Không lưu được thư viện: "+e.Message,Color.Firebrick); } } }
   // Ghi file viec cho tung phien Creo. Tra ve cac phien co viec, hoac null neu co vat lieu khong con trong thu vien
   Dictionary<string,int> jobs=new Dictionary<string,int>();
   public string WriteJobs(){
@@ -566,7 +566,7 @@ public class Wizard : Form {
     var tp=TopCua(s); Action<string> goi=v=>{ var y=new[]{v}; Lam2(y,null); };
     var l=new List<CaiDatForm.Muc>{
       new CaiDatForm.Muc{Ten="Thư mục dự án",MoTa="Nơi lưu Excel, STEP, DXF của model này",Gia=()=>{ Du.Load(P("du_an.txt")); var d=tp.Count==0?null:Du.Cua(tp[0]); return d==null?(tp.Count==0?Du.L.Count+" dự án đã khai báo":"Chưa chọn, tool sẽ hỏi khi xuất file"):d[0]+"  →  "+d[1]; },Bam=()=>NoiLuu(tp,null,true)},
-      new CaiDatForm.Muc{Ten="Thư viện của tôi",MoTa="Vật liệu, xử lý vật liệu, xử lý bề mặt",Gia=()=>Mats.Count+" vật liệu, "+XL.Nhiet.Count+" xử lý vật liệu, "+XL.Be.Count+" xử lý bề mặt",Bam=()=>goi("THUVIEN")},
+      new CaiDatForm.Muc{Ten="Thư viện của tôi",MoTa="Vật liệu, xử lý vật liệu, xử lý bề mặt, người ký",Gia=()=>Mats.Count+" vật liệu, "+XL.Nhiet.Count+" xử lý vật liệu, "+XL.Be.Count+" xử lý bề mặt, "+XL.Ky.Count+" người ký",Bam=()=>goi("THUVIEN")},
       new CaiDatForm.Muc{Ten="Quy tắc phân loại",MoTa="Tên nào là Gia công, tên nào là Mua ngoài",Gia=()=>Kinds.Rules.Count+" quy tắc, "+Kinds.Hand.Count+" chi tiết đã xếp bằng tay",Bam=()=>goi("QUYTAC")},
       new CaiDatForm.Muc{Ten="Hệ số K",MoTa="Dùng khi trải tấm uốn",Gia=()=>{ Xuat.K.Load(P("he_so_k.txt")); int n=Xuat.K.L.Count(q=>q.K>0); return n==0?"Chưa nhập, tấm uốn sẽ chưa trải được":n+" dòng"; },Bam=()=>goi("HESOK")},
       new CaiDatForm.Muc{Ten="Bảng ren",MoTa="Đường kính khoan trước khi taro",Gia=()=>{ Xuat.R.Load(P("bang_ren.txt")); return Xuat.R.L.Count+" cỡ ren"; },Bam=()=>goi("BANGREN")},

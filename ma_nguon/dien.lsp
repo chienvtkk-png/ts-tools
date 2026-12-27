@@ -270,6 +270,14 @@
 
 (defun ts-dk-ghi-sua (so) (unless (member so *ts-dk-sua* :test #'equal) (push so *ts-dk-sua*)))
 
+;; nguoi ky chon tu thu vien; "-" la khong chon
+(defun ts-dk-tr (v) (if (equal v "-") "" v))
+(defun ts-dk-ky (so muc) (let ((v (ts-dk-chung so muc))) (if (equal v "") "-" v)))
+(defun ts-dk-ky-ds (so muc)
+  (let ((ds (cddr (ts-xl-ds "K"))) (cu (ts-dk-chung so muc)))
+    (cons (list "-" :label (if ds (ts-vn "(không chọn)") (ts-vn "(thêm tên ở nút Thư viện)")))
+          (if (or (equal cu "") (member cu ds :test #'equal)) ds (cons cu ds)))))
+
 (defun ts-dk-xem (so i) (let ((sh (ts-dk-to so))) (or (if sh (ts-kt-gia sh i) nil) "")))
 (defun ts-dk-rev (so) (let ((v (ts-dk-xem so 5))) (if (equal v "") "R0" v)))
 (defun ts-dk-o (so i) (let ((v (ts-dk-xem so i))) (if (equal v "") "-" v)))
@@ -363,9 +371,9 @@
              (unless (equal pham_vi "HET") (ts-dk-nho) (progn (setq c_may (ts-dk-chung to_ve "MAY"))
       (setq c_cum (ts-dk-chung to_ve "TENCUM"))
       (setq c_ma (ts-dk-chung to_ve "MACHUNG"))
-      (setq c_des (ts-dk-chung to_ve "DES"))
-      (setq c_chk (ts-dk-chung to_ve "CHK"))
-      (setq c_app (ts-dk-chung to_ve "APP"))))
+      (progn (sd-set-range 'c_des (ts-dk-ky-ds to_ve "DES")) (setq c_des (ts-dk-ky to_ve "DES")))
+      (progn (sd-set-range 'c_chk (ts-dk-ky-ds to_ve "CHK")) (setq c_chk (ts-dk-ky to_ve "CHK")))
+      (progn (sd-set-range 'c_app (ts-dk-ky-ds to_ve "APP")) (setq c_app (ts-dk-ky to_ve "APP")))))
              (progn (setq t_ct (ts-dk-ct to_ve))
       (setq t_ten (ts-dk-xem to_ve 1))
       (setq t_rev (ts-dk-rev to_ve))
@@ -381,30 +389,30 @@
     ("-")
     (PHAM_VI :range (("MOT" :label ,(ts-vn "Chỉ tờ này")) ("HET" :label ,(ts-vn "Mọi tờ")))
              :initial-value "MOT" :title ,(ts-vn "PHẦN CHUNG áp dụng")
-             :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))))
+             :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))))
     (C_MAY :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Tên máy")
-           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))
+           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))
                                (setq c_may (ts-dk-chung to_ve "MAY"))
                                (setq t_ten (ts-dk-xem to_ve 1)) (setq t_dno (ts-dk-xem to_ve 6))))
     (C_CUM :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Tên cụm")
-           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))
+           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))
                                (setq c_cum (ts-dk-chung to_ve "TENCUM"))
                                (setq t_ten (ts-dk-xem to_ve 1)) (setq t_dno (ts-dk-xem to_ve 6))))
     (C_MA :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Mã dự án - mã cụm")
-           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))
+           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))
                                (setq c_ma (ts-dk-chung to_ve "MACHUNG"))
                                (setq t_ten (ts-dk-xem to_ve 1)) (setq t_dno (ts-dk-xem to_ve 6))))
-    (C_DES :value-type :string :initial-value "" :initial-optional t :title "Designer"
-           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))
-                               (setq c_des (ts-dk-chung to_ve "DES"))
+    (C_DES :range (("-" :label "-")) :initial-value "-" :title "Designer"
+           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))
+                               (progn (sd-set-range 'c_des (ts-dk-ky-ds to_ve "DES")) (setq c_des (ts-dk-ky to_ve "DES")))
                                (setq t_ten (ts-dk-xem to_ve 1)) (setq t_dno (ts-dk-xem to_ve 6))))
-    (C_CHK :value-type :string :initial-value "" :initial-optional t :title "Check"
-           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))
-                               (setq c_chk (ts-dk-chung to_ve "CHK"))
+    (C_CHK :range (("-" :label "-")) :initial-value "-" :title "Check"
+           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))
+                               (progn (sd-set-range 'c_chk (ts-dk-ky-ds to_ve "CHK")) (setq c_chk (ts-dk-ky to_ve "CHK")))
                                (setq t_ten (ts-dk-xem to_ve 1)) (setq t_dno (ts-dk-xem to_ve 6))))
-    (C_APP :value-type :string :initial-value "" :initial-optional t :title "Approved"
-           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma c_des c_chk c_app))
-                               (setq c_app (ts-dk-chung to_ve "APP"))
+    (C_APP :range (("-" :label "-")) :initial-value "-" :title "Approved"
+           :after-input (progn (ts-dk-ghi-sua to_ve) (ts-dk-nap pham_vi to_ve (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app)))
+                               (progn (sd-set-range 'c_app (ts-dk-ky-ds to_ve "APP")) (setq c_app (ts-dk-ky to_ve "APP")))
                                (setq t_ten (ts-dk-xem to_ve 1)) (setq t_dno (ts-dk-xem to_ve 6))))
     ("-")
     (H_RIENG :value-type :display-only :initial-value ,(ts-vn "chỉ tờ này, để trống = tự động") :title ,(ts-vn "PHẦN RIÊNG"))
@@ -434,9 +442,9 @@
      (progn (setq c_may (ts-dk-chung to_ve "MAY"))
       (setq c_cum (ts-dk-chung to_ve "TENCUM"))
       (setq c_ma (ts-dk-chung to_ve "MACHUNG"))
-      (setq c_des (ts-dk-chung to_ve "DES"))
-      (setq c_chk (ts-dk-chung to_ve "CHK"))
-      (setq c_app (ts-dk-chung to_ve "APP")))
+      (progn (sd-set-range 'c_des (ts-dk-ky-ds to_ve "DES")) (setq c_des (ts-dk-ky to_ve "DES")))
+      (progn (sd-set-range 'c_chk (ts-dk-ky-ds to_ve "CHK")) (setq c_chk (ts-dk-ky to_ve "CHK")))
+      (progn (sd-set-range 'c_app (ts-dk-ky-ds to_ve "APP")) (setq c_app (ts-dk-ky to_ve "APP"))))
      (progn (setq t_ct (ts-dk-ct to_ve))
       (setq t_ten (ts-dk-xem to_ve 1))
       (setq t_rev (ts-dk-rev to_ve))
@@ -452,6 +460,6 @@
   :cleanup-action
   '(setq *ts-kt-nho* nil)
   :ok-action
-  '(ts-dk-ok to_ve pham_vi (list c_may c_cum c_ma c_des c_chk c_app)))
+  '(ts-dk-ok to_ve pham_vi (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app))))
 
 (push :dien *ts-them*)

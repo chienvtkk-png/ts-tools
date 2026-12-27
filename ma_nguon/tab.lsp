@@ -275,7 +275,7 @@
         (ts-vn "Xuất danh sách chi tiết của cả model ra Excel") t))
 (defun ts-nut-thu-vien (ma)
   (list ma (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "THUVIEN" nil) "SheetAdvisor/material"
-        (ts-vn "Tự thêm, sửa, bỏ bớt vật liệu, xử lý vật liệu, xử lý bề mặt") t))
+        (ts-vn "Tự thêm, sửa, bỏ bớt vật liệu, xử lý vật liệu, xử lý bề mặt, người ký") t))
 (defun ts-nut-cai-dat ()
   (list "CaiDat" (ts-vn "Cài đặt") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co) "SheetAdvisor/settings"
         (ts-vn "Thư mục dự án, thư viện vật liệu, quy tắc tên, hệ số K, bảng ren, cập nhật") t))
