@@ -15,19 +15,21 @@ public static class MauIn {
   const string PT="Annotation/Plot/PensTrafoStyle", PL="Annotation/Plot";
   static string But(List<Net> l){ var b=new StringBuilder("(:LABEL \""+l.Count+" Pen Transformation(s) defined\" :PENLIST (\r\n"); foreach(var n in l) b.Append("     (:OLD_LINETYPE :ALL :COLOR_DEF :SINGLE :COLOR1 "+D(n.Man)+" :COLOR2 "+D(n.Man)+" :PENSIZE_DEF :ALL :PENSIZE1 0 :PENSIZE2 1000000.0 :NEW_LINETYPE :SAME :NEW_PENSIZE "+S(n.Day)+" :PEN_NUMBER 1 :NEW_COLOR "+D(n.In)+")\r\n"); return b.Append("   ))").ToString(); }
   static string Kieu(string path,string ten,string gt,string cap){ return "(oli:sd-set-setting-values :application \"Annotation\""+cap+" :style-path \""+path+"\" :style :TKC_MAU :title \""+ten+"\"\r\n   :values '("+gt+"))"; }
-  static string Dau="(in-package :ts-tools)\r\n(let ((f (find-symbol \"SD-AM-INQ-CURR-SHEET\" \"OLI\")) (k nil) (c nil))\r\n (when (and f (fboundp f))\r\n";
+  static string Dau="(in-package :ts-tools)\r\n(let ((f (find-symbol \"SD-AM-INQ-CURR-SHEET\" \"OLI\")) (k nil) (c nil) (co nil))\r\n (when (and f (fboundp f))\r\n";
   // dong 1: ma, kieu but dang dung that; dong 2: ket qua tung lenh, de tim loi
   static string Cuoi(string dir,string ma){ return "  (setq c (oli::sd-get-setting-value \"Annotation/Plot/PenTrafo\"))\r\n  (with-open-file (s \""+dir+"/mau_in_kq.txt\" :direction :output :if-exists :supersede :if-does-not-exist :create)\r\n   (format s \""+ma+" ~A~%~S~%HET~%\" c (reverse k)))))\r\n"; }
   public static string Lisp(List<Net> l,string dir,string ma){ string but=But(l); return ";; ts_mau_in.lsp - kieu in mau TKC, do TKC Design Tools ghi\r\n"+Dau+
-    "  (push (oli::sd-create-settings-style \""+PT+"\" :TKC_MAU :title \"TKC In mau\") k)\r\n  (push "+Kieu(PT,"TKC In mau","\"Pens\" "+but," :level :user")+" k)\r\n"+
+    "  (setq co (or (get :tkc_mau (quote ts-co)) (equal (string-upcase (format nil \"~A\" (oli::sd-get-setting-value \"Annotation/Plot/PenTrafo\"))) \"TKC_MAU\")))\r\n  (unless co (push (oli::sd-create-settings-style \""+PT+"\" :TKC_MAU :title \"TKC In mau\") k))\r\n  (push "+Kieu(PT,"TKC In mau","\"Pens\" "+but+TC," :level :user")+" k)\r\n"+
     "  (push (if (oli::sd-set-setting-value \""+PT+"/Pens\" :value '"+but+" :style-path \""+PT+"\" :style :TKC_MAU) t nil) k)\r\n"+
-    "  (push (oli::sd-create-settings-style \""+PL+"\" :TKC_MAU :title \"TKC In mau PDF\") k)\r\n  (push "+Kieu(PL,"TKC In mau PDF",PG," :level :user")+" k)\r\n"+
+    "  (push (list :mau-that (oli::sd-set-setting-value \""+PT+"/TrueColorMode\" :value t :style-path \""+PT+"\" :style :TKC_MAU)) k)\r\n  (unless co (push (oli::sd-create-settings-style \""+PL+"\" :TKC_MAU :title \"TKC In mau PDF\") k))\r\n  (setf (get :tkc_mau (quote ts-co)) t)\r\n  (push "+Kieu(PL,"TKC In mau PDF",PG," :level :user")+" k)\r\n"+
     "  (push (oli::sd-set-setting-value \"Annotation/Plot/PenTrafo\" :value :TKC_MAU :style-path \""+PL+"\" :style :TKC_MAU) k)\r\n"+
-    "  (push (oli::sd-set-current-settings-style \""+PT+"\" :TKC_MAU) k)\r\n  (push (oli::sd-set-current-settings-style \""+PL+"\" :TKC_MAU) k)\r\n  (oli::sd-update-current-setting-values)\r\n"+Cuoi(dir,ma); }
+    "  (push (oli::sd-set-current-settings-style \""+PT+"\" :TKC_MAU) k)\r\n  (push (oli::sd-set-current-settings-style \""+PL+"\" :TKC_MAU) k)\r\n  (oli::sd-update-current-setting-values)\r\n  (push (list :doc-lai (oli::sd-get-setting-value \""+PT+"/TrueColorMode\")) k)\r\n"+Cuoi(dir,ma); }
+  // TrueColorMode: khong bat thi Creo chi in 8 mau co ban theo so but, but 1 = den
+  const string TC=" \"TrueColorMode\" LISP::T";
   const string PG="\"PenTrafo\" :TKC_MAU \"Printer\" :PDF \"Source\" :SHEET";
   public static string DenTrang(string dir,string ma){ return Dau+"  (push (oli::sd-set-current-settings-style \""+PT+"\" :BLACK_WHITE_THIN) k)\r\n  (push (oli::sd-set-current-settings-style \""+PL+"\" :PDF) k)\r\n"+Cuoi(dir,ma); }
   // Cach du phong: dat file kieu vao thu muc Default_Settings ca nhan, Creo tu doc luc khoi dong. Chi them file moi, khong sua file co san
-  public static int GhiFile(List<Net> l){ int n=0; foreach(var d in ThuMuc()){ string q=Path.Combine(d,"Default_Settings"); Directory.CreateDirectory(q); File.WriteAllText(Path.Combine(q,"am_Plot_PensTrafoStyle_TKC_MAU.lsp"),Kieu(PT,"TKC In mau","\"Pens\" "+But(l),"")+"\r\n",Encoding.Unicode); File.WriteAllText(Path.Combine(q,"am_Plot_TKC_MAU.lsp"),Kieu(PL,"TKC In mau PDF",PG,"")+"\r\n",Encoding.Unicode); n++; } return n; }
+  public static int GhiFile(List<Net> l){ int n=0; foreach(var d in ThuMuc()){ string q=Path.Combine(d,"Default_Settings"); Directory.CreateDirectory(q); File.WriteAllText(Path.Combine(q,"am_Plot_PensTrafoStyle_TKC_MAU.lsp"),Kieu(PT,"TKC In mau","\"Pens\" "+But(l)+TC,"")+"\r\n",Encoding.Unicode); File.WriteAllText(Path.Combine(q,"am_Plot_TKC_MAU.lsp"),Kieu(PL,"TKC In mau PDF",PG,"")+"\r\n",Encoding.Unicode); n++; } return n; }
   public static Func<List<string>> ThuMuc=()=>{ var r=new List<string>(); string g=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"PTC"); if(Directory.Exists(g)) foreach(var a in Directory.GetDirectories(g,"Creo Elements*Direct Modeling*")) foreach(var b in Directory.GetDirectories(a)){ string x=Path.Combine(b,"ANNOTATION"); if(Directory.Exists(x)) r.Add(x); } return r; };
 }
 public class MauInForm : Form {

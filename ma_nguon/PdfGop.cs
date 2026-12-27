@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.Globalization; usin
 // Gop cac file PDF theo thu tu, doi kho giay tung trang. Doc duoc PDF thuong va PDF co object stream; khong ho tro file dat mat khau
 public class PdfGop {
   class Ref{ public int N; } class Ten{ public string S; } class Tho{ public string S; } // Tho: so, chuoi, bool... giu nguyen chu
-  class Dong{ public Dictionary<string,object> D; public byte[] B; }
+  public class Dong{ public Dictionary<string,object> D; public byte[] B; }
   static readonly Encoding L1=Encoding.GetEncoding(28591);
   class Doc{
     byte[] b; string s; public Dictionary<int,object> O=new Dictionary<int,object>(); int p;
@@ -25,7 +25,7 @@ public class PdfGop {
     }
     // object stream: noi dung la nhieu object lien nhau
     Doc(string noi){ s=noi; b=null; }
-    static byte[] Mo(Dong d){ if(!La(d.D,"Filter","FlateDecode")) return d.B; using(var i=new MemoryStream(d.B,2,d.B.Length-2)) using(var z=new DeflateStream(i,CompressionMode.Decompress)) using(var o=new MemoryStream()){ z.CopyTo(o); return o.ToArray(); } }
+    public static byte[] Mo(Dong d){ if(!La(d.D,"Filter","FlateDecode")) return d.B; using(var i=new MemoryStream(d.B,2,d.B.Length-2)) using(var z=new DeflateStream(i,CompressionMode.Decompress)) using(var o=new MemoryStream()){ z.CopyTo(o); return o.ToArray(); } }
     public void MoObjStm(){ foreach(var kv in O.Where(x=>x.Value is Dong&&La(((Dong)x.Value).D,"Type","ObjStm")).ToList()){ var dg=(Dong)kv.Value; int n=I(dg.D,"N"),f=I(dg.D,"First"); var x=new Doc(L1.GetString(Mo(dg))); var h=new List<int[]>(); for(int k=0;k<n;k++){ x.Bo(); int a,c; So(x.Tu(),out a); x.Bo(); So(x.Tu(),out c); h.Add(new[]{a,c}); } foreach(var q in h){ x.p=f+q[1]; if(!O.ContainsKey(q[0])) O[q[0]]=x.Gt(); } } }
     int I(Dictionary<string,object> d,string k){ object o; int n=0; if(d.TryGetValue(k,out o)){ var t=Tim(o) as Tho; if(t!=null) int.TryParse(t.S,out n); } return n; }
     public static bool La(Dictionary<string,object> d,string k,string v){ object o; if(!d.TryGetValue(k,out o)) return false; var l=o as List<object>; if(l!=null&&l.Count==1) o=l[0]; var t=o as Ten; return t!=null&&t.S==v; }
@@ -54,5 +54,7 @@ public class PdfGop {
       if(truoc!=null&&p.TryGetValue("Contents",out x)){ int a=Lenh(truoc),b=Lenh(sau); var l=new List<object>{new Tho{S=a+" 0 R"}}; var cu=d.Tim(x) as List<object>; if(cu!=null) l.AddRange(cu); else l.Add(x); l.Add(new Tho{S=b+" 0 R"}); p["Contents"]=l; }
       int n=Moi(); tr.Add(n); Khoi(n,p,d,map,cho); while(cho.Count>0){ int q=cho.Dequeue(); Khoi(map[q],d.O[q],d,map,cho); } } }
   byte[] Xong(){ Bat(1); W("<</Type/Catalog/Pages 2 0 R>>\nendobj\n"); Bat(2); W("<</Type/Pages/Count "+tr.Count+"/Kids["+string.Join(" ",tr.Select(x=>x+" 0 R").ToArray())+"]>>\nendobj\n"); long x0=o.Position; W("xref\n0 "+(vt.Count+1)+"\n0000000000 65535 f \n"); foreach(var v in vt) W(v.ToString("0000000000")+" 00000 n \n"); W("trailer\n<</Size "+(vt.Count+1)+"/Root 1 0 R>>\nstartxref\n"+x0+"\n%%EOF\n"); return o.ToArray(); }
+  // Trong PDF co net nao mang mau that (khong phai den, xam, trang) khong
+  public static bool CoMau(byte[] f){ var d=new Doc(f); d.MoObjStm(); foreach(var g in d.O.Values.OfType<Dong>()){ if(Doc.La(g.D,"Subtype","Image")||Doc.La(g.D,"Type","XRef")||Doc.La(g.D,"Type","ObjStm")||g.D.ContainsKey("Length1")) continue; string s; try{ s=L1.GetString(Doc.Mo(g)); }catch(Exception){ return true; } foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s,@"(?<![\d.])(\d*\.?\d+)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s+(?:\d*\.?\d+\s+k|\d*\.?\d+\s+K|rg|RG|sc|SC|scn|SCN)\b")){ var v=Enumerable.Range(1,3).Select(i=>double.Parse(m.Groups[i].Value,NumberStyles.Float,CultureInfo.InvariantCulture)).ToArray(); if(v.Max()-v.Min()>.05) return true; } } return false; }
   public static byte[] Gop(IEnumerable<KeyValuePair<string,double[]>> f){ var g=new PdfGop(); foreach(var x in f) try{ g.Them(File.ReadAllBytes(x.Key),x.Value); }catch(InvalidDataException e){ throw new InvalidDataException(Path.GetFileName(x.Key)+": "+e.Message); } if(g.tr.Count==0) throw new InvalidDataException("không có trang nào"); return g.Xong(); }
 }

@@ -546,7 +546,9 @@
       (delete-file "@DIR@/in_viec.txt")
       (setq *ts-in-id* (first (first v)) *ts-in-cach* nil *ts-in-hong* nil *ts-in-kieu* :pdf)
       (when mau
-        (unless (ts-in-mau-p) (load "@DIR@/ts_mau_in.lsp"))
+        (unless (and (ts-in-mau-p) (equal (get :tkc_mau 'ts-ban) "@BAN@"))
+          (load "@DIR@/ts_mau_in.lsp")
+          (setf (get :tkc_mau 'ts-ban) "@BAN@"))
         (if (ts-in-mau-p) (setq *ts-in-kieu* :tkc_mau) (setq co nil)))
       (setq ve (if (sd-am-inq-curr-sheet) (sd-am-inq-name (sd-am-inq-curr-sheet)) nil))
       (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))

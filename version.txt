@@ -1,4 +1,4 @@
-1.22
-4688a961d6520f1ea82065b66c40270769523e0ad663907d868b065e0a8b49a4
-Thêm nút In PDF: chọn nhiều tờ, sắp thứ tự, gộp 1 file hoặc mỗi tờ 1 file.
-In màu hoặc đen trắng, chọn khổ giấy.
+1.23
+e36b10f27931a970244a73d5fac72241b494ab9f8eb46a5ee76c2015ea6f2fe8
+Sửa lỗi chọn In màu nhưng PDF vẫn toàn nét đen.
+In xong tự kiểm tra file PDF có màu thật không.

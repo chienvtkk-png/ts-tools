@@ -77,9 +77,10 @@ public class InPdfForm : Form {
   void Ghep(bool khongMau){
     var co=Enumerable.Range(0,viec.Count).Where(i=>InPdf.Du(Tam(i))).ToList(); var thieu=Enumerable.Range(0,viec.Count).Except(co).Select(i=>viec[i].So).ToArray(); if(co.Count==0){ Dung("Creo chưa in được tờ nào. Hãy chụp màn hình Creo gửi Claude."+LoiCreo()); return; }
     if(Gop.Checked) Luu(InPdf.Sach(Ten.Text),PdfGop.Gop(co.Select(i=>new KeyValuePair<string,double[]>(Tam(i),KhoCua(viec[i]))))); else { var da=new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach(int i in co){ string m=TenTo(viec[i]),q=m; for(int k=2;!da.Add(q);k++) q=m+"-"+k; Luu(q,PdfGop.Gop(new[]{new KeyValuePair<string,double[]>(Tam(i),KhoCua(viec[i]))})); } }
-    Khoa(false); Vd(); xem.Visible=true; try{ Directory.Delete(tam,true); }catch(IOException){ }catch(UnauthorizedAccessException){ }
+    bool den=false; if(Mau.Checked&&!khongMau) try{ den=!co.Any(i=>PdfGop.CoMau(File.ReadAllBytes(Tam(i)))); }catch(Exception){ }
+    Khoa(false); Vd(); xem.Visible=true; if(!den) try{ Directory.Delete(tam,true); }catch(IOException){ }catch(UnauthorizedAccessException){ }
     int nf=0; if(khongMau) try{ nf=MauIn.GhiFile(MauIn.Doc(P("mau_in.txt"))); }catch(Exception){ }
-    string s="Đã in "+co.Count+" tờ: "+(Gop.Checked?Path.GetFileName(Ra[0]):Ra.Count+" file"); bool x=thieu.Length==0&&!khongMau; tt.ForeColor=x?Ui.Green:Color.Firebrick; tt.Text=(x?"✓  ":"")+s+"."+(thieu.Length>0?" Chưa in được tờ "+string.Join(", ",thieu)+".":"")+(khongMau?" Creo chưa nhận kiểu in màu nên bản này là đen trắng."+(nf>0?" Tắt mở lại Creo một lần rồi in lại.":""):"");
+    string s="Đã in "+co.Count+" tờ: "+(Gop.Checked?Path.GetFileName(Ra[0]):Ra.Count+" file"); bool x=thieu.Length==0&&!khongMau&&!den; tt.ForeColor=x?Ui.Green:Color.Firebrick; tt.Text=(x?"✓  ":"")+s+"."+(thieu.Length>0?" Chưa in được tờ "+string.Join(", ",thieu)+".":"")+(den?" Nhưng Creo vẫn in ra toàn nét đen. Hãy nhắn Claude xem lại, file kiểm tra đã được giữ.":"")+(khongMau?" Creo chưa nhận kiểu in màu nên bản này là đen trắng."+(nf>0?" Tắt mở lại Creo một lần rồi in lại.":""):"");
     if(Mo.Checked) try{ MoFile(Gop.Checked||Ra.Count==1?Ra[0]:Path.GetDirectoryName(Ra[0])); }catch(Exception e){ tt.Text+=" Không tự mở được: "+e.Message; } }
   string LoiCreo(){ var l=(kq??new string[0]).Skip(1).Select(x=>x.Split('\t')).FirstOrDefault(a=>a.Length==2&&a[1]!="OK"); return l==null?"":" ("+l[1]+")"; }
 }
