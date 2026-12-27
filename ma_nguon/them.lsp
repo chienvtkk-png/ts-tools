@@ -361,26 +361,145 @@
   (let ((n (length ten)) (m (length duoi)))
     (and (>= n m) (equal duoi (subseq ten (- n m))))))
 
-;; theo co khung cu: duong cheo A4 = 364, A3 = 514 mm
-(defun ts-k2-chon (ten c)
+(defun ts-k2-ghi (&rest a)       ; nhat ky de tim loi
+  (with-open-file (s "@DIR@/khung_log.txt" :direction :output :if-exists :append :if-does-not-exist :create)
+    (format s "~{~A ~}~%" a)))
+
+(defun ts-k2-so (p) (if (gpnt2d-p p) (format nil "(~,2F ~,2F)" (gpnt2d_x p) (gpnt2d_y p)) (format nil "~A" p)))
+
+;; tam trung binh cua cac hinh chieu tren to; nil neu khong doc duoc
+(defun ts-k2-hinh (sh)
+  (let* ((st (sd-am-inq-sheet sh)) (x 0.0) (y 0.0) (n 0) (o nil) (vs nil))
+    (dolist (v (if st (ts-goi "SD-AM-SHEET-STRUCT-VIEWS" st) nil))
+      (setq vs (ts-goi "SD-AM-INQ-VIEW" v))
+      (setq o (if vs (ts-goi "SD-AM-VIEW-STRUCT-OFFSET" vs) nil))
+      (when (gpnt2d-p o) (setq x (+ x (gpnt2d_x o)) y (+ y (gpnt2d_y o)) n (+ n 1))))
+    (if (> n 0) (make-gpnt2d :x (/ x n) :y (/ y n)) nil)))
+
+;; tam mot chieu: a b la hai mep, w la co that, h la vi tri hinh (hoac nil)
+(defun ts-k2-truc (a b w h)
+  (let ((t1 (+ a (/ w 2.0))) (t2 (- b (/ w 2.0))))
+    (cond ((< (abs (- (- b a) w)) 3.0) (/ (+ a b) 2.0))
+          ((null h) t2)
+          ((< (abs (- t1 h)) (abs (- t2 h))) t1)
+          (t t2))))
+
+;; (duoi tam) cua khung cu. Khung cu co the lan diem an o xa nen phai doi chieu voi co giay.
+(defun ts-k2-cu (c h)
+  (let* ((x1 (gpnt2d_x (first c))) (y1 (gpnt2d_y (first c))) (x2 (gpnt2d_x (second c))) (y2 (gpnt2d_y (second c)))
+         (r (- x2 x1)) (g (- y2 y1)) (kq nil) (k 0) (d 0))
+    (dolist (z '(("A3" 420.0 297.0) ("A4" 297.0 210.0)))
+      (setq d (+ (if (< (abs (- r (second z))) 3.0) 1 0) (if (< (abs (- g (third z))) 3.0) 1 0)))
+      (when (and (> d k) (> r (- (second z) 3.0)) (> g (- (third z) 3.0)))
+        (setq k d)
+        (setq kq (list (first z)
+                       (make-gpnt2d :x (ts-k2-truc x1 x2 (second z) (if h (gpnt2d_x h) nil))
+                                    :y (ts-k2-truc y1 y2 (third z) (if h (gpnt2d_y h) nil)))))))
+    (or kq (list (if (< (ts-k2-cheo c) 440) "A4" "A3") (ts-k2-tam c)))))
+
+(defun ts-k2-ngoai-p (h tam duoi)     ; hinh nam ngoai khung cu
+  (let ((w (if (equal duoi "A4") 148.5 210.0)) (g (if (equal duoi "A4") 105.0 148.5)))
+    (or (> (abs (- (gpnt2d_x h) (gpnt2d_x tam))) w) (> (abs (- (gpnt2d_y h) (gpnt2d_y tam))) g))))
+
+(defun ts-k2-chon (ten duoi)
   (if (not (equal ten "TU")) ten
-    (find-if #'(lambda (k) (ts-k2-duoi-p (if (< (ts-k2-cheo c) 440) "A4" "A3") k)) *ts-khung-da*)))
+    (find-if #'(lambda (k) (ts-k2-duoi-p duoi k)) *ts-khung-da*)))
+
+;; ---- chep file khung sang vi tri moi, lam theo byte de giu nguyen chu co dau
+(defun ts-k2-dong-doc (s)        ; mot dong (danh sach byte), nil khi het file
+  (let ((b (read-byte s nil nil)) (l nil))
+    (if (null b) nil
+      (loop
+        (when (or (null b) (= b 10)) (return (cons 0 (nreverse l))))
+        (unless (= b 13) (push b l))
+        (setq b (read-byte s nil nil))))))
+(defun ts-k2-chu (l) (map 'string #'code-char l))
+(defun ts-k2-gia (l)
+  (let ((*read-default-float-format* 'long-float)) (float (read-from-string (ts-k2-chu l)) 1.0L0)))
+(defun ts-k2-byte (v) (map 'list #'char-code (string-trim " " (format nil "~,7F" v))))
+(defun ts-k2-ra (l s) (dolist (b l) (write-byte b s)) (write-byte 13 s) (write-byte 10 s))
+
+(defun ts-k2-doc-tam (file)      ; tam khung ghi trong dau file
+  (let ((l nil) (o nil) (i 0) (v nil))
+    (with-open-file (s file :direction :input :element-type '(unsigned-byte 8))
+      (loop
+        (setq l (ts-k2-dong-doc s))
+        (when (or (null l) (> i 17)) (return nil))
+        (cond (o (when (and (>= i 13) (<= i 16)) (push (ts-k2-gia (cdr l)) v)) (setq i (+ i 1)))
+              ((equal (ts-k2-chu (cdr l)) "#~3") (setq o t)))))
+    (setq v (nreverse v))
+    (make-gpnt2d :x (/ (+ (first v) (second v)) 2) :y (/ (+ (third v) (fourth v)) 2))))
+
+(defun ts-k2-chep (file ra dx dy)
+  (let ((l nil) (kieu nil) (i 0) (n 0) (dau nil) (d nil))
+    (with-open-file (s file :direction :input :element-type '(unsigned-byte 8))
+      (with-open-file (r ra :direction :output :if-exists :supersede :element-type '(unsigned-byte 8))
+        (loop
+          (setq l (ts-k2-dong-doc s))
+          (when (null l) (return t))
+          (setq l (cdr l) d nil)
+          (cond ((and l (cdr l) (= (first l) 35) (= (second l) 126))
+                 (setq i 0 kieu nil dau (equal (ts-k2-chu l) "#~3")))
+                ((and l (cdr l) (null (cddr l)) (= (first l) 124) (= (second l) 126)) (setq i 0 kieu nil))
+                (dau (cond ((or (= i 13) (= i 14)) (setq d dx)) ((or (= i 15) (= i 16)) (setq d dy)))
+                     (setq i (+ i 1)))
+                (t
+                 (cond ((= i 0) (setq kieu (if (< (length l) 6) (ts-k2-chu l) "")))
+                       ((equal kieu "P") (cond ((= i 2) (setq d dx)) ((= i 3) (setq d dy))))
+                       ((equal kieu "ASSE")
+                        (cond ((= i 2) (setq n (round (ts-k2-gia l))))
+                              ((and (> i 2) (= i (+ n 7))) (setq d dx))
+                              ((and (> i 2) (= i (+ n 8))) (setq d dy))))
+                       ((equal kieu "TEX")
+                        (cond ((= i 6) (setq n (round (ts-k2-gia l))))
+                              ((and (> i 6) (= i (+ n 10))) (setq d dx))
+                              ((and (> i 6) (= i (+ n 13))) (setq d dy)))))
+                 (setq i (+ i 1))))
+          (ts-k2-ra (if d (ts-k2-byte (+ (ts-k2-gia l) d)) l) r))))))
+
+(defun ts-k2-san (moi tam so)       ; khung moi da dat san dung cho; tra ve ten de goi, nil neu khong co file
+  (let ((f (cdr (assoc moi *ts-khung-file* :test #'equal))) (c nil) (lan (if (equal (cdr (assoc so *ts-k2-lan* :test #'equal)) "A") "B" "A"))
+        (ten nil) (ra nil))
+    (if (or (null f) (null (probe-file f))) nil
+      (progn
+        ;; hai ten thay phien nhau, de Creo khong bo qua khi thay lai cung mot to
+        (setq *ts-k2-lan* (cons (cons so lan) *ts-k2-lan*))
+        (setq ten (format nil "TKC dat san ~A" lan) ra (format nil "@DIR@/khung/dat_san_~A.mi" lan))
+        (setq c (ts-k2-doc-tam f))
+        (ts-k2-chep f ra (- (gpnt2d_x tam) (gpnt2d_x c)) (- (gpnt2d_y tam) (gpnt2d_y c)))
+        (unless (member lan *ts-k2-dk* :test #'equal)
+          (ts-kt-docu "DOCU-REGISTER-FRAME" :ui-name ten :wm-name "" :file ra :default nil)
+          (push lan *ts-k2-dk*))
+        ten))))
+
+(defun ts-k2-lech (sh tam)       ; khoang lech, nil neu khong doc duoc khung
+  (let ((c (ts-k2-goc sh)))
+    (if c (sd-vec-length (sd-vec-subtract (ts-k2-tam c) tam)) nil)))
 
 (defun ts-k2-mot (sh ten)        ; nil: xong; chuoi: vi sao khong duoc
-  (let* ((so (sd-am-inq-name sh)) (c (ts-k2-goc sh)) (moi (if c (ts-k2-chon ten c) nil))
-         (tam (if c (ts-k2-tam c) nil)) (c2 nil) (kq nil))
+  (let* ((so (sd-am-inq-name sh)) (c (ts-k2-goc sh)) (h (if c (ts-k2-hinh sh) nil))
+         (cu (if c (ts-k2-cu c h) nil)) (duoi (first cu)) (tam (second cu))
+         (moi (if c (ts-k2-chon ten duoi) nil)) (sai nil) (goi nil) (d nil) (kq nil))
+    (ts-k2-ghi "@BAN@ to" so "cu" (if c (ts-k2-so (first c)) nil) (if c (ts-k2-so (second c)) nil) "hinh" (ts-k2-so h) "khung" cu "moi" moi)
     (cond ((null c) (ts-vn "không có khung"))
           ((null moi) (ts-vn "không có khung cùng cỡ"))
           (t
+           (when (and h (ts-k2-ngoai-p h tam duoi)) (setq sai t tam h))
+           (setq goi (or (ts-k2-san moi tam so) moi))
            (sd-call-cmds (am_current_sheet so) :failure nil)
-           (setq kq (sd-call-cmds (am_sheet_resize :sheet so :frame-type moi) :success t :failure nil))
+           (setq kq (sd-call-cmds (am_sheet_resize :sheet so :frame-type goi) :success t :failure nil))
            (unless kq
-             (setq kq (sd-call-cmds (am_sheet_prop :the_sheet sh :frame-type moi) :success t :failure nil)))
-           (when kq (sd-call-cmds (am_frame_move tam) :failure nil))
-           (setq c2 (ts-k2-goc sh))
+             (setq kq (sd-call-cmds (am_sheet_prop :the_sheet sh :frame-type goi) :success t :failure nil)))
+           (setq d (ts-k2-lech sh tam))
+           (ts-k2-ghi "  dich" (ts-k2-so tam) "goi" goi "kq" kq "lech" d "goc" (mapcar #'ts-k2-so (ts-k2-goc sh)) (ts-goi "SD-AM-ERRORS" :get_last))
+           (when (and kq d (> d 3.0))
+             (sd-call-cmds (am_frame_move tam) :failure nil)
+             (setq d (ts-k2-lech sh tam))
+             (ts-k2-ghi "  doi: lech" d (ts-goi "SD-AM-ERRORS" :get_last)))
            (cond ((null kq) (ts-vn "Creo không đổi được khung"))
-                 ((null c2) (ts-vn "mất khung, hãy Undo"))
-                 ((> (sd-vec-length (sd-vec-subtract (ts-k2-tam c2) tam)) 1.0) (ts-vn "đã thay nhưng lệch vị trí"))
+                 ((null d) (ts-vn "mất khung, hãy Undo"))
+                 ((> d 3.0) (ts-vn "đã thay nhưng lệch vị trí"))
+                 (sai (ts-vn "đã thay, đặt theo các hình vì khung cũ nằm sai chỗ, hãy xem lại vị trí"))
                  (t nil))))))
 
 (defun ts-k2-chay (ten het)

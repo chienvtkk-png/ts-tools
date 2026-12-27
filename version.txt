@@ -1,4 +1,4 @@
-1.13
-a9ac09d7fef6e8ce59fbecc615a7b653aae0a169bb33b40670a6ce5fa4fb38f5
-Bên 2D có nút Thay khung: đổi sang khung công ty, giữ đúng vị trí khung cũ, thay được một lần cho mọi tờ.
-Không cần tắt Creo.
+1.14
+658cca09bcee2baf3a064db85a68b2618a29e3540baac5b7821c3d9c6977c16a
+Bên 2D có nút Điền khung tên: điền các ô khung tên ngay trong Creo, phần chung cho mọi tờ và phần riêng từng tờ.
+Sửa Thay khung bị lệch vị trí. Cập nhật khung tên giờ điền đủ mọi tờ.

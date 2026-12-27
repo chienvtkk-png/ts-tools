@@ -11,6 +11,9 @@
 (setq *ts-ban* "@BAN@")
 (defvar *ts-lib* nil)
 (defvar *ts-vl-cu* nil)          ; vat lieu dung lan truoc
+(defvar *ts-khung-file* nil)     ; (ten . file) cua cac khung do
+(defvar *ts-k2-lan* nil)         ; (to . lan) da thay khung
+(defvar *ts-k2-dk* nil)          ; da dang ky khung dat san
 (defvar *ts-khung-da* nil)       ; cac khung da dang ky trong phien nay
 (defvar *ts-them* nil)           ; cac phan cua ts_them.lsp da nap duoc
 
@@ -302,7 +305,11 @@
 
 (defun ts-tab-2d-ds ()
   (list (remove nil
-          (list "TKC_BV2" (ts-vn "Bản vẽ") (ts-nut-khung)
+          (list "TKC_BV2" (ts-vn "Bản vẽ")
+              (when (member :dien *ts-them*)
+                (list "DienKhung" (ts-vn "Điền khung tên") "ts_dien_khung" "Annotation/Drawing/modify_framename"
+                      (ts-vn "Điền các ô khung tên ngay trong Creo: phần chung cho mọi tờ và phần riêng từng tờ") t))
+              (ts-nut-khung)
               (when (member :khung2d *ts-them*)
                 (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
                       (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") t))
@@ -380,6 +387,7 @@
 
 ;; ---- san sang cho 2D: nhom o tu dien "TKC" va khung ten rieng cua may nay
 (defun ts-khung-dk (ten file)
+  (setq *ts-khung-file* (cons (cons ten file) (remove ten *ts-khung-file* :key #'car :test #'equal)))
   (when (and (probe-file file) (not (member ten *ts-khung-da* :test #'equal)))
     (push ten *ts-khung-da*)
     (ts-kt-docu "DOCU-REGISTER-FRAME" :ui-name ten :wm-name "" :file file :default nil)))
@@ -396,6 +404,7 @@
 (let ((co (not (ts-tab-can "TKC_TAB" nil))))
   (unless co (ts-tab-tao))
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
+  (when (and (probe-file "@DIR@/ts_dien.lsp") (find-package "DOCU")) (load "@DIR@/ts_dien.lsp"))
   (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
             (unless (ts-tab-can "TKC_TAB_2D" t)
               (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))

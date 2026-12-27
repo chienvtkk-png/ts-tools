@@ -23,7 +23,30 @@
 ;; K, ma noi dung, roi 15 cot: 0 may, 1 ten, 2 ma, 3 vat lieu, 4 sl, 5 rev,
 ;; 6 draw no, 7 treatment, 8 finish, 9 designer, 10 check, 11 approved,
 ;; 12-14 dong cong doan han
+(defvar *ts-kt-tay* (make-hash-table :test #'equal))
+
+;; Gia tri dien tay trong Creo: ban ve, to (* = chung ca ban ve), muc, gia tri
+(defun ts-kt-tay-file () (format nil "~A/khung_tay.txt" *ts-dir*))
+(defun ts-kt-tay-doc ()
+  (let ((line nil) (f nil))
+    (clrhash *ts-kt-tay*)
+    (when (probe-file (ts-kt-tay-file))
+      (with-open-file (s (ts-kt-tay-file) :direction :input :external-format :utf-8)
+        (loop
+          (setq line (read-line s nil nil))
+          (when (null line) (return))
+          (setq f (ts-kt-split (string-right-trim (list (code-char 13)) line)))
+          (when (= (length f) 4)
+            (setf (gethash (list (first f) (second f) (third f)) *ts-kt-tay*) (fourth f))))))))
+(defun ts-kt-tay-ghi ()
+  (let ((tab (string (code-char 9))))
+    (with-open-file (s (ts-kt-tay-file) :direction :output :if-exists :supersede
+                       :if-does-not-exist :create :external-format :utf-8)
+      (maphash #'(lambda (k v) (format s "~A~A~A~A~A~A~A~%" (first k) tab (second k) tab (third k) tab v))
+               *ts-kt-tay*))))
+
 (defun ts-kt-read ()
+  (ts-kt-tay-doc)
   (let ((file (format nil "~A/khung_~A.txt" *ts-dir* *ts-id*)) (line nil) (f nil) (n 0))
     (clrhash *ts-kt*)
     (when (probe-file file)
@@ -93,11 +116,72 @@
                   id
                 bth))))))))
 
+;; ---- gia tri mot o: dien tay cho to > dien tay chung > tu dong
+(defvar *ts-kt-muc* '("MAY" "TEN" "MA" "VL" "SL" "REV" "DNO" "TRE" "FIN" "DES" "CHK" "APP"))
+(defun ts-kt-bv () (let ((d (sd-am-inq-drawing-no))) (if (stringp d) d "")))
+(defun ts-kt-to-khoa (sheet) (or (ts-kt-key sheet) (format nil "to ~A" (sd-am-inq-name sheet))))
+(defun ts-kt-co (v) (if (and (stringp v) (> (length v) 0)) v nil))
+(defun ts-kt-tay (khoa muc) (ts-kt-co (gethash (list (ts-kt-bv) khoa muc) *ts-kt-tay*)))
+(defun ts-kt-app-o (sheet i)
+  (let* ((key (ts-kt-key sheet)) (row (if key (gethash key *ts-kt*) nil))) (ts-kt-co (if row (nth i row) nil))))
+
+;; duoi so theo so to: 1 -> "", 200 -> "-02", 1010200 -> "-01-02", 1010001 -> "-01(BTH)"
+(defun ts-kt-duoi (sheet)
+  (let* ((s (format nil "~A" (sd-am-inq-name sheet))) (n (ts-kt-num sheet)) (a 0) (b 0) (c 0))
+    (cond ((<= n 1) "")
+          ((and (= (length s) 7) (>= n 1000000) (< n 2000000))
+           (setq a (mod (floor n 10000) 100) b (mod (floor n 100) 100) c (mod n 100))
+           (cond ((and (= a 0) (= b 0) (= c 0)) "")
+                 ((and (= b 0) (= c 1)) (format nil "-~2,'0D(BTH)" a))
+                 ((= b 0) (format nil "-~2,'0D" a))
+                 ((= c 0) (format nil "-~2,'0D-~2,'0D" a b))
+                 (t (format nil "-~2,'0D-~2,'0D-~2,'0D" a b c))))
+          ((and (< n 10000) (= (mod n 100) 0)) (format nil "-~2,'0D" (floor n 100)))
+          (t (format nil "-~2,'0D" n)))))
+
+(defun ts-kt-3d (owner i)        ; vat lieu, xu ly doc thang tu model
+  (if (and owner (fboundp 'ts-mat) (sd-inq-part-p owner))
+      (ts-kt-co (cond ((= i 3) (ts-mat owner)) ((= i 7) (ts-xl owner :NHIET)) (t (ts-xl owner :BEMAT))))
+    nil))
+
+(defun ts-kt-auto (sheet i)      ; nil neu khong co
+  (let ((owner (ts-kt-owner sheet)) (ma (ts-kt-tay "*" "MACHUNG")) (cum (ts-kt-tay "*" "TENCUM")))
+    (cond ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi sheet)))
+                         ((ts-kt-app-o sheet 1))
+                         (owner (sd-inq-obj-basename owner))))
+          ((= i 3) (or (ts-kt-3d owner 3) (ts-kt-app-o sheet 3)))
+          ((= i 4) (or (ts-kt-app-o sheet 4)
+                       (if (and owner (fboundp 'ts-tt-dem))
+                           (let ((n (ts-tt-dem (sd-inq-obj-contents-sysid owner) (sd-pathname-to-obj "/"))))
+                             (if (> n 0) (format nil "~2,'0D" n) nil))
+                         nil)))
+          ((= i 6) (if ma (concatenate 'string ma (ts-kt-duoi sheet) "-" (or (ts-kt-tay "*" "REV") "R0"))
+                     (ts-kt-app-o sheet 6)))
+          ((or (= i 7) (= i 8)) (or (ts-kt-app-o sheet i) (ts-kt-3d owner i)))
+          (t (ts-kt-app-o sheet i)))))
+
+(defun ts-kt-gia (sheet i)
+  (let ((muc (nth i *ts-kt-muc*)))
+    (or (if muc (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil)
+        (if muc (ts-kt-tay "*" muc) nil)
+        (ts-kt-auto sheet i))))
+
 (defun ts-kt-get (i)
-  (let* ((key (ts-kt-key (sd-am-inq-curr-sheet)))
-         (row (if key (gethash key *ts-kt*) nil))
-         (val (if row (nth i row) nil)))
-    (if (and (stringp val) (> (length val) 0)) val "-")))
+  (let ((sh (sd-am-inq-curr-sheet))) (or (if sh (ts-kt-gia sh i) nil) "-")))
+
+;; Ten may: dien tay > ten ban ve trong Creo > ten may trong phan mem
+(defun ts-kt-may2 ()
+  (or (ts-kt-tay "*" "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
+
+;; Creo chi cap nhat o cua to dang mo, nen phai di lan luot tung to
+(defun ts-kt-cap (ds ve)         ; ds: ten cac to; ve: to dung lai sau cung
+  (dolist (so ds)
+    (unless (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
+      (sd-call-cmds (am_current_sheet so) :failure nil))
+    (when (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
+      (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")))
+  (unless (or (null ve) (equal ve (sd-am-inq-name (sd-am-inq-curr-sheet))))
+    (sd-call-cmds (am_current_sheet ve) :failure nil)))
 
 (defun ts-kt-may () (ts-kt-get 0))
 (defun ts-kt-ten () (ts-kt-get 1))
@@ -127,7 +211,7 @@
 (defun ts-kt-register ()
   (ts-kt-docu "DOCU-UNREGISTER-TR-GROUP" "TKC")
   (ts-kt-docu "DOCU-REGISTER-TR-GROUP" "TKC" "SHEET")
-  (dolist (x '(("MACHINE_NAME" ts-kt-may) ("PART_NAME" ts-kt-ten)
+  (dolist (x '(("MACHINE_NAME" ts-kt-may) ("MACHINE" ts-kt-may2) ("PART_NAME" ts-kt-ten)
                ("DRAW_NO" ts-kt-dno) ("DRAW_NO_WITHOUT_REV" ts-kt-ma)
                ("REV" ts-kt-rev) ("QTY" ts-kt-sl) ("MATERIAL" ts-kt-vl)
                ("TREATMENT" ts-kt-tre) ("FINISH" ts-kt-fin)
@@ -141,9 +225,9 @@
 
 ;; Dang ky mot lan trong moi phien Creo
 (defun ts-kt-san ()
-  (unless (equal (get 'ts-kt-register 'done) 12)
+  (unless (equal (get 'ts-kt-register 'done) 13)
     (ts-kt-register)
-    (setf (get 'ts-kt-register 'done) 12)))
+    (setf (get 'ts-kt-register 'done) 13)))
 
 ;; Bao lai cho phan mem: to nao ve chi tiet nao
 (defun ts-kt-report (updated)
@@ -179,7 +263,8 @@
       (t
        (ts-kt-san)
        (if (ts-kt-match-p)
-           (progn (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
+           (progn (ts-kt-cap (mapcar #'sd-am-inq-name (sd-am-inq-all-sheets))
+                             (sd-am-inq-name (sd-am-inq-curr-sheet)))
                   (ts-kt-report t))
          (progn (ts-kt-report nil)
                 (sd-display-message "Chua cap nhat: ban ve nay khong phai cua cum dang chon trong TKC Design Tools.")))))
