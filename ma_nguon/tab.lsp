@@ -243,9 +243,16 @@
                (ts-vn "Đường kính khoan trước khi taro") nil)
          (ts-nut-cap-nhat))))
 
+;; Recorder la cong cu co san cua Creo (goodies)
+(defun ts-ghi-thao-tac ()
+  (load "recorder")
+  (ts-bao (ts-vn "Đã bật Recorder của Creo. Mở Toolbox, bấm Recorder rồi bấm Start để ghi, bấm Stop khi xong.")))
+
 (defun ts-tab-2d-ds ()
   (list (list "TKC_BV2" (ts-vn "Bản vẽ 2D") (ts-nut-khung) (ts-nut-dxf-2d))
-        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-du-an) (ts-nut-cap-nhat))))
+        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-du-an) (ts-nut-cap-nhat)
+              (list "GhiThaoTac" (ts-vn "Ghi thao tác") '(ts-tools::ts-ghi-thao-tac) "Annotation/Drawing/drawing_settings"
+                    (ts-vn "Bật Recorder có sẵn của Creo để ghi mẫu cách dựng bản vẽ") nil))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac ung dung da khai bao lenh

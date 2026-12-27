@@ -1,4 +1,5 @@
-1.5
-e8c2362b5834f8d502847796c68f59b1b5e1586cad6f8ba1f52226f77f2e994c
+1.5.1
+57597266770b3fa9e2cf457cdf5ed36003e9ed95f07d23715762fb50cd8c8ab6
 Khung tên 2D và Xuất DXF bản vẽ chuyển sang tab TKC bên Annotation. Bên Modeling còn phần 3D.
+Thêm nút Ghi thao tác bên Annotation.
 Sau khi cập nhật, đóng Creo rồi mở lại một lần.
