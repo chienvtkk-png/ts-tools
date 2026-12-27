@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -444,7 +444,8 @@ public class Wizard : Form {
       j=>HetFile(XF("kqxuat_",j)),j=>HetFile(XF("renxuat_",j)),
       XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")),()=>Xuat.R.Save(P("bang_ren.txt"))); if(!KhongHoi) xf.TheoDuAn(m=>{ string e; return DuCua(new[]{m.Top},"Gui gia cong",out e); },m=>NoiLuu(new List<string>{m.Top},"Gui gia cong",true)); return xf;
   }
-  void OpenXuat(){ try{ using(var f=MakeXuat()){ if(f==null) Say("Chưa có chi tiết nào thuộc loại Gia công. Hãy phân loại trước.",Color.Firebrick); else { Hien(f); foreach(var s in Sess) DelTmp(P("xuat_"+s.Id.Substring(6))); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được mục xuất file: "+e.Message,Color.Firebrick); } }
+  void OpenXuat(){ OpenXuat(null); }
+  void OpenXuat(bool? hai){ try{ using(var f=MakeXuat()){ if(f==null) Say("Chưa có chi tiết nào thuộc loại Gia công. Hãy phân loại trước.",Color.Firebrick); else { if(hai!=null) f.CheDo(hai.Value); Hien(f); foreach(var s in Sess) DelTmp(P("xuat_"+s.Id.Substring(6))); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được mục xuất file: "+e.Message,Color.Firebrick); } }
   // --- Vat lieu
   void LoadMats(){ try{ Mats=MatLib.Load(P("vat_lieu.txt")); }catch(Exception e){ lastError=e.Message; Mats=MatLib.Default(); } string old=pick.Text; pick.Items.Clear(); foreach(var m in Mats) pick.Items.Add(m.Name); pick.Text=old;
     Pend.Clear(); try{ if(File.Exists(P("cho_ghi.txt"))) foreach(var l in Session.Decode(File.ReadAllBytes(P("cho_ghi.txt"))).Split('\n')){ var f=l.TrimEnd('\r').Split('\t'); if(f.Length==2&&f[0]!="") Pend[f[0]]=f[1]; } }catch(Exception e){ lastError=e.Message; } }
@@ -521,7 +522,7 @@ public class Wizard : Form {
   bool YeuCau(){
     string f=P("yeu_cau.txt"); if(!Visible||!File.Exists(f)) return false; var x=DocYeuCau(); if(x==null&&HetFile(f)==null) return false; Del(f); if(x==null||File.Exists(f)) return false;
     var con=Application.OpenForms.Cast<Form>().LastOrDefault(o=>o!=this&&o.Modal); if(!CanFocus||con!=null||dangLam!=""){ if(con!=null&&con.CanFocus&&dangLam!=x[0]) MessageBox.Show(con,"Hãy đóng cửa sổ này trước, rồi bấm lại nút trong Creo.",App.Name); return true; }
-    bool cay=Array.IndexOf(new[]{"MO","KHUNG","XUAT","EXCEL","DUAN"},x[0])>=0; Session s=null;
+    bool cay=Array.IndexOf(new[]{"MO","KHUNG","XUAT","XUAT2D","EXCEL","DUAN"},x[0])>=0; Session s=null;
     if(cay){ uu="phien_"+x[1]; s=Sess.FirstOrDefault(q=>q.Id==uu); }
     if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
     dangLam=x[0]; BeginInvoke((MethodInvoker)delegate{ sai=null; try{ if(cay&&s==null) Say("Creo đã gửi yêu cầu nhưng phần mềm chưa đọc được dữ liệu. Hãy bấm lại nút trong Creo.",Color.Firebrick); else Lam(x,s); }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
@@ -529,7 +530,7 @@ public class Wizard : Form {
   void Lam(string[] x,Session s){
     if(s!=null){ if(Step!=3) Go(3); if(x[0]!="EXCEL"&&x[0]!="DUAN"){ var nut=tree.Nodes.Cast<TreeNode>().FirstOrDefault(t=>(string)t.Tag==s.Root.Key); if(nut!=null&&!nut.Checked&&!Each(nut.Nodes).Any(t=>t.Checked)){ busy=true; nut.Checked=true; Cascade(nut,true); busy=false; Fill(); } } }
     switch(x[0]){
-      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(); break; case "THUVIEN": EditLib(); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
+      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
       case "DUAN": NoiLuu(s.Root.Kids.Where(k=>!k.Part).Concat(s.Root.Kids).Select(k=>k.Name).Take(1).ToList(),null,true); break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;

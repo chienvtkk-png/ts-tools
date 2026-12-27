@@ -1,4 +1,4 @@
-1.4.1
-ad774b7227fa62834df72a023cde7a3d50bbe8bc889623f6a45036b75295e0e2
-Excel gộp thành 1 trang, thêm cột Trạng thái tô màu: Gia công, Mua ngoài, Chưa phân loại.
-Không cần mở lại Creo.
+1.5
+e8c2362b5834f8d502847796c68f59b1b5e1586cad6f8ba1f52226f77f2e994c
+Khung tên 2D và Xuất DXF bản vẽ chuyển sang tab TKC bên Annotation. Bên Modeling còn phần 3D.
+Sau khi cập nhật, đóng Creo rồi mở lại một lần.

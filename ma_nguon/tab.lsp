@@ -200,8 +200,11 @@
   (list "KhungTen" (ts-vn "Khung tên 2D") '(ts-tools::ts-tab-mo "KHUNG") "Annotation/Drawing/modify_frametype"
         (ts-vn "Đặt mã bản vẽ và điền khung tên") t))
 (defun ts-nut-xuat ()
-  (list "Xuat" (ts-vn "Xuất STEP / DXF") '(ts-tools::ts-tab-mo "XUAT") "Annotation/Filing/save_sheet_dxf"
+  (list "Xuat" (ts-vn "Xuất STEP, DXF cắt") '(ts-tools::ts-tab-mo "XUAT") "Annotation/Filing/save_sheet_dxf"
         (ts-vn "Xuất file gửi gia công theo cụm, có trải tấm") t))
+(defun ts-nut-dxf-2d ()
+  (list "XuatDxf2D" (ts-vn "Xuất DXF bản vẽ") '(ts-tools::ts-tab-mo "XUAT2D") "Annotation/Filing/save_sheet_dxf"
+        (ts-vn "Xuất từng tờ bản vẽ ra DXF, tên file theo Draw No") t))
 (defun ts-nut-excel ()
   (list "ExcelMay" (ts-vn "Excel cả máy") '(ts-tools::ts-tab-mo "EXCEL") "SolidDesigner/Bom/am_bom_table"
         (ts-vn "Xuất danh sách chi tiết của cả model ra Excel") t))
@@ -231,7 +234,7 @@
                (ts-vn "Quy tắc phân loại theo tên chi tiết") nil)
          (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/View/structure_browser"
                (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil))
-   (list "TKC_BV" (ts-vn "Bản vẽ, gia công") (ts-nut-khung) (ts-nut-xuat))
+   (list "TKC_BV" (ts-vn "Gửi gia công") (ts-nut-xuat))
    (list "TKC_TL" (ts-vn "Thiết lập")
          (ts-nut-du-an)
          (list "HeSoK" (ts-vn "Hệ số K") '(ts-tools::ts-tab-mo "HESOK" nil) "SheetAdvisor/settings"
@@ -241,7 +244,8 @@
          (ts-nut-cap-nhat))))
 
 (defun ts-tab-2d-ds ()
-  (list (list "TKC_BV2" (ts-vn "Bản vẽ, gia công") (ts-nut-khung) (ts-nut-xuat) (ts-nut-excel) (ts-nut-du-an) (ts-nut-cap-nhat))))
+  (list (list "TKC_BV2" (ts-vn "Bản vẽ 2D") (ts-nut-khung) (ts-nut-dxf-2d))
+        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-du-an) (ts-nut-cap-nhat))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac ung dung da khai bao lenh
@@ -283,7 +287,9 @@
 
 (defun ts-tab-tao ()
   (when (ts-tab-can "TKC_TAB" nil)
-    (ts-tab-lam "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))))
+    (ts-tab-lam "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds)))
+  ;; phong khi am_customize khong nap duoc tab 2D
+  (when (and (fboundp 'ts-tab-tao-2d) (ts-goi "SD-MODULE-ACTIVE-P" "ANNOTATION")) (ts-tab-tao-2d)))
 
 ;; goi tu ts_tab_2d.lsp khi Creo nap Annotation
 (defun ts-tab-tao-2d ()

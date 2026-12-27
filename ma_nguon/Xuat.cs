@@ -59,6 +59,8 @@ public class XuatForm : Form {
     FormClosed+=delegate{ t.Dispose(); };
     int first=0; for(int i=0;i<cum.Items.Count;i++) if(((Item)cum.Items[i]).C.N!=((Item)cum.Items[i]).M.Asm[0]){ first=i; break; } cum.SelectedIndex=first;
   }
+  // Mo tu Annotation: chi DXF tung to ban ve. Mo tu Modeling: STEP va DXF trai tam
+  public void CheDo(bool hai){ CDxf.Checked=hai; CStep.Checked=CCat.Checked=!hai; Text=hai?"Xuất DXF bản vẽ":"Xuất STEP, DXF cắt gửi gia công"; }
   // Noi luu theo du an cua may dang chon. goi: biet = thu muc da gan (null neu chua), hoi = mo bang chon du an
   Func<KMay,string> biet; Func<KMay,string> hoi; string goc; bool roi; // roi: nguoi dung da chon cho lan nay
   public void TheoDuAn(Func<KMay,string> b,Func<KMay,string> h){ biet=b; hoi=h; goc=Dest.Text; CapDest(); cum.SelectedIndexChanged+=delegate{ roi=false; CapDest(); }; }
