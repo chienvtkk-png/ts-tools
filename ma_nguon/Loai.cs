@@ -12,6 +12,7 @@ public class Loai {
     Make=new Regex(@"^(ga|tam|de|bat|truc|chan|khuon|khung|mika|mica|nap|vo|bich|jig|plate|base|bracket|shaft|cover|block|frame|stopper|chan de|mieng|ban ma)( |$)");
   // bo dau, chu thuong, moi dau cach thanh 1 khoang trang
   public static string Norm(string s){ var b=new StringBuilder(); foreach(char c in s.Replace('đ','d').Replace('Đ','D').Normalize(NormalizationForm.FormD)) if(CharUnicodeInfo.GetUnicodeCategory(c)!=UnicodeCategory.NonSpacingMark) b.Append(char.IsLetter(c)?char.ToLowerInvariant(c):' '); return Regex.Replace(b.ToString()," +"," ").Trim(); }
+  public static string Norm2(string s){ var b=new StringBuilder(); foreach(char c in s.Replace('đ','d').Replace('Đ','D').Normalize(NormalizationForm.FormD)) if(CharUnicodeInfo.GetUnicodeCategory(c)!=UnicodeCategory.NonSpacingMark) b.Append(char.ToLowerInvariant(c)); return b.ToString(); }
   public static bool Like(string n,string p){ return p.Trim()!=""&&Regex.IsMatch(n,"^"+Regex.Escape(p.Trim()).Replace("\\*",".*").Replace("\\#","[0-9]").Replace("#","[0-9]")+"$",RegexOptions.IgnoreCase); }
   public string Of(Row r){
     string v; if(Hand.TryGetValue(Key(r),out v)) return v; string n=Gom.Base(r.Name);

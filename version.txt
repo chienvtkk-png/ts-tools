@@ -1,4 +1,4 @@
-1.3.1
-9376f4e5f4f738216614d82941ad83ab3213d13532f2a686557a449e6b5900be
-Sửa lỗi Excel cả máy chỉ ra 1 dòng khi model nạp từ file STEP: cả máy bị gom thành 1 món mua ngoài.
-Không cần mở lại Creo.
+1.4
+c9bbeb8ff75ddb275acf27eb2b18f81de39c904f97173a92bc2d41c4cd0bd3e3
+Excel, STEP, DXF lưu thẳng vào thư mục dự án. Lần đầu tool hỏi model thuộc dự án nào, các lần sau tự nhớ.
+Thêm nút Thư mục dự án trên tab TKC (hiện ra sau khi mở lại Creo).

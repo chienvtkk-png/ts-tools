@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -439,10 +439,10 @@ public class Wizard : Form {
   static string HetFile(string f){ try{ if(!File.Exists(f)) return null; string t=Session.Decode(File.ReadAllBytes(f)); return t.TrimEnd().EndsWith("HET")?t:null; }catch(IOException){ return null; } }
   public XuatForm MakeXuat(){
     var l=KhungData(); if(l.Count==0) return null; try{ Xuat.K.Load(P("he_so_k.txt")); Xuat.R.Load(P("bang_ren.txt")); }catch(Exception e){ lastError=e.Message; } string dest=""; try{ if(File.Exists(P("xuat_vao.txt"))) dest=Session.Decode(File.ReadAllBytes(P("xuat_vao.txt"))).Trim(); }catch(Exception e){ lastError=e.Message; } if(dest=="") dest=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Gui gia cong");
-    return new XuatForm(l,XuatRows,dest,(m,c)=>{ var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); return (v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]+" ")+(cu[0]==""?KhungStore.Clean(c.N.Name):cu[0]); },
+    var xf=new XuatForm(l,XuatRows,dest,(m,c)=>{ var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); return (v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]+" ")+(cu[0]==""?KhungStore.Clean(c.N.Name):cu[0]); },
       j=>{ Del(XF("kqxuat_",j)); Del(XF("renxuat_",j)); DelTmp(XTmp(j)); Directory.CreateDirectory(XTmp(j)); File.WriteAllText(XF("xuat_",j),Xuat.JobText(j),new UTF8Encoding(false)); return XuatCmd; },
       j=>HetFile(XF("kqxuat_",j)),j=>HetFile(XF("renxuat_",j)),
-      XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")),()=>Xuat.R.Save(P("bang_ren.txt")));
+      XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")),()=>Xuat.R.Save(P("bang_ren.txt"))); if(!KhongHoi) xf.TheoDuAn(m=>{ string e; return DuCua(new[]{m.Top},"Gui gia cong",out e); },m=>NoiLuu(new List<string>{m.Top},"Gui gia cong",true)); return xf;
   }
   void OpenXuat(){ try{ using(var f=MakeXuat()){ if(f==null) Say("Chưa có chi tiết nào thuộc loại Gia công. Hãy phân loại trước.",Color.Firebrick); else { Hien(f); foreach(var s in Sess) DelTmp(P("xuat_"+s.Id.Substring(6))); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được mục xuất file: "+e.Message,Color.Firebrick); } }
   // --- Vat lieu
@@ -495,12 +495,13 @@ public class Wizard : Form {
     }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
   }
   // Ten cac cum tich o cap cao nhat (bo qua cum con cua cum da tich)
+  bool Tich(Node k){ return Each(tree.Nodes).Any(t=>t.Checked&&((string)t.Tag==k.Key||((string)t.Tag).StartsWith(k.Key+"/"))); }
   public List<string> Picked(){ return Each(tree.Nodes).Where(t=>t.Checked&&(t.Parent==null||!t.Parent.Checked)).Select(t=>t.Parent==null?"Toàn bộ "+t.Text:t.Text).ToList(); }
   public void Act(){
     try{
       if(Step==0){ Install(); Go(0); BatDau(); }
       else if(Step==2) Lay(false);
-      else if(Step==3){ var t=DateTime.Now; string f=P(Xlsx.FileName(Rows,t)); Xlsx.Write(f,Rows,Picked(),merge.Checked,t); Say("✓  Đã lưu: "+f,Green); Process.Start(f); }
+      else if(Step==3){ var tp=Sess.SelectMany(s=>s.Root.Kids).Where(k=>Tich(k)).Select(k=>k.Name).Distinct().ToList(); string noi=NoiLuu(tp,"BOM",false); if(noi==null){ Say("Đã huỷ, chưa lưu file.",Grey); return; } Directory.CreateDirectory(noi); var t=DateTime.Now; string f=Path.Combine(noi,Xlsx.FileName(Rows,t)); Xlsx.Write(f,Rows,Picked(),merge.Checked,t); Say("✓  Đã lưu: "+f,Green); Process.Start(f); }
     }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
   }
   string Script(string res){ using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(res))) { string t=r.ReadToEnd().Replace("@DIR@",Fwd); return res=="tab.lsp"?System.Text.RegularExpressions.Regex.Replace(t,"[^\\x00-\\x7f]",m=>"#"+((int)m.Value[0]).ToString("x")+"#"):t; } }
@@ -520,24 +521,31 @@ public class Wizard : Form {
   bool YeuCau(){
     string f=P("yeu_cau.txt"); if(!Visible||!File.Exists(f)) return false; var x=DocYeuCau(); if(x==null&&HetFile(f)==null) return false; Del(f); if(x==null||File.Exists(f)) return false;
     var con=Application.OpenForms.Cast<Form>().LastOrDefault(o=>o!=this&&o.Modal); if(!CanFocus||con!=null||dangLam!=""){ if(con!=null&&con.CanFocus&&dangLam!=x[0]) MessageBox.Show(con,"Hãy đóng cửa sổ này trước, rồi bấm lại nút trong Creo.",App.Name); return true; }
-    bool cay=Array.IndexOf(new[]{"MO","KHUNG","XUAT","EXCEL"},x[0])>=0; Session s=null;
+    bool cay=Array.IndexOf(new[]{"MO","KHUNG","XUAT","EXCEL","DUAN"},x[0])>=0; Session s=null;
     if(cay){ uu="phien_"+x[1]; s=Sess.FirstOrDefault(q=>q.Id==uu); }
     if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
     dangLam=x[0]; BeginInvoke((MethodInvoker)delegate{ sai=null; try{ if(cay&&s==null) Say("Creo đã gửi yêu cầu nhưng phần mềm chưa đọc được dữ liệu. Hãy bấm lại nút trong Creo.",Color.Firebrick); else Lam(x,s); }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
       dangLam=""; if(An){ if(sai!=null) MessageBox.Show(this,sai,App.Name); if(x[0]!="CAPNHAT") Xong(); } }); return true; }
   void Lam(string[] x,Session s){
-    if(s!=null){ if(Step!=3) Go(3); if(x[0]!="EXCEL"){ var nut=tree.Nodes.Cast<TreeNode>().FirstOrDefault(t=>(string)t.Tag==s.Root.Key); if(nut!=null&&!nut.Checked&&!Each(nut.Nodes).Any(t=>t.Checked)){ busy=true; nut.Checked=true; Cascade(nut,true); busy=false; Fill(); } } }
+    if(s!=null){ if(Step!=3) Go(3); if(x[0]!="EXCEL"&&x[0]!="DUAN"){ var nut=tree.Nodes.Cast<TreeNode>().FirstOrDefault(t=>(string)t.Tag==s.Root.Key); if(nut!=null&&!nut.Checked&&!Each(nut.Nodes).Any(t=>t.Checked)){ busy=true; nut.Checked=true; Cascade(nut,true); busy=false; Fill(); } } }
     switch(x[0]){
       case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(); break; case "THUVIEN": EditLib(); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
+      case "DUAN": NoiLuu(s.Root.Kids.Where(k=>!k.Part).Concat(s.Root.Kids).Select(k=>k.Name).Take(1).ToList(),null,true); break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;
       case "CAPNHAT": CheckUpdate(true); break; } }
+  // Thu muc luu cho cac model: theo du an da gan; chua gan (hoac khong thay thu muc) thi hoi. null = nguoi dung huy
+  public DuAn Du=new DuAn(); public static bool KhongHoi; public static Action<DuAnForm> Thu;
+  string DuCua(IEnumerable<string> tops,string con,out string loi){ loi=null; Du.Load(P("du_an.txt")); var l=tops.Select(t=>Du.Cua(t)).ToList(); if(l.Count==0||l.Any(x=>x==null)||l.Select(x=>x[0]).Distinct().Count()!=1) return null; if(!Directory.Exists(l[0][1])){ loi="Không thấy thư mục "+l[0][1]+". Kiểm tra ổ mạng hoặc chọn lại."; return null; } return Path.Combine(l[0][1],con??""); }
+  public string NoiLuu(List<string> tops,string con,bool hoi){
+    if(KhongHoi) return Dir; string loi, d=DuCua(tops,con,out loi); if(d!=null&&!hoi) return d;
+    using(var f=new DuAnForm(Du,tops,con,loi)){ if(Thu!=null) f.Shown+=delegate{ Thu(f); }; Form cha=Application.OpenForms.Cast<Form>().LastOrDefault(o=>o.Modal)??this; if(An) f.Shown+=delegate{ f.Activate(); }; f.ShowDialog(cha); if(f.DialogResult!=DialogResult.OK) return null; Du.Save(P("du_an.txt")); return f.KetQua; } }
   // cum rong: ca model. Nguoc lai: cac cum da chon tren 3D, moi lan chon tinh mot lan
   public string ExcelCreo(Session s,List<string> cum){
     Gom.Mark(Sess,Rule,auto.Checked); var on=new HashSet<string>(); var ten=new List<string>(); if(cum.Count==0){ Keys2(s.Root,on); ten.Add("Toàn bộ "+string.Join(", ",s.Root.Kids.Select(k=>k.Name).ToArray())); }
     else { var can=cum.GroupBy(q=>q).ToDictionary(g=>g.Key,g=>g.Count()); foreach(var n in Asms(s.Root)){ int c; string ma=can.ContainsKey(n.Sys)?n.Sys:n.Sys2; if(on.Contains(n.Key)||!can.TryGetValue(ma,out c)||c==0) continue; can[ma]=c-1; Keys2(n,on); ten.Add(n.Name); } }
     var l=Bom.Build(new[]{s},on,false,Pend); foreach(var a in l) a.Cls=Kinds.Of(a); if(l.Count==0){ Say("Cụm này không có chi tiết nào.",Color.Firebrick); return null; }
-    var t=DateTime.Now; string p=P(Xlsx.FileName(l,t)); Xlsx.Write(p,l,ten,false,t); Say("✓  Đã lưu: "+p,Green); return p; }
+    string noi=NoiLuu(s.Root.Kids.Where(k=>!k.Part).Concat(s.Root.Kids).Select(k=>k.Name).Take(1).ToList(),"BOM",false); if(noi==null){ Say("Đã huỷ, chưa lưu file.",Grey); return null; } Directory.CreateDirectory(noi); var t=DateTime.Now; string p=Path.Combine(noi,Xlsx.FileName(l,t)); Xlsx.Write(p,l,ten,false,t); Say("✓  Đã lưu: "+p,Green); return p; }
   // Phan loai chon tren 3D trong Creo
   bool NhapLoai(){
     string f=P("phan_loai_creo.txt"), g=f+".doc"; if(!File.Exists(f)&&!File.Exists(g)) return false; try{ if(!File.Exists(g)) File.Move(f,g); }catch(IOException){ return false; }

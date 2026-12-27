@@ -205,6 +205,9 @@
 (defun ts-nut-excel ()
   (list "ExcelMay" (ts-vn "Excel cả máy") '(ts-tools::ts-tab-mo "EXCEL") "SolidDesigner/Bom/am_bom_table"
         (ts-vn "Xuất danh sách chi tiết của cả model ra Excel") t))
+(defun ts-nut-du-an ()
+  (list "DuAn" (ts-vn "Thư mục dự án") '(ts-tools::ts-tab-mo "DUAN") "SolidDesigner/Filing/database"
+        (ts-vn "Chọn thư mục dự án để lưu Excel, STEP, DXF của model này") nil))
 (defun ts-nut-cap-nhat ()
   (list "CapNhat" (ts-vn "Cập nhật") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/Help/WhatsNew"
         (ts-vn "Kiểm tra bản mới của TKC Design Tools") nil))
@@ -230,6 +233,7 @@
                (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil))
    (list "TKC_BV" (ts-vn "Bản vẽ, gia công") (ts-nut-khung) (ts-nut-xuat))
    (list "TKC_TL" (ts-vn "Thiết lập")
+         (ts-nut-du-an)
          (list "HeSoK" (ts-vn "Hệ số K") '(ts-tools::ts-tab-mo "HESOK" nil) "SheetAdvisor/settings"
                (ts-vn "Hệ số K theo vật liệu và độ dày") nil)
          (list "BangRen" (ts-vn "Bảng ren") '(ts-tools::ts-tab-mo "BANGREN" nil) "Annotation/Dimension/dim_set_thread"
@@ -237,7 +241,7 @@
          (ts-nut-cap-nhat))))
 
 (defun ts-tab-2d-ds ()
-  (list (list "TKC_BV2" (ts-vn "Bản vẽ, gia công") (ts-nut-khung) (ts-nut-xuat) (ts-nut-excel) (ts-nut-cap-nhat))))
+  (list (list "TKC_BV2" (ts-vn "Bản vẽ, gia công") (ts-nut-khung) (ts-nut-xuat) (ts-nut-excel) (ts-nut-du-an) (ts-nut-cap-nhat))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac ung dung da khai bao lenh
