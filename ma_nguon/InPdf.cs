@@ -18,8 +18,8 @@ public class InPdfForm : Form {
   Btn ok,xem; System.Windows.Forms.Timer t=new System.Windows.Forms.Timer(); public Func<string,int> Gui=s=>Noi.GuiNgay(s,9000); public Action SuaMau; public Action<string> MoFile=f=>Process.Start(f); int gui=-2,neo=-1,keo=-1; bool chay,dong; DateTime bd,tien,hetLuc; int daCo; List<ToIn> viec; public List<string> Ra=new List<string>(); string[] kq; Dictionary<string,string> nho=new Dictionary<string,string>();
   public string Bao{ get{ return tt.Text; } } public bool Chay{ get{ return chay; } } string P(string f){ return Path.Combine(dir,f); }
   static readonly string[] KhoS={"Theo khung của từng tờ","Tất cả A4","Tất cả A3","Giữ như Creo in ra"};
-  public InPdfForm(string d,InTin tin,string thu){
-    Func<int,int> Z=Wizard.Z; dir=d; T=tin; Text="In PDF"; Font=Wizard.Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; AutoScaleMode=AutoScaleMode.None; ClientSize=new Size(Z(960),Z(610)); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false; StartPosition=FormStartPosition.CenterParent; ShowInTaskbar=false; Nap();
+  public KiemTrung Kt; public Func<string,bool> Hoi; public InPdfForm(string d,InTin tin,string thu,string yc=null){
+    Func<int,int> Z=Wizard.Z; dir=d; T=tin; Text="In PDF"; Font=Wizard.Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; AutoScaleMode=AutoScaleMode.None; ClientSize=new Size(Z(960),Z(652)); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false; StartPosition=FormStartPosition.CenterParent; ShowInTaskbar=false; Nap();
     L=InPdf.TheoSo(T.L); string cu; if(nho.TryGetValue("T:"+T.Bv,out cu)){ var a=cu.Split('|').ToList(); L=L.OrderBy(x=>{ int i=a.IndexOf(x.So); return i<0?9999:i; }).ToList(); }
     Action<Control,int,int,int,int> dat=(c,x,y,w,h)=>{ c.Bounds=new Rectangle(Z(x),Z(y),Z(w),Z(h)); Controls.Add(c); }; Func<string,int,int,int,Btn> nut=(s,x,y,w)=>{ var b=new Btn{Text=s,Kind=1}; dat(b,x,y,w,32); return b; }; Action<string,int> dau=(s,y)=>dat(new Label{Text=s,Font=Wizard.Fnt("Segoe UI",10.5f,FontStyle.Bold)},610,y,334,24);
     dat(new Label{Text="Tích vào tờ cần in. Kéo dòng lên xuống để đổi thứ tự.",ForeColor=Ui.Grey},16,12,570,24);
@@ -38,7 +38,7 @@ public class InPdfForm : Form {
     ok=new Btn{Text="In PDF",Kind=0}; dat(ok,610,484,216,44); var no=new Btn{Text="Đóng",Kind=1}; dat(no,834,484,110,44); xem=nut("Mở thư mục",834,540,110); xem.Visible=false; tt.ForeColor=Ui.Grey; dat(tt,16,560,810,44);
     Mau.Checked=N("MAU","1")=="1"; Den.Checked=!Mau.Checked; Gop.Checked=N("GOP","1")=="1"; Rieng.Checked=!Gop.Checked; int kk; Kho.SelectedIndex=int.TryParse(N("KHO","0"),out kk)&&kk>=0&&kk<4?kk:0; Mo.Checked=N("MO","1")=="1"; Thu.Text=thu??N("THUMUC",Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)); Ten.Text=InPdf.Sach(T.May!=""?T.May:T.Bv!=""?T.Bv:"Ban ve");
     EventHandler vv=delegate{ Vd(); }; Gop.CheckedChanged+=vv; Ten.TextChanged+=vv; Thu.TextChanged+=vv; ok.Click+=delegate{ In(); }; no.Click+=delegate{ Close(); }; xem.Click+=delegate{ try{ Process.Start(Path.GetDirectoryName(Ra[0])); }catch(Exception e){ Loi(e.Message); } };
-    FormClosing+=(o,e)=>{ if(chay&&!dong){ dong=true; e.Cancel=true; Loi("Creo đang in. Bấm Đóng lần nữa nếu muốn bỏ, khi đó sẽ không có file PDF."); } }; FormClosed+=delegate{ t.Dispose(); }; t.Interval=250; t.Tick+=delegate{ Xem(); }; Ve(); if(g.Rows.Count>0){ int i=L.FindIndex(x=>x.So==T.Dang); if(i>=0) Chon1(new[]{i}); }
+    FormClosing+=(o,e)=>{ if(chay&&!dong){ dong=true; e.Cancel=true; Loi("Creo đang in. Bấm Đóng lần nữa nếu muốn bỏ, khi đó sẽ không có file PDF."); } }; FormClosed+=delegate{ t.Dispose(); }; t.Interval=250; t.Tick+=delegate{ Xem(); }; if(yc!=null){ Kt=new KiemTrung(d,yc); Kt.Xong=()=>{ if(!chay) ok.Enabled=!Kt.DangSo; }; Kt.Gan(this,608,928,s=>Gui(s)); } Hoi=m=>MessageBox.Show(this,m,"In PDF",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes; Ve(); if(g.Rows.Count>0){ int i=L.FindIndex(x=>x.So==T.Dang); if(i>=0) Chon1(new[]{i}); }
   }
   Label vd=new Label();
   string N(string k,string m){ string v; return nho.TryGetValue(k,out v)&&v!=""?v:m; }
@@ -56,6 +56,7 @@ public class InPdfForm : Form {
   void Khoa(bool k){ chay=k; dong=false; ok.Enabled=!k; ok.Text=k?"Đang in…":"In PDF"; foreach(Control c in Controls) if(c is Panel||c is TextBox||c is ComboBox||c is Btn&&c!=ok&&c.Text!="Đóng") c.Enabled=!k; }
   public void In(){
     viec=L.Where(x=>x.Chon).ToList(); if(viec.Count==0){ Loi("Chưa tích tờ nào."); return; } if(T.Ma==""){ Loi("Hãy đóng cửa sổ này rồi bấm lại nút In PDF trong Creo."); return; } if(Gop.Checked&&InPdf.Sach(Ten.Text)==""){ Loi("Chưa có tên file."); return; }
+    if(Kt!=null){ string h0=Kt.Hoi(viec.Select(x=>x.So).ToList()); if(h0!=null&&!Hoi(h0)) return; }
     try{ string th=Thu.Text.Trim(); if(!Path.IsPathRooted(th)) throw new IOException("hãy bấm Chọn thư mục"); Directory.CreateDirectory(th); }catch(Exception e){ Loi("Thư mục lưu không dùng được: "+e.Message); return; }
     id="I"+DateTime.UtcNow.Ticks; try{ Nho(); string g0=P("in_tam"); if(Directory.Exists(g0)) foreach(var q in Directory.GetDirectories(g0)) try{ Directory.Delete(q,true); }catch(IOException){ }catch(UnauthorizedAccessException){ } tam=Path.Combine(g0,id); Directory.CreateDirectory(tam); if(File.Exists(P("in_kq.txt"))) File.Delete(P("in_kq.txt"));
       string fw=dir.Replace('\\','/'); if(Mau.Checked) File.WriteAllText(P("ts_mau_in.lsp"),MauIn.Lisp(MauIn.Doc(P("mau_in.txt")),fw,id),new UTF8Encoding(false));

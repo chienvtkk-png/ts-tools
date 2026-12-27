@@ -666,3 +666,41 @@
                    #'ts-so-mot
                    #'(lambda (kq huy cua) (ts-so-xong kq huy))))))
 (push :danhso *ts-them*)
+
+;; ---------------------------------------------------------------- 2D: the tich, dien tich de tim ban ve trung
+(defvar *ts-hinh-o* nil)
+(defun ts-hinh-do (muc)          ; muc: :volume hoac :area cua *ts-hinh-o*
+  (let ((l (find-symbol "GET_VOL_PROP" "OLI")) (v nil))
+    (when l
+      (setq v (eval (list 'sd-call-cmds (list l :for_part '*ts-hinh-o* muc) :failure nil))))
+    (if (numberp v) (format nil "~,3F" (coerce v 'double-float)) nil)))
+
+(defun ts-hinh-tinh (id)         ; toi da 8 giay, phan con lai de lan sau
+  (let ((tab (code-char 9)) (roi (make-hash-table :test #'equal)) (t0 (get-universal-time)) (o nil) (k nil) (v nil) (a nil))
+    (with-open-file (s "@DIR@/hinh_kq.txt" :direction :output :if-exists :supersede
+                       :if-does-not-exist :create :external-format :utf-8)
+      (format s "~A~A~%" id tab)
+      (dolist (sh (sd-am-inq-all-sheets))
+        (setq o (ts-kt-owner sh))
+        (when (and o (sd-inq-part-p o) (< (- (get-universal-time) t0) 8))
+          (setq k (sd-inq-obj-contents-sysid o))
+          (unless (gethash k roi)
+            (setf (gethash k roi) t)
+            (setq *ts-hinh-o* o)
+            (setq v (ts-hinh-do :volume))
+            (setq a (if v (ts-hinh-do :area) nil))
+            (when (and v a) (format s "V~A~A~A~A~A~A~%" tab k tab v tab a)))))
+      (setq *ts-hinh-o* nil)
+      (format s "HET~%"))
+    nil))
+
+(defun ts-hinh-bat ()
+  (let ((l nil) (f "@DIR@/hinh_viec.txt"))
+    (when (and (ts-2d-co) *ts-in-ma* (probe-file f))
+      (with-open-file (s f :direction :input :external-format :utf-8) (setq l (ts-in-tach (read-line s nil ""))))
+      (when (equal (first l) *ts-in-ma*)
+        (delete-file f)
+        (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
+        ;; co viec khac dang tam dung thi khong chen vao
+        (unless *ts-vc-id*
+          (ts-viec-dat "HINH" (list (cons "hinh" (second l))) #'ts-hinh-tinh nil))))))

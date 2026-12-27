@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.24.0.0")]
-[assembly: AssemblyFileVersion("1.24.0.0")]
+[assembly: AssemblyVersion("1.25.0.0")]
+[assembly: AssemblyFileVersion("1.25.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -576,7 +576,7 @@ public class Wizard : Form {
     using(var f=new CaiDatForm(tp.Count==0?"":tp[0],l)){ if(ThuCD!=null) f.Shown+=delegate{ ThuCD(f); }; Hien(f); }
     if(x[0]=="CAPNHAT") CheckUpdate(true); }
   InTin inTin=new InTin(); string ycTho=""; public static Action<DanhSoForm> ThuSo; public static Action<InPdfForm> ThuIn;
-  void InPdfMo(){ string e, th=inTin.May==""?null:DuCua(new[]{inTin.May},"PDF",out e); using(var f=new InPdfForm(Dir,inTin,th)){ f.SuaMau=()=>{ using(var q=new MauInForm(Dir)) Hien(q); }; if(ThuIn!=null) f.Shown+=delegate{ ThuIn(f); }; Hien(f); } }
+  void InPdfMo(){ string e, th=inTin.May==""?null:DuCua(new[]{inTin.May},"PDF",out e); using(var f=new InPdfForm(Dir,inTin,th,ycTho)){ f.SuaMau=()=>{ using(var q=new MauInForm(Dir)) Hien(q); }; if(ThuIn!=null) f.Shown+=delegate{ ThuIn(f); }; Hien(f); } }
   void Lam(string[] x,Session s){ chiPhien=s!=null&&x[0]!="MO"; try{ Lam2(x,s); } finally{ chiPhien=false; } }
   void Lam2(string[] x,Session s){
     if((x[0]=="XUAT2D"||x[0]=="INPDF"||x[0]=="DANHSO")&&coVe==0){ Say("Chưa mở bản vẽ nào trong Annotation.",Color.Firebrick); return; }
@@ -633,7 +633,7 @@ public class Wizard : Form {
     if(CreoCount()==0) Go(1); else { Go(2); Lay(true); } }
   public void Clean(bool ask){
     if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM đã xuất, thư viện vật liệu, phân loại và khung tên được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } Wipe(); foreach(var f in new[]{Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,LspTh,LspDi,LspVi,"tien_trinh.txt","lenh_viec.txt","so_viec.txt","so_kq.txt","ts_so_goi.lsp","in_viec.txt","in_kq.txt","ts_in_goi.lsp","ts_mau_in.lsp","tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","ban_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
+    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } Wipe(); foreach(var f in new[]{Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,LspTh,LspDi,LspVi,"tien_trinh.txt","lenh_viec.txt","hinh_viec.txt","hinh_kq.txt","ts_hinh_goi.lsp","so_viec.txt","so_kq.txt","ts_so_goi.lsp","in_viec.txt","in_kq.txt","ts_in_goi.lsp","ts_mau_in.lsp","tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","ban_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);
   }
