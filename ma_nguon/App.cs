@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.19.0.0")]
-[assembly: AssemblyFileVersion("1.19.0.0")]
+[assembly: AssemblyVersion("1.20.0.0")]
+[assembly: AssemblyFileVersion("1.20.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -567,6 +567,7 @@ public class Wizard : Form {
     var l=new List<CaiDatForm.Muc>{
       new CaiDatForm.Muc{Ten="Thư mục dự án",MoTa="Nơi lưu Excel, STEP, DXF của model này",Gia=()=>{ Du.Load(P("du_an.txt")); var d=tp.Count==0?null:Du.Cua(tp[0]); return d==null?(tp.Count==0?Du.L.Count+" dự án đã khai báo":"Chưa chọn, tool sẽ hỏi khi xuất file"):d[0]+"  →  "+d[1]; },Bam=()=>NoiLuu(tp,null,true)},
       new CaiDatForm.Muc{Ten="Thư viện của tôi",MoTa="Vật liệu, xử lý vật liệu, xử lý bề mặt, người ký",Gia=()=>Mats.Count+" vật liệu, "+XL.Nhiet.Count+" xử lý vật liệu, "+XL.Be.Count+" xử lý bề mặt, "+XL.Ky.Count+" người ký",Bam=()=>goi("THUVIEN")},
+      new CaiDatForm.Muc{Ten="Màu in bản vẽ",MoTa="Màu và độ dày nét khi in PDF từ Annotation",Gia=()=>File.Exists(P("mau_in.txt"))?"Đã lưu bảng màu riêng":"Đang dùng màu gợi ý",Bam=()=>goi("MAUIN")},
       new CaiDatForm.Muc{Ten="Quy tắc phân loại",MoTa="Tên nào là Gia công, tên nào là Mua ngoài",Gia=()=>Kinds.Rules.Count+" quy tắc, "+Kinds.Hand.Count+" chi tiết đã xếp bằng tay",Bam=()=>goi("QUYTAC")},
       new CaiDatForm.Muc{Ten="Hệ số K",MoTa="Dùng khi trải tấm uốn",Gia=()=>{ Xuat.K.Load(P("he_so_k.txt")); int n=Xuat.K.L.Count(q=>q.K>0); return n==0?"Chưa nhập, tấm uốn sẽ chưa trải được":n+" dòng"; },Bam=()=>goi("HESOK")},
       new CaiDatForm.Muc{Ten="Bảng ren",MoTa="Đường kính khoan trước khi taro",Gia=()=>{ Xuat.R.Load(P("bang_ren.txt")); return Xuat.R.L.Count+" cỡ ren"; },Bam=()=>goi("BANGREN")},
@@ -581,7 +582,7 @@ public class Wizard : Form {
     if(s!=null&&coVe==1&&(x[0]=="KHUNG"||x[0]=="XUAT2D")) LoaiTheoVe(s);
     switch(x[0]){
       case "CAIDAT": CaiDat(x,s); break;
-      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditLib(1); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
+      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditLib(1); break; case "MAUIN": using(var q=new MauInForm(Dir)) Hien(q); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
       case "DUAN": NoiLuu(TopCua(s),null,true); break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;

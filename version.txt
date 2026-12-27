@@ -1,4 +1,4 @@
-1.19
-cc2eaee4c37d83c0ddf541ed3e348e1b9e9e2ca7772470c77d196593a897dec9
-Designer, Check, Approved chọn từ danh sách. Thêm tên ở nút Thư viện, thẻ Người ký.
-Điền khung tên cho nhiều tờ nhanh hơn. Không cần tắt Creo.
+1.20
+b9a9f54a8072f78127a74588707874cf2f87fe52e4417e86a54452143bd011c3
+Bên 2D có nút Màu in: tự chọn màu và độ dày nét khi in bản vẽ ra PDF.
+Không cần tắt Creo.

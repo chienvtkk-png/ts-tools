@@ -321,6 +321,8 @@
                 (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
                       (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") t))
               (ts-nut-dxf-2d)
+              (list "MauIn" (ts-vn "Màu in") '(ts-tools::ts-tab-mo "MAUIN" nil) "Annotation/Main_Tasks/plot"
+                    (ts-vn "Chọn màu và độ dày nét khi in bản vẽ ra PDF") t)
               (list "LamTiep" (ts-vn "Làm tiếp") "ts_viec_lam_tiep" "Annotation/Drawing/reset_standard_views"
                     (ts-vn "Làm tiếp việc đã bấm Tạm dừng ở cửa sổ tiến trình") nil)))
         (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-cai-dat))))
