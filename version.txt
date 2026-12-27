@@ -1,5 +1,5 @@
-1.8
-9e681b874fa7783efbaf6a6ea390d1a66ceddd076b3575373f20b9dc48f44886
-Nút Thông tin chi tiết: bấm vào chi tiết trên 3D, Creo hiện ngay vật liệu, xử lý, tỷ trọng, nằm ở cụm nào.
-Nút Vật liệu trên cây: hiện cột vật liệu cạnh tên chi tiết trong cây của Creo.
+1.9
+01f7a4984b92abbebcf934017527e12b2a5f5740293317f00be35c174562f190
+Nút Tìm vật liệu: chọn vật liệu hoặc Chưa gán, các chi tiết đó nổi lên trên 3D. Có thể chỉ hiện riêng chúng.
+Tìm được cả theo xử lý vật liệu, xử lý bề mặt.
 Sau khi cập nhật, đóng Creo rồi mở lại một lần.

@@ -194,10 +194,15 @@
         (setq out (if (equal out "") x (concatenate 'string out " > " x)))))
     (if (equal out "") "-" out)))
 
+;; con la chi tiet, cum hoac thung chua; bo qua mat phang ve va cac thu khac
+(defun ts-con (o)
+  (remove-if-not #'(lambda (k) (or (sd-inq-part-p k) (sd-inq-assembly-p k) (sd-inq-container-p k)))
+                 (sd-inq-obj-children o)))
+
 ;; so luong trong ca phien: moi ban dung chung noi dung tinh la 1
 (defun ts-tt-dem (id o)
   (cond ((sd-inq-part-p o) (if (equal (sd-inq-obj-contents-sysid o) id) 1 0))
-        (t (let ((n 0)) (dolist (k (sd-inq-obj-children o)) (setq n (+ n (ts-tt-dem id k)))) n))))
+        (t (let ((n 0)) (dolist (k (ts-con o)) (setq n (+ n (ts-tt-dem id k)))) n))))
 (defun ts-tt-sl (p)
   (format nil "~D" (ts-tt-dem (sd-inq-obj-contents-sysid p) (sd-pathname-to-obj "/"))))
 
@@ -236,6 +241,150 @@
       (TT_TY :value-type :display-only :initial-value "" :title ,(ts-vn "Tỷ trọng")))
     :prompt-variable 'chi_tiet)
   (error (e) (push (format nil "thong tin: ~A" e) *ts-loi*)))
+
+;; ---------------------------------------------------------------- tim va lam noi chi tiet theo vat lieu
+;; Chi lam noi tam thoi va an, hien tren man hinh. Khong doi mau, khong sua model
+(defvar *ts-tim-ds* nil)         ; (chi-tiet vat-lieu nhiet be-mat mua-ngoai)
+(defvar *ts-tim-biet* nil)       ; phan mem da phan loai model nay chua
+(defvar *ts-hien-cu* nil)        ; (khung-nhin cac-vat-dang-hien) truoc khi chi hien ket qua
+
+(defun ts-mua-ngoai ()
+  (let ((h (make-hash-table :test 'equal)) (line nil) (f nil) (file "@DIR@/mua_ngoai.txt"))
+    (when (probe-file file)
+      (with-open-file (s file :direction :input :external-format :utf-8)
+        (loop
+          (setq line (read-line s nil nil))
+          (when (null line) (return))
+          (setq f (ts-tach (string-right-trim (list (code-char 13)) line)))
+          (when (= (length f) 2) (setf (gethash (first f) h) (second f))))))
+    h))
+
+(defun ts-tim-gom (o h)
+  (if (sd-inq-part-p o)
+      (let ((m (gethash (sd-inq-obj-contents-sysid o) h)))
+        (when m (setq *ts-tim-biet* t))
+        (push (list o (ts-mat o) (ts-xl o :NHIET) (ts-xl o :BEMAT) (equal m "1")) *ts-tim-ds*))
+    (dolist (k (ts-con o)) (ts-tim-gom k h))))
+
+(defun ts-tim-nap ()
+  (setq *ts-tim-ds* nil *ts-tim-biet* nil)
+  (ts-tim-gom (sd-pathname-to-obj "/") (ts-mua-ngoai))
+  (setq *ts-tim-ds* (nreverse *ts-tim-ds*)))
+
+(defun ts-tim-o (x theo)
+  (cond ((equal theo "N") (third x)) ((equal theo "B") (fourth x)) (t (second x))))
+
+(defun ts-tim-loc (theo bo-mua)
+  (remove-if #'(lambda (x) (and bo-mua (fifth x) (equal (ts-tim-o x theo) ""))) *ts-tim-ds*))
+
+;; danh sach de chon, kem so chi tiet; "chua gan" dung dau
+(defun ts-tim-muc (theo bo-mua)
+  (let ((l nil) (c nil))
+    (dolist (x (ts-tim-loc theo bo-mua))
+      (setq c (assoc (ts-tim-o x theo) l :test #'equal))
+      (if c (setf (second c) (+ (second c) 1)) (push (list (ts-tim-o x theo) 1) l)))
+    (setq l (sort l #'(lambda (a b) (string< (first a) (first b)))))
+    (if l
+        (mapcar #'(lambda (a)
+                    (list (if (equal (first a) "") "-" (first a)) :label
+                          (format nil "~A  (~D)" (if (equal (first a) "") (ts-vn "Chưa gán") (first a)) (second a))))
+                l)
+      (list (list "-" :label (ts-vn "Chưa gán  (0)"))))))
+
+(defun ts-tim-tim (theo muc bo-mua)
+  (let ((v (if (equal muc "-") "" muc)) (out nil))
+    (dolist (x (ts-tim-loc theo bo-mua))
+      (when (equal (ts-tim-o x theo) v) (push (first x) out)))
+    (nreverse out)))
+
+(defun ts-tim-chu (l theo muc)
+  (format nil "~D ~A, ~D ~A~A" (length l) (ts-vn "chi tiết") (length (ts-gop l)) (ts-vn "loại")
+          (if (and (equal muc "-") (not (equal theo "N")) (not (equal theo "B")) (not *ts-tim-biet*))
+              (ts-vn " (gồm cả hàng mua ngoài)") "")))
+
+;; thu tung cach goi, cach nao Creo lam dung thi dung lai
+(defun ts-dl-dat (vp l bo)
+  (flet ((dung ()
+           (and (sd-inq-vp-drawlist-member-p vp (first l))
+                (or (null bo) (not (sd-inq-vp-drawlist-member-p vp bo))))))
+    (or (ignore-errors (sd-call-cmds (set_vp_drawlist vp :without-wp l) :failure nil) (dung))
+        (ignore-errors (sd-call-cmds (set_vp_drawlist vp l) :failure nil) (dung))
+        (ignore-errors (sd-call-cmds (set_vp_drawlist vp :without-wp l :ok) :failure nil) (dung)))))
+
+(defun ts-tim-chay (l khi)
+  (let ((vp (sd-inq-current-vp)))
+    (cond ((equal khi "NOI") nil)
+          ((equal khi "HET")
+           (cond ((null *ts-hien-cu*) (ts-bao (ts-vn "Chưa ẩn chi tiết nào nên không có gì để hiện lại.")))
+                 ((ts-dl-dat (first *ts-hien-cu*) (second *ts-hien-cu*) nil) (setq *ts-hien-cu* nil))
+                 (t (ts-bao (ts-vn "Không hiện lại được. Hãy bấm chuột phải trong cây cấu trúc, chọn thêm tất cả vào Drawlist.")))))
+          ((null l) (ts-bao (ts-vn "Không có chi tiết nào để hiện.")))
+          ((null vp) (ts-bao (ts-vn "Không thấy khung nhìn 3D.")))
+          ((sd-inq-vp-drawlist-locked-p vp) (ts-bao (ts-vn "Khung nhìn đang khoá Drawlist nên không ẩn được chi tiết khác.")))
+          (t
+           (let ((cu (sd-inq-vp-drawlist-objects vp))
+                 (bo (first (find-if #'(lambda (x) (not (member (first x) l :test #'equal))) *ts-tim-ds*))))
+             (if (ts-dl-dat vp l bo)
+                 (unless *ts-hien-cu* (setq *ts-hien-cu* (list vp cu)))
+               (ts-bao (ts-vn "Creo không cho ẩn các chi tiết khác bằng lệnh này."))))))))
+
+(handler-case
+  (sd-defdialog 'ts_tim_vl
+    :dialog-title (ts-vn "TKC Tìm vật liệu")
+    :toolbox-button nil
+    :variables
+    `((THEO :range (("V" :label ,(ts-vn "Vật liệu"))
+                    ("N" :label ,(ts-vn "Xử lý vật liệu"))
+                    ("B" :label ,(ts-vn "Xử lý bề mặt")))
+            :title ,(ts-vn "Tìm theo")
+            :initial-value "V"
+            :after-input
+            (let ((m (ts-tim-muc theo bo_mua)))
+              (sd-set-range 'muc m)
+              (setq muc (first (first m)))
+              (setq thay (ts-tim-tim theo muc bo_mua))
+              (setq kq (ts-tim-chu thay theo muc))))
+      (MUC :range (("-" :label ,(ts-vn "Chưa gán")))
+           :title ,(ts-vn "Loại")
+           :initial-value "-"
+           :after-input
+           (progn
+             (setq thay (ts-tim-tim theo muc bo_mua))
+             (setq kq (ts-tim-chu thay theo muc))))
+      (BO_MUA :value-type :boolean
+              :initial-value t
+              :title ,(ts-vn "Bỏ hàng mua ngoài")
+              :after-input
+              (let ((m (ts-tim-muc theo bo_mua)))
+                (sd-set-range 'muc m)
+                (unless (assoc muc m :test #'equal) (setq muc (first (first m))))
+                (setq thay (ts-tim-tim theo muc bo_mua))
+                (setq kq (ts-tim-chu thay theo muc))))
+      ("-")
+      (KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Tìm thấy"))
+      ;; mau hong tim, giu noi trong luc hop thoai con mo
+      (THAY :value-type :part :multiple-items t :modifies nil :initial-value nil :initial-optional t
+            :persistent-highlight t :color 16711935
+            :title ,(ts-vn "Đang làm nổi")
+            :prompt-text ,(ts-vn "Các chi tiết tìm thấy đang nổi trên 3D"))
+      ("-")
+      (KHI :range (("NOI" :label ,(ts-vn "Đóng, không ẩn gì"))
+                   ("CHI" :label ,(ts-vn "Chỉ hiện các chi tiết này"))
+                   ("HET" :label ,(ts-vn "Hiện lại như cũ")))
+           :title ,(ts-vn "Bấm OK thì")
+           :initial-value "NOI"))
+    :after-initialization
+    '(let ((m nil))
+       (ts-tim-nap)
+       (setq m (ts-tim-muc theo bo_mua))
+       (sd-set-range 'muc m)
+       (setq muc (first (first m)))
+       (setq thay (ts-tim-tim theo muc bo_mua))
+       (setq kq (ts-tim-chu thay theo muc))
+       (setq khi (if *ts-hien-cu* "HET" "NOI")))
+    :ok-action
+    '(ts-tim-chay thay khi))
+  (error (e) (push (format nil "tim vat lieu: ~A" e) *ts-loi*)))
 
 ;; ---- cot vat lieu canh ten chi tiet trong cay cau truc
 (defun ts-cay-o (node viec)
@@ -384,6 +533,8 @@
                (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu, xử lý vật liệu, xử lý bề mặt") t)
          (list "ThongTin" (ts-vn "Thông tin chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
                (ts-vn "Bấm vào chi tiết để xem vật liệu, xử lý, tỷ trọng và nằm ở cụm nào") t)
+         (list "TimVatLieu" (ts-vn "Tìm vật liệu") "ts_tim_vl" "SolidDesigner/Drawlist/drawlist_browser_draw_only"
+               (ts-vn "Làm nổi trên 3D các chi tiết cùng vật liệu, cùng xử lý hoặc chưa gán") t)
          (list "CayVatLieu" (ts-vn "Vật liệu trên cây") '(ts-tools::ts-cay-doi) "SolidDesigner/View/structure_browser"
                (ts-vn "Hiện hoặc ẩn cột vật liệu trong cây cấu trúc của Creo") t)
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"

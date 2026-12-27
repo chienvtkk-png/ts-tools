@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.8.0.0")]
-[assembly: AssemblyFileVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyFileVersion("1.9.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -323,7 +323,7 @@ public class Wizard : Form {
   }
   string noiMsg="";
   public void Poll(){
-    bool ch=false; try{ ch=Reload(); if(ch) Settle(); }catch(Exception e){ readErr=lastError=e.Message; } int n=CreoCount();
+    bool ch=false; try{ ch=Reload(); if(ch){ Settle(); GhiMuaNgoai(); } }catch(Exception e){ readErr=lastError=e.Message; } int n=CreoCount();
     if(Step==1) Say(n>0?"✓  Đang thấy "+n+" cửa sổ Creo. Mở đủ máy xong thì bấm Tiếp tục.":"Chưa thấy Creo. Nếu Creo đã mở rồi, bạn cứ bấm Tiếp tục.",n>0?Green:Grey);
     else if(Step==2){
       if(ch||list.Rows.Count!=Sess.Count){ list.Rows.Clear(); foreach(var s in Sess) list.Rows.Add(s.Label,string.Join(", ",s.Root.Kids.Select(k=>k.Name).ToArray()),s.Count(false),s.Count(true),s.Time.ToString("HH:mm:ss")); list.ClearSelection(); }
@@ -378,7 +378,10 @@ public class Wizard : Form {
     else Say("Tổng "+Rows.Sum(r=>r.Qty)+" chi tiết, "+Rows.Count+" dòng."+(un>0?" "+un+" dòng chưa rõ loại.":"")+(nm>0?" "+nm+" dòng gia công chưa có vật liệu.":"")+(bad>0?" "+bad+" dòng chưa đặt tên (tô vàng).":""),Green);
   }
   // --- Phan loai
-  void SaveKinds(){ try{ Kinds.Save(P("phan_loai.txt")); }catch(Exception e){ lastError=e.Message; Say("Không lưu được phân loại: "+e.Message,Color.Firebrick); } }
+  // Cho nut "Tim vat lieu" trong Creo biet chi tiet nao la hang mua ngoai: ma <tab> 1/0
+  void GhiMuaNgoai(){ try{ var sb=new StringBuilder(); var co=new HashSet<string>(); foreach(var s in Sess){ var on=new HashSet<string>(); Keys2(s.Root,on); var gc=new HashSet<string>(Bom.Build(new[]{s},on,false,Pend).Where(b=>Kinds.Of(b)!="MN").SelectMany(b=>b.Ids)); foreach(var k in Parts(s.Root)) if(k.Sys!=""&&co.Add(k.Sys)) sb.Append(k.Sys+"\t"+(gc.Contains(Bom.Id(k))?"0":"1")+"\r\n"); }
+      if(sb.Length>0) File.WriteAllText(P("mua_ngoai.txt"),sb.ToString(),new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } }
+  void SaveKinds(){ try{ Kinds.Save(P("phan_loai.txt")); GhiMuaNgoai(); }catch(Exception e){ lastError=e.Message; Say("Không lưu được phân loại: "+e.Message,Color.Firebrick); } }
   public void Classify(string c){
     var ix=Chosen(); if(ix==null) return; foreach(int i in ix){ string k=Loai.Key(Rows[i]); if(c==null) Kinds.Hand.Remove(k); else Kinds.Hand[k]=c; } SaveKinds(); Redraw(ix);
     Say(c==null?"✓  "+ix.Count+" dòng trở về phân loại tự động.":"✓  Đã xếp "+ix.Count+" dòng vào "+Loai.Name(c)+". Lần sau gặp tên này sẽ tự nhận.",Green);
@@ -623,7 +626,7 @@ public class Wizard : Form {
     if(CreoCount()==0) Go(1); else { Go(2); Lay(true); } }
   public void Clean(bool ask){
     if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM đã xuất, thư viện vật liệu, phân loại và khung tên được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } Wipe(); foreach(var f in new[]{Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,"tab_creo_2d.txt","phan_loai_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
+    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } Wipe(); foreach(var f in new[]{Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,"tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);
   }
