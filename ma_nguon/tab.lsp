@@ -246,8 +246,8 @@
                    (format s "V~A~A~%" tab (if to "1" "0"))
                    (dolist (x to)
                      (format s "S~A~A~A~A~A~A~A~A~%" tab (first x) tab (second x) tab (third x) tab (fourth x))))
-                 (when (and (equal viec "INPDF") to (fboundp 'ts-in-tin)) (funcall 'ts-in-tin s))
-                 (when (and (equal viec "DANHSO") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s))
+                 (when (and (equal viec "INPDF") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s) (funcall 'ts-in-cum s))
+                 (when (and (equal viec "DANHSO") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s) (funcall 'ts-in-cum s))
                  (format s "HET~%"))
                (ts-goi "SD-SHELL-EXECUTE" "open" exe nil nil 5)))))))
 

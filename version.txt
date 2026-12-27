@@ -1,3 +1,4 @@
-1.27
-e6f306d5aae5a633e7673527eb56df451a6e5703ae884a8d92644926072d0190
-Sửa lỗi báo trùng bản vẽ sai: đo đúng từng chi tiết, chỉ báo khi hình thật sự giống nhau.
+1.28
+356e74996b334e7ad0c5e8da78abed98a0c52132e377aca009788234cd131ce4
+In PDF: chọn theo cụm, tự kèm bản vẽ dùng chung, in liền mạch theo cây, PDF có mục lục.
+Báo tờ đang vẽ nhiều chi tiết. Theo cây 3D gom các tờ cùng cụm cạnh nhau.

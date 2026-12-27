@@ -108,6 +108,28 @@
     ;; chua nap 3D thi Creo tra ve chuoi, khong phai doi tuong
     (if (or (null owner) (stringp owner)) nil owner)))
 
+;; moi chi tiet, cum khac nhau co hinh chieu tren mot to; cai dau tien la ts-kt-owner
+(defun ts-kt-cac (sheet)
+  (let ((st nil) (l nil) (da nil) (vs nil) (vst nil) (o nil))
+    (flet ((them (x) (when (and x (not (stringp x))
+                                (not (member (sd-inq-obj-contents-sysid x) l :key #'sd-inq-obj-contents-sysid :test #'equal)))
+                       (push x l))))
+      (them (ts-kt-owner sheet))
+      (setq st (if sheet (sd-am-inq-sheet sheet) nil))
+      (when st
+        (dolist (v (sd-am-sheet-struct-views st))
+          (setq vst (sd-am-inq-view v))
+          (setq vs (if vst (sd-am-view-struct-view-set vst) nil))
+          (when (and vs (not (member vs da :test #'equal)))
+            (push vs da)
+            (setq o (sd-am-view-set-struct-owner (sd-am-inq-view-set vs)))
+            (dolist (x (if (listp o) o (list o))) (them x))))
+        (dolist (v (sd-am-sheet-struct-flats st))
+          (setq vst (sd-am-inq-view v))
+          (setq o (if vst (sd-am-view-struct-parts-3d vst) nil))
+          (dolist (x (if (listp o) o (list o))) (them x)))))
+    (nreverse l)))
+
 (defun ts-kt-num (sheet)
   (or (parse-integer (format nil "~A" (sd-am-inq-name sheet)) :junk-allowed t) 0))
 

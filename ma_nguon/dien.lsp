@@ -472,6 +472,56 @@
 (defvar *ts-in-cach* nil)        ; cach goi lenh in da ra file: 1 hoac 2
 (defvar *ts-in-hong* nil)        ; to dau khong ra file bang cach nao
 
+;; to ve nhieu chi tiet: hinh trich cua chi tiet nam trong cum chinh cua to thi khong tinh
+(defvar *ts-in-cac* nil)         ; (to vat vat...) cua lan bam nut nay
+(defun ts-in-trong (id o)        ; o co chua noi dung id khong
+  (some #'(lambda (k) (or (equal (sd-inq-obj-contents-sysid k) id)
+                          (and (not (sd-inq-part-p k)) (ts-in-trong id k))))
+        (sd-inq-obj-children o)))
+(defun ts-in-nhieu (s)           ; W to ma-3D ten P/A cho tung vat them ngoai vat chinh. Toi da 6 giay
+  (let ((tab (code-char 9)) (t0 (get-universal-time)) (l nil) (ra nil))
+    (setq *ts-in-cac* nil)
+    (dolist (sh (sd-am-inq-all-sheets))
+      (if (> (- (get-universal-time) t0) 6)
+          (setq l (if (ts-kt-owner sh) (list (ts-kt-owner sh)) nil) ra t)
+        (setq l (ts-kt-cac sh)))
+      (when (and (cdr l) (not (sd-inq-part-p (first l))))
+        (setq l (cons (first l)
+                      (remove-if #'(lambda (x) (ts-in-trong (sd-inq-obj-contents-sysid x) (first l))) (rest l)))))
+      (push (cons (sd-am-inq-name sh) l) *ts-in-cac*)
+      (dolist (x (rest l))
+        (format s "W~A~A~A~A~A~A~A~A~%" tab (sd-am-inq-name sh) tab (sd-inq-obj-contents-sysid x) tab
+                (sd-inq-obj-basename x) tab (if (sd-inq-part-p x) "P" "A"))))
+    (when ra (format s "WQUA~%"))))
+
+;; Q ma-cum ten bac cac-ma: cac chi tiet, cum co ban ve nam trong cum do, ke ca ban ve o file 2D khac
+(defvar *ts-in-q* nil)
+(defvar *ts-in-stt* 0)
+(defun ts-in-quet (o bac co nho)
+  (let* ((id (sd-inq-obj-contents-sysid o)) (cu (gethash id nho :chua)) (l nil) (n 0))
+    (cond ((not (eq cu :chua)) cu)
+          ((sd-inq-part-p o) (setf (gethash id nho) (if (gethash id co) (list id) nil)))
+          (t
+           (setq *ts-in-stt* (+ *ts-in-stt* 1) n *ts-in-stt*)
+           (when (gethash id co) (push id l))
+           (dolist (k (sd-inq-obj-children o))
+             (when (or (sd-inq-part-p k) (sd-inq-assembly-p k) (sd-inq-container-p k))
+               (dolist (x (ts-in-quet k (+ bac 1) co nho)) (pushnew x l :test #'equal))))
+           (when (and l (sd-inq-assembly-p o))
+             (push (list n id (sd-inq-obj-basename o) bac l) *ts-in-q*))
+           (setf (gethash id nho) l)))))
+(defun ts-in-cum (s)
+  (let ((co (make-hash-table :test #'equal)) (nho (make-hash-table :test #'equal)) (tab (code-char 9)))
+    (dolist (x *ts-in-cac*) (dolist (o (rest x)) (setf (gethash (sd-inq-obj-contents-sysid o) co) t)))
+    (when (fboundp 'ts-bv-nap)
+      (ts-bv-nap)
+      (maphash #'(lambda (k v) (setf (gethash k co) t)) (symbol-value '*ts-bv-bang*)))
+    (setq *ts-in-q* nil *ts-in-stt* 0)
+    (dolist (k (sd-inq-obj-children (sd-pathname-to-obj "/")))
+      (when (or (sd-inq-assembly-p k) (sd-inq-container-p k)) (ts-in-quet k 0 co nho)))
+    (dolist (x (sort *ts-in-q* #'(lambda (a b) (< (first a) (first b)))))
+      (format s "Q~A~A~A~A~A~D~A~{~A~^|~}~%" tab (second x) tab (third x) tab (fourth x) tab (fifth x)))))
+
 ;; dong them cho yeu_cau.txt: H ma ban-ve to-dang-mo may; K to rong cao
 (defun ts-in-tin (s)
   (when (ts-2d-co)
@@ -486,7 +536,8 @@
         (when (and c (gpnt2d-p (first c)) (gpnt2d-p (second c)))
           (format s "K~A~A~A~,2F~A~,2F~%" tab (sd-am-inq-name sh)
                   tab (abs (- (gpnt2d_x (second c)) (gpnt2d_x (first c))))
-                  tab (abs (- (gpnt2d_y (second c)) (gpnt2d_y (first c))))))))))
+                  tab (abs (- (gpnt2d_y (second c)) (gpnt2d_y (first c)))))))
+      (ts-in-nhieu s))))
 
 (defun ts-in-ghi (&rest a)       ; nhat ky de tim loi
   (with-open-file (s "@DIR@/nhat_ky_in.txt" :direction :output :if-exists :append :if-does-not-exist :create)
@@ -586,6 +637,7 @@
       (dolist (sh (sd-am-inq-all-sheets))
         (setq o (ts-kt-owner sh))
         (when o (setf (gethash (sd-inq-obj-contents-sysid o) co) :chua)))
+      (dolist (x *ts-in-cac*) (dolist (o (rest x)) (setf (gethash (sd-inq-obj-contents-sysid o) co) :chua)))
       (when (> (hash-table-count co) 0)
         (dolist (k (sd-inq-obj-children (sd-pathname-to-obj "/"))) (ts-so-di k nil co s bang))
         (maphash #'(lambda (id l)
@@ -732,20 +784,20 @@
     (if (numberp v) (format nil "~,3F" (coerce v 'double-float)) nil)))
 
 (defun ts-hinh-tinh (id)         ; toi da 8 giay, phan con lai de lan sau
-  (let ((tab (code-char 9)) (roi (make-hash-table :test #'equal)) (t0 (get-universal-time)) (o nil) (k nil) (v nil) (a nil))
+  (let ((tab (code-char 9)) (roi (make-hash-table :test #'equal)) (t0 (get-universal-time)) (k nil) (v nil) (a nil))
     (with-open-file (s "@DIR@/hinh_kq.txt" :direction :output :if-exists :supersede
                        :if-does-not-exist :create :external-format :utf-8)
       (format s "~A~A~%" id tab)
-      (dolist (sh (sd-am-inq-all-sheets))
-        (setq o (ts-kt-owner sh))
-        (when (and o (sd-inq-part-p o) (< (- (get-universal-time) t0) 8))
-          (setq k (sd-inq-obj-contents-sysid o))
-          (unless (gethash k roi)
-            (setf (gethash k roi) t)
-            (setq *ts-hinh-o* o)
-            (setq v (ts-hinh-do :volume))
-            (setq a (if v (ts-hinh-do :area) nil))
-            (when (and v a) (format s "V~A~A~A~A~A~A~%" tab k tab v tab a)))))
+      (dolist (sh *ts-in-cac*)
+        (dolist (o (rest sh))
+          (when (and (sd-inq-part-p o) (< (- (get-universal-time) t0) 8))
+            (setq k (sd-inq-obj-contents-sysid o))
+            (unless (gethash k roi)
+              (setf (gethash k roi) t)
+              (setq *ts-hinh-o* o)
+              (setq v (ts-hinh-do :volume))
+              (setq a (if v (ts-hinh-do :area) nil))
+              (when (and v a) (format s "V~A~A~A~A~A~A~%" tab k tab v tab a))))))
       (setq *ts-hinh-o* nil)
       (format s "HET~%"))
     nil))
