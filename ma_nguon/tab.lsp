@@ -66,25 +66,48 @@
 
 (defun ts-vl-ten () (mapcar #'first (ts-vl-doc)))
 (defun ts-vl-dau ()
-  (let ((l (ts-vl-ten)))
-    (if (member *ts-vl-cu* l :test #'equal) *ts-vl-cu* (first l))))
+  (if (member *ts-vl-cu* (ts-vl-ten) :test #'equal) *ts-vl-cu* (ts-ch-giu)))
 
-;; ---------------------------------------------------------------- gan vat lieu tren 3D
-(defun ts-gan-3d-chay (parts mat with-dens)
-  (let ((e9 (second (assoc mat (ts-vl-doc) :test #'equal))) (seen nil) (ok 0) (loi nil) (id nil))
-    (dolist (p parts)
-      (setq id (sd-inq-obj-contents-sysid p))
-      (unless (member id seen :test #'equal)
-        (push id seen)
-        (cond ((sd-inq-obj-contents-read-only-p p)
-               (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "chỉ đọc")) loi))
-              ((not (ts-set-mat p mat))
-               (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "không ghi được vật liệu")) loi))
-              ((and with-dens e9 (> e9 0) (not (ts-set-dens p e9)))
-               (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "đã ghi vật liệu, chưa ghi được tỷ trọng")) loi))
-              (t (setq ok (+ ok 1))))))
-    (setq *ts-vl-cu* mat)
-    (ts-bao (format nil "~A ~A: ~D ~A~{~%~A~}" (ts-vn "Đã gán") mat ok (ts-vn "chi tiết") (nreverse loi)))))
+;; ---------------------------------------------------------------- gan vat lieu, xu ly tren 3D
+(defun ts-ch-giu () (ts-vn "(giữ nguyên)"))
+(defun ts-ch-khong () (ts-vn "Không"))
+
+;; loai: "N" xu ly vat lieu, "B" xu ly be mat
+(defun ts-xl-ds (loai)
+  (let ((l nil) (line nil) (f nil) (file "@DIR@/xu_ly.txt"))
+    (when (probe-file file)
+      (with-open-file (s file :direction :input :external-format :utf-8)
+        (loop
+          (setq line (read-line s nil nil))
+          (when (null line) (return))
+          (setq f (ts-tach (string-right-trim (list (code-char 13)) line)))
+          (when (and (= (length f) 2) (equal (first f) loai)) (push (second f) l)))))
+    (cons (ts-ch-giu) (cons (ts-ch-khong) (nreverse l)))))
+
+(defun ts-vl-chon () (cons (ts-ch-giu) (ts-vl-ten)))
+(defun ts-xl-gt (s) (cond ((equal s (ts-ch-giu)) nil) ((equal s (ts-ch-khong)) "") (t s)))
+
+(defun ts-gan-3d-chay (parts mat with-dens nhiet bemat)
+  (if (and (equal mat (ts-ch-giu)) (equal nhiet (ts-ch-giu)) (equal bemat (ts-ch-giu)))
+      (ts-bao (ts-vn "Chưa chọn vật liệu hay xử lý nào nên không có gì thay đổi."))
+      (ts-gan-3d-lam parts mat with-dens nhiet bemat)))
+
+(defun ts-gan-3d-lam (parts mat with-dens nhiet bemat)
+  (let ((e9 (second (assoc mat (ts-vl-doc) :test #'equal))) (ok 0) (loi nil)
+        (giu (equal mat (ts-ch-giu))) (a (ts-xl-gt nhiet)) (b (ts-xl-gt bemat)))
+    (dolist (p (ts-gop parts))
+      (cond ((sd-inq-obj-contents-read-only-p p)
+             (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "chỉ đọc")) loi))
+            ((and (not giu) (not (ts-set-mat p mat)))
+             (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "không ghi được vật liệu")) loi))
+            ((and (or a b) (not (ts-set-xl p a b)))
+             (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "không ghi được xử lý vật liệu, bề mặt")) loi))
+            ((and (not giu) with-dens e9 (> e9 0) (not (ts-set-dens p e9)))
+             (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "đã ghi vật liệu, chưa ghi được tỷ trọng")) loi))
+            (t (setq ok (+ ok 1)))))
+    (setq *ts-vl-cu* (if giu nil mat))
+    (ts-bao (format nil "~A ~D ~A~%~A: ~A~%~A: ~A~%~A: ~A~{~%~A~}" (ts-vn "Đã gán") ok (ts-vn "chi tiết.")
+                    (ts-vn "Vật liệu") mat (ts-vn "Xử lý vật liệu") nhiet (ts-vn "Xử lý bề mặt") bemat (nreverse loi)))))
 
 (sd-defdialog 'ts_gan_3d
   :dialog-title (ts-vn "TKC Gán vật liệu")
@@ -96,18 +119,26 @@
            :initial-value nil
            :title ,(ts-vn "Chi tiết")
            :prompt-text ,(ts-vn "Bấm chọn các chi tiết trên 3D hoặc trong cây cấu trúc"))
-    (VAT_LIEU :range ,(ts-vl-ten)
+    (VAT_LIEU :range ,(ts-vl-chon)
               :title ,(ts-vn "Vật liệu"))
+    (NHIET :range ,(ts-xl-ds "N")
+           :title ,(ts-vn "Xử lý vật liệu"))
+    (BE_MAT :range ,(ts-xl-ds "B")
+            :title ,(ts-vn "Xử lý bề mặt"))
     (TYTRONG :value-type :boolean
              :title ,(ts-vn "Ghi cả tỷ trọng")
              :initial-value t))
   ;; doc lai thu vien moi lan mo hop thoai, chon san vat lieu lan truoc
   :after-initialization
   '(progn
-     (sd-set-range 'vat_lieu (ts-vl-ten))
-     (setq vat_lieu (ts-vl-dau)))
+     (sd-set-range 'vat_lieu (ts-vl-chon))
+     (sd-set-range 'nhiet (ts-xl-ds "N"))
+     (sd-set-range 'be_mat (ts-xl-ds "B"))
+     (setq vat_lieu (ts-vl-dau))
+     (setq nhiet (ts-ch-giu))
+     (setq be_mat (ts-ch-giu)))
   :ok-action
-  '(ts-gan-3d-chay parts vat_lieu tytrong))
+  '(ts-gan-3d-chay parts vat_lieu tytrong nhiet be_mat))
 
 ;; ---------------------------------------------------------------- xoa vat lieu
 (defun ts-gop (parts)
@@ -123,9 +154,9 @@
     (dolist (p (ts-gop parts))
       (cond ((sd-inq-obj-contents-read-only-p p)
              (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "chỉ đọc")) loi))
-            ((ts-del-mat p) (setq ok (+ ok 1)))
+            ((and (ts-del-mat p) (ts-set-xl p "" "")) (setq ok (+ ok 1)))
             (t (push (format nil "~A: ~A" (sd-inq-obj-basename p) (ts-vn "không xoá được")) loi))))
-    (ts-bao (format nil "~A: ~D ~A~{~%~A~}" (ts-vn "Đã xoá vật liệu") ok
+    (ts-bao (format nil "~A: ~D ~A~{~%~A~}" (ts-vn "Đã xoá vật liệu, xử lý") ok
                     (ts-vn "chi tiết. Tỷ trọng giữ nguyên.") (nreverse loi)))))
 
 (sd-defdialog 'ts_xoa_vl
@@ -238,9 +269,9 @@
   (list
    (list "TKC_VL" (ts-vn "Chi tiết")
          (list "GanVatLieu" (ts-vn "Gán vật liệu") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
-               (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu và tỷ trọng") t)
+               (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu, xử lý vật liệu, xử lý bề mặt") t)
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
-               (ts-vn "Xoá vật liệu của các chi tiết đã chọn") nil)
+               (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
          (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
                (ts-vn "Xếp chi tiết vào Gia công hoặc Mua ngoài") nil)
          (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/View/structure_browser"

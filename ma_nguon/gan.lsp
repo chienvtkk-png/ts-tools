@@ -20,6 +20,9 @@
       (setq start (+ pos 1)))))
 
 ;; Doc viec can lam: ma noi dung -> (ten-vat-lieu ty-trong-e9). nil neu file chua du
+;; "=" la giu nguyen
+(defun ts-giu (s) (if (or (null s) (equal s "=")) nil s))
+
 (defun ts-read-job ()
   (let ((job (make-hash-table :test #'equal)) (done nil) (line nil) (f nil))
     (when (probe-file (ts-gan-file))
@@ -29,9 +32,10 @@
           (when (null line) (return))
           (setq f (ts-split (string-right-trim (list (code-char 13)) line)))
           (cond ((equal (first f) "HET") (setq done t))
-                ((and (equal (first f) "G") (= (length f) 4))
+                ((and (equal (first f) "G") (>= (length f) 4))
                  (setf (gethash (second f) job)
-                       (list (third f) (parse-integer (fourth f)))))))))
+                       (list (third f) (parse-integer (fourth f))
+                             (ts-giu (fifth f)) (ts-giu (sixth f)))))))))
     (if done job nil)))
 
 (defun ts-collect (obj job seen)
@@ -50,7 +54,13 @@
        #'(lambda (id p)
            (let ((w (gethash id job)))
              (push (cond ((sd-inq-obj-contents-read-only-p p) (list "CHIDOC" id))
-                         ((not (if (equal (first w) "") (ts-del-mat p) (ts-set-mat p (first w)))) (list "LOI" id))
+                         ((not (cond ((equal (first w) "=") t)
+                                     ((equal (first w) "") (ts-del-mat p))
+                                     (t (ts-set-mat p (first w)))))
+                          (list "LOI" id))
+                         ((and (or (third w) (fourth w))
+                               (not (ts-set-xl p (third w) (fourth w))))
+                          (list "LOI" id))
                          ((and with-dens (> (second w) 0)
                                (not (ts-set-dens p (second w)))) (list "TYTRONG" id))
                          (t (list "OK" id)))

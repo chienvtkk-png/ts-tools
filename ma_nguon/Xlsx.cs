@@ -22,16 +22,16 @@ public static class Xlsx {
   // Mot sheet duy nhat: Gia cong, roi Mua ngoai, roi Chua phan loai; cot Trang thai to mau va loc duoc
   static readonly string[] Ma={"GC","MN",""}, Tt={"Gia công","Mua ngoài","Chưa phân loại"};
   static int Hang(Row r){ return Math.Max(0,Array.IndexOf(Ma,r.Cls)); }
-  public static void Write(string path,List<Row> all,List<string> picked,bool merged,DateTime now){
-    string end; int last; string xml=Sheet(all.OrderBy(Hang).ToList(),Short(all),"DANH SÁCH CHI TIẾT",picked,merged,now,out end,out last); Pack(path,new List<string[]>{new[]{"Danh sách",xml,end,last.ToString()}});
+  public static void Write(string path,List<Row> all,List<string> picked,bool merged,DateTime now,bool cum=false){
+    string end; int last; string xml=Sheet((cum?all.OrderBy(r=>r.Nhom).ThenBy(Hang):all.OrderBy(Hang)).ToList(),Short(all),"DANH SÁCH CHI TIẾT",picked,merged,now,out end,out last); Pack(path,new List<string[]>{new[]{"Danh sách",xml,end,last.ToString()}});
   }
   static string Sheet(List<Row> rows,Dictionary<string,string> nm,string title,List<string> picked,bool merged,DateTime now,out string endCol,out int lastRow){
     Func<Row,string> mac=r=>string.Join("; ",r.Machine.Split(new[]{"; "},StringSplitOptions.None).Select(m=>nm[m]).ToArray());
     bool one=nm.Count==1; int bad=rows.Count(r=>r.Bad), first=8, last=first+rows.Count-1, tot=last+1;
-    // Cot: STT | (May) | Ten chi tiet | So luong | Trang thai | Vat lieu | Ghi chu
-    var H0=new List<string>{"STT"}; var W0=new List<double>{9}; if(!one){ H0.Add("Máy"); W0.Add(30); } H0.Add("Tên chi tiết"); W0.Add(one?44:38); H0.AddRange(new[]{"Số lượng","Trạng thái","Vật liệu","Ghi chú"}); W0.AddRange(new[]{14.0,19,19,21});
-    var head=H0.ToArray(); var wid=W0.ToArray(); int iq=one?2:3;
-    int nc=head.Length; Func<int,string> col=i=>((char)('A'+i)).ToString(); string end=col(nc-1), mt=col(nc-2), q=col(iq), tt=col(iq+1);
+    // Cot: STT | (May) | Cum | Ten chi tiet | So luong | Trang thai | Vat lieu | Xu ly vat lieu | Xu ly be mat | Ghi chu
+    var H0=new List<string>{"STT"}; var W0=new List<double>{9}; if(!one){ H0.Add("Máy"); W0.Add(30); } H0.Add("Cụm"); W0.Add(34); H0.Add("Tên chi tiết"); W0.Add(38); H0.AddRange(new[]{"Số lượng","Trạng thái","Vật liệu","Xử lý vật liệu","Xử lý bề mặt","Ghi chú"}); W0.AddRange(new[]{14.0,18,16,24,20,19});
+    var head=H0.ToArray(); var wid=W0.ToArray(); int iq=one?3:4;
+    int nc=head.Length; Func<int,string> col=i=>((char)('A'+i)).ToString(); string end=col(nc-1), mt=col(iq+2), q=col(iq), tt=col(iq+1);
     var sb=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr><dimension ref=\"A1:"+end+tot+"\"/><sheetViews><sheetView tabSelected=\"1\" showGridLines=\"0\" workbookViewId=\"0\"><pane ySplit=\"7\" topLeftCell=\"A8\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\" activeCell=\"A8\" sqref=\"A8\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"18\"/><cols>");
     for(int i=0;i<nc;i++) sb.Append("<col min=\""+(i+1)+"\" max=\""+(i+1)+"\" width=\""+wid[i].ToString(System.Globalization.CultureInfo.InvariantCulture)+"\" customWidth=\"1\"/>");
     sb.Append("</cols><sheetData>");
@@ -46,12 +46,12 @@ public static class Xlsx {
     row(7,26,string.Concat(head.Select((h,i)=>S(col(i)+"7",4,h)).ToArray()));
     for(int k=0;k<rows.Count;k++){
       var r=rows[k]; int n=first+k, b=r.Bad?4:0; string m=mac(r), x=N("A"+n,5+b,k+1); int c=1, ln=1;
-      if(!one){ x+=S("B"+n,6+b,m); ln=Lines(m,wid[1]); c=2; }
-      ln=Math.Max(Math.Max(ln,Lines(r.Name,wid[c])),Lines(r.Mat,wid[nc-2])); x+=S(col(c)+n,6+b,r.Name)+N(q+n,7+b,r.Qty)+S(tt+n,15+Hang(r),Tt[Hang(r)])+S(mt+n,6+b,r.Mat)+S(end+n,8+b,r.Size>0?"Gom "+r.Size+" mảnh":r.Bad?"Chưa đặt tên":r.Surf?"Chỉ có mặt":r.NoMat?"Chưa có vật liệu":""); row(n,Math.Min(400,5+15*ln),x);
+      if(!one){ x+=S("B"+n,6+b,m); ln=Lines(m,wid[1]); c=2; } x+=S(col(c)+n,6+b,r.Cum); ln=Math.Max(ln,Lines(r.Cum,wid[c]-2)); c++;
+      ln=Math.Max(Math.Max(ln,Lines(r.Name,wid[c])),Math.Max(Lines(r.Mat,wid[iq+2]),Math.Max(Lines(r.Treat,wid[iq+3]),Lines(r.Fin,wid[iq+4])))); x+=S(col(c)+n,6+b,r.Name)+N(q+n,7+b,r.Qty)+S(tt+n,15+Hang(r),Tt[Hang(r)])+S(mt+n,6+b,r.Mat)+S(col(iq+3)+n,6+b,r.Treat)+S(col(iq+4)+n,6+b,r.Fin)+S(end+n,8+b,r.Size>0?"Gom "+r.Size+" mảnh":r.Bad?"Chưa đặt tên":r.Surf?"Chỉ có mặt":r.NoMat?"Chưa có vật liệu":""); row(n,Math.Min(400,5+15*ln),x);
     }
     string tx=S("A"+tot,13,"Tổng cộng"); for(int i=1;i<iq;i++) tx+=S(col(i)+tot,13,""); 
-    tx+="<c r=\""+q+tot+"\" s=\"14\"><f>SUBTOTAL(109,"+q+first+":"+q+last+")</f><v>"+rows.Sum(r=>(long)r.Qty)+"</v></c>"+S(tt+tot,13,"")+S(mt+tot,13,"")+S(end+tot,13,""); row(tot,24,tx);
-    sb.Append("</sheetData><autoFilter ref=\"A7:"+end+last+"\"/><mergeCells count=\"2\"><mergeCell ref=\"A1:"+end+"1\"/><mergeCell ref=\"A"+tot+":"+col(iq-1)+tot+"\"/></mergeCells><printOptions horizontalCentered=\"1\"/><pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.6\" header=\"0.3\" footer=\"0.3\"/><pageSetup paperSize=\"9\" orientation=\"portrait\" fitToWidth=\"1\" fitToHeight=\"0\"/><headerFooter><oddFooter>&amp;L&amp;\"Tahoma\"&amp;9"+App.Full+"&amp;R&amp;\"Tahoma\"&amp;9Trang &amp;P / &amp;N</oddFooter></headerFooter></worksheet>");
+    tx+="<c r=\""+q+tot+"\" s=\"14\"><f>SUBTOTAL(109,"+q+first+":"+q+last+")</f><v>"+rows.Sum(r=>(long)r.Qty)+"</v></c>"+S(tt+tot,13,"")+S(mt+tot,13,"")+S(col(iq+3)+tot,13,"")+S(col(iq+4)+tot,13,"")+S(end+tot,13,""); row(tot,24,tx);
+    sb.Append("</sheetData><autoFilter ref=\"A7:"+end+last+"\"/><mergeCells count=\"2\"><mergeCell ref=\"A1:"+end+"1\"/><mergeCell ref=\"A"+tot+":"+col(iq-1)+tot+"\"/></mergeCells><printOptions horizontalCentered=\"1\"/><pageMargins left=\"0.4\" right=\"0.4\" top=\"0.5\" bottom=\"0.6\" header=\"0.3\" footer=\"0.3\"/><pageSetup paperSize=\"9\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/><headerFooter><oddFooter>&amp;L&amp;\"Tahoma\"&amp;9"+App.Full+"&amp;R&amp;\"Tahoma\"&amp;9Trang &amp;P / &amp;N</oddFooter></headerFooter></worksheet>");
     endCol=end; lastRow=last; return sb.ToString();
   }
   // Danh sach kem theo bo file STEP / DXF, in A4 ngang

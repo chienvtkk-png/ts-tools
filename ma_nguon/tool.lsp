@@ -47,13 +47,20 @@
         ((ts-is 'sd-inq-empty-part-p p) "E")
         (t "S")))
 
-;; Moi dong: A/P <tab> cap <tab> ten <tab> ma noi dung [<tab> vat lieu <tab> ty trong <tab> loai]
+;; Xu ly vat lieu, xu ly be mat (giong trong ts_chung.lsp)
+(defun ts-xl (p i)
+  (let ((m (sd-inq-item-attribute p "TKC_XULY" i :attachment :contents)))
+    (if (stringp m) m "")))
+
+;; Moi dong: A/P <tab> cap <tab> ten <tab> ma noi dung
+;; [<tab> vat lieu <tab> ty trong <tab> loai <tab> xu ly vat lieu <tab> xu ly be mat]
 (defun ts-dump (s obj depth)
   (if (sd-inq-part-p obj)
-      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~%" *ts-tab* depth *ts-tab*
+      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~A~A~A~A~%" *ts-tab* depth *ts-tab*
               (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj)
               *ts-tab* (ts-mat obj) *ts-tab* (ts-dens obj)
-              *ts-tab* (ts-kind obj))
+              *ts-tab* (ts-kind obj)
+              *ts-tab* (ts-xl obj :NHIET) *ts-tab* (ts-xl obj :BEMAT))
     (progn
       (format s "A~A~D~A~A~A~A~%" *ts-tab* depth *ts-tab*
               (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj))

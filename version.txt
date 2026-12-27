@@ -1,5 +1,5 @@
-1.6
-368a3eeff8e5be53f694ce18ed7ec6475336e522dd1cdcd890ad60e75ec38446
-Sắp xếp lại tab TKC: bên 3D còn 8 nút, bên 2D còn 3 nút.
-Thư mục dự án, thư viện, quy tắc, hệ số K, bảng ren, cập nhật gom vào một nút Cài đặt.
+1.7
+bc0795669f49214b531636cead3ebefd434f6e107d9728c998a76e32326a410c
+Danh sách và Excel có cột Cụm: chi tiết nằm ở cụm nào, theo đúng cây của Creo.
+Thêm Xử lý vật liệu và Xử lý bề mặt cạnh Vật liệu, lưu cùng model và tự điền Treatment, Finish trong khung tên.
 Sau khi cập nhật, đóng Creo rồi mở lại một lần.

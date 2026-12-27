@@ -38,3 +38,21 @@
     (sd-attach-item-attribute p "WERKSTOFF" :attachment :contents
                               :values (list :WERKSTOFF mat)))
   (equal (ts-mat p) mat))
+
+;; Xu ly vat lieu (:NHIET) va xu ly be mat (:BEMAT), luu cung model. "" neu chua co
+(defun ts-xl (p i)
+  (let ((m (sd-inq-item-attribute p "TKC_XULY" i :attachment :contents)))
+    (if (stringp m) m "")))
+
+;; nil = giu nguyen, "" = xoa
+(defun ts-set-xl (p nhiet bemat)
+  (let ((a (or nhiet (ts-xl p :NHIET))) (b (or bemat (ts-xl p :BEMAT)))
+        (co (sd-inq-item-attribute p "TKC_XULY" :values :attachment :contents)))
+    (cond ((and (equal a "") (equal b ""))
+           (when co (sd-detach-item-attribute p "TKC_XULY" :attachment :contents)))
+          (co (sd-mod-item-attribute p "TKC_XULY" :attachment :contents
+                                     :values (list :NHIET a :BEMAT b)))
+          (t (sd-attach-item-attribute p "TKC_XULY" :attachment :contents
+                                       :filing '(:sd-file)
+                                       :values (list :NHIET a :BEMAT b))))
+    (and (equal (ts-xl p :NHIET) a) (equal (ts-xl p :BEMAT) b))))

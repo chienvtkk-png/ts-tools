@@ -1,6 +1,6 @@
 using System; using System.Collections.Generic; using System.Drawing; using System.IO; using System.Linq; using System.Text; using System.Text.RegularExpressions; using System.Windows.Forms;
 // Khung ten ban ve. Quy uoc: Draw No = <ma du an>-<ma cum>-<so>-R0 ; Part name = <ten cum>-<so>
-public class KRow { public string Sys="", Creo="", Ma="", Ten="", Mat="", Rev="", Treat="", Fin="", To=""; public int Qty, All, Depth; public bool Asm, Flat, Bth; public string Loai="", So=""; public string[] Buoc={"","",""}; public KRow Par; public KRow Par0{ get{ return Bth?Par:null; } } } // Qty: trong 1 bo cum ; All: ca may
+public class KRow { public string Sys="", Creo="", Ma="", Ten="", Mat="", Rev="", Treat="", Fin="", To="", MTreat="", MFin=""; public int Qty, All, Depth; public bool Asm, Flat, Bth; public string Loai="", So=""; public string[] Buoc={"","",""}; public KRow Par; public KRow Par0{ get{ return Bth?Par:null; } } } // Qty: trong 1 bo cum ; All: ca may
 public class KCum { public Node N; public string Label; }
 public class KMay { public string Id, Top, Label; public List<KCum> Cums=new List<KCum>(); public List<Node> Asm=new List<Node>(); public Dictionary<string,int> Count=new Dictionary<string,int>(); }
 public class KhungStore {
@@ -18,11 +18,13 @@ public class KhungStore {
   // Ban 0.9 tu doan ma/ten tu ten Creo roi luu lai; bo cac gia tri doan do, giu gia tri nguoi dung da sua
   static bool Guess09(string[] a){ string b=Gom.Base(a[2]), t=Regex.Replace(b,"[._]+"," ").Trim(); return (a[3]==""&&(a[4]==""||a[4]==t))||(a[3]==b&&a[4]==""); }
   public void Save(string f){ Directory.CreateDirectory(Path.GetDirectoryName(f)); Func<string,Dictionary<string,string[]>,string> w=(k,d)=>string.Concat(d.Select(m=>k+"\t"+m.Key+"\t"+string.Join("\t",m.Value)+"\r\n").ToArray()); File.WriteAllText(f,w("M",May)+w("A",Cum)+w("C",Old)+w("D",Ct)+string.Concat(Loai.Select(x=>"T\t"+x.Key+"\t"+x.Value+"\t1\r\n").ToArray()),new UTF8Encoding(false)); }
-  public void Fill(string cum,KRow r){
+  void Fill0(string cum,KRow r){
     string[] v; if(!Ct.TryGetValue(cum+"|"+r.Sys,out v)){ // du lieu 0.9: chi nhan ve cum co cung ma
       string[] c; if(!Old.TryGetValue(r.Sys,out v)||!Cum.TryGetValue(cum,out c)||c[1]==""||v[1].IndexOf("-"+c[1]+"-",StringComparison.OrdinalIgnoreCase)<0) return; }
     r.Ma=v[1]; r.Ten=v[2]; r.Rev=v[3]; r.Treat=v[4]; r.Fin=v[5]; }
-  public void Put(string cum,KRow r){ string k=cum+"|"+r.Sys; if(r.Ma+r.Ten+r.Rev+r.Treat+r.Fin=="") Ct.Remove(k); else Ct[k]=new[]{r.Creo,r.Ma,r.Ten,r.Rev,r.Treat,r.Fin}; }
+  // Treatment, Finish: lay theo model, tru khi da sua rieng trong khung ten
+  public void Fill(string cum,KRow r){ Fill0(cum,r); if(r.Treat=="") r.Treat=r.MTreat; if(r.Fin=="") r.Fin=r.MFin; }
+  public void Put(string cum,KRow r){ string k=cum+"|"+r.Sys, t=r.Treat==r.MTreat?"":r.Treat, f=r.Fin==r.MFin?"":r.Fin; if(r.Ma+r.Ten+r.Rev+t+f=="") Ct.Remove(k); else Ct[k]=new[]{r.Creo,r.Ma,r.Ten,r.Rev,t,f}; }
   public bool Drawn(string cum){ return Ct.Any(c=>c.Key.StartsWith(cum+"|")&&c.Value[1]!=""); } // cum da co ban ve rieng
   public string[] MayOf(string top){ string[] v; if(May.TryGetValue(top,out v)) return v; var last=May.Values.LastOrDefault(); return new[]{Clean(top),"","",last==null?"":last[3],last==null?"":last[4],last==null?"":last[5]}; } // nguoi ky lay theo may gan nhat
   public string[] CumOf(Node n){ string[] v; if(Cum.TryGetValue(n.Sys,out v)) return v; string t=Clean(n.Name); return new[]{t,Short(t),"1"}; }
