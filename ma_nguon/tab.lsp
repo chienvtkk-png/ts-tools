@@ -11,6 +11,7 @@
 (setq *ts-ban* "@BAN@")
 (defvar *ts-lib* nil)
 (defvar *ts-vl-cu* nil)          ; vat lieu dung lan truoc
+(defvar *ts-2d* nil)             ; ts_tab_2d.lsp dat t khi Creo bat Annotation
 (defvar *ts-khung-file* nil)     ; (ten . file) cua cac khung do
 (defvar *ts-k2-lan* nil)         ; (to . lan) da thay khung
 (defvar *ts-k2-dk* nil)          ; da dang ky khung dat san
@@ -34,6 +35,9 @@
 (defun ts-goi (name &rest args)
   (let ((f (find-symbol name "OLI")))
     (if (and f (fboundp f)) (apply f args) nil)))
+
+;; Annotation da bat that chua. Goi DOCU co san tu luc mo Creo nen khong dung de biet duoc
+(defun ts-2d-chay-p () (let ((f (find-symbol "SD-AM-INQ-CURR-SHEET" "OLI"))) (if (and f (fboundp f)) t nil)))
 
 (defun ts-bao (s) (ts-goi "SD-DISPLAY-MESSAGE" s))
 
@@ -216,7 +220,7 @@
       (let ((*ts-lib* t)) (load "@DIR@/ts_khung_ten.lsp"))
       (dolist (sh (ts-goi "SD-AM-INQ-ALL-SHEETS"))
         (setq o (ts-kt-owner sh))
-        (push (list (sd-am-inq-name sh)
+        (push (list (ts-goi "SD-AM-INQ-NAME" sh)
                     (if o (sd-inq-obj-contents-sysid o) "")
                     (if o (sd-inq-obj-basename o) "")
                     (if (and o (sd-inq-part-p o)) "P" "A"))
@@ -407,7 +411,7 @@
 (let ((co (not (ts-tab-can "TKC_TAB" nil))))
   (unless co (ts-tab-tao))
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
-  (when (and (probe-file "@DIR@/ts_dien.lsp") (find-package "DOCU")) (load "@DIR@/ts_dien.lsp"))
+  (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp"))
   (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
             (unless (ts-tab-can "TKC_TAB_2D" t)
               (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))

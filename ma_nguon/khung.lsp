@@ -26,7 +26,7 @@
 (defvar *ts-kt-tay* (make-hash-table :test #'equal))
 
 ;; Gia tri dien tay trong Creo: ban ve, to (* = chung ca ban ve), muc, gia tri
-(defun ts-kt-tay-file () (format nil "~A/khung_tay.txt" *ts-dir*))
+(defun ts-kt-tay-file () (format nil "~A/dien_tay.txt" *ts-dir*))
 (defun ts-kt-tay-doc ()
   (let ((line nil) (f nil))
     (clrhash *ts-kt-tay*)
@@ -230,7 +230,7 @@
       (setq *ts-kt-san-co* l)
       (setq b (ts-kt-giay t0))
       (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
-      (with-open-file (s (format nil "~A/khung_log.txt" *ts-dir*) :direction :output :if-exists :append
+      (with-open-file (s (format nil "~A/nhat_ky_khung.txt" *ts-dir*) :direction :output :if-exists :append
                          :if-does-not-exist :create)
         (format s "dien to ~A: chuyen to ~,1F, tinh ~,1F, ghi o ~,1F giay~%" so a (- b a) (- (ts-kt-giay t0) b))))))
 (defun ts-kt-cap (ds ve)         ; ds: ten cac to; ve: to dung lai sau cung
