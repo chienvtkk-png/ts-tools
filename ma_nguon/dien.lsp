@@ -620,6 +620,14 @@
 (defvar *ts-so-ve* nil)          ; ten to dang mo luc bat dau (doi theo khi doi so)
 (defvar *ts-so-cach* nil)        ; cach doi so Creo chap nhan: 1 hoac 2
 (defvar *ts-so-hong* nil)
+(defvar *ts-so-kh* nil)          ; t: thay khung cong ty cho to chua co
+(defun ts-so-khung (so)          ; nil: xong hoac khong can; chuoi: vi sao khong thay duoc
+  (let ((k (format nil "to ~A" so)) (e nil))
+    (if (or (null *ts-so-kh*) (null *ts-khung-da*) (equal (ts-kt-tay k "KH") "2")) nil
+      (progn
+        (setq e (ts-k2-mot-ten so "TU"))
+        (when (or (null e) (eql (search (ts-vn "đã thay") e) 0)) (ts-dk-dat k "KH" "2" ""))
+        e))))
 (defvar *ts-so-cum-hong* nil)    ; cac cum khong ghi duoc loai
 
 ;; dong them cho yeu_cau.txt: G ma-cum ten-cum
@@ -711,7 +719,7 @@
 (defun ts-so-mot (d)             ; d: (cu moi co). co: "0" so tam, "1" so cuoi, "2" chi dien lai khung ten
   (let* ((cu (first d)) (moi (second d)) (co (third d)) (sh (ts-dk-to2 cu)) (kq nil))
     (cond ((null sh) (ts-vn "không còn tờ này"))
-          ((equal co "2") (ts-so-dat-to cu (nthcdr 3 d)) (ts-kt-cap1 (sd-am-inq-name sh)) nil)
+          ((equal co "2") (ts-so-dat-to cu (nthcdr 3 d)) (setq kq (ts-so-khung (sd-am-inq-name sh))) (ts-kt-cap1 (sd-am-inq-name sh)) kq)
           ((ts-dk-to2 moi) (ts-vn "số mới đang có tờ khác dùng"))
           (*ts-so-hong* (ts-vn "Creo không cho đổi số"))
           (t
@@ -726,8 +734,12 @@
                  (t
                   (when (equal *ts-so-ve* cu) (setq *ts-so-ve* moi))
                   (ts-so-chuyen-tay cu moi)
-                  (when (equal co "1") (ts-so-dat-to moi (nthcdr 3 d)) (ts-kt-cap1 (sd-am-inq-name (ts-dk-to2 moi))))
-                  nil))))))
+                  (setq kq nil)
+                  (when (equal co "1")
+                    (ts-so-dat-to moi (nthcdr 3 d))
+                    (setq kq (ts-so-khung (sd-am-inq-name (ts-dk-to2 moi))))
+                    (ts-kt-cap1 (sd-am-inq-name (ts-dk-to2 moi))))
+                  kq))))))
 
 (defun ts-so-doc ()              ; danh sach dong, nil neu khong phai viec cua Creo nay
   (let ((out nil) (l nil) (f "@DIR@/so_viec.txt"))
@@ -765,6 +777,10 @@
         (when (> (hash-table-count h) 0) (ts-so-cum (sd-pathname-to-obj "/") h))
         (setq *ts-so-cum-hong* nil)
         (maphash #'(lambda (k x) (push k *ts-so-cum-hong*)) h))
+      ;; lam theo 3D: ghi so, ma cum vao model va thay khung
+      (setq *ts-so-kh* (equal (second (assoc "KH" v :test #'equal)) "1"))
+      (when (and (assoc "R3" v :test #'equal) (fboundp 'ts-cay-ghi))
+        (setq *ts-so-cum-hong* (funcall 'ts-cay-ghi v)))
       (setq *ts-so-ve* (if (sd-am-inq-curr-sheet) (format nil "~A" (sd-am-inq-name (sd-am-inq-curr-sheet))) nil))
       (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
       (ts-viec-dat "DANHSO"

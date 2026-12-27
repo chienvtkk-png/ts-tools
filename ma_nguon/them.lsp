@@ -276,6 +276,75 @@
   '(progn t))
 (push :cum *ts-them*)
 
+;; ---------------------------------------------------------------- 3D la goc: so ban ve luu trong model
+(defvar *ts-cay-ma* nil)         ; ma cua lan bam nut
+(defvar *ts-cay-id* nil)
+
+;; moi noi dung ghi 1 lan: A3 cum, P3 chi tiet, O3 cac con (co lap lai de dem), D3 dinh
+(defun ts-cay-di (o s roi)
+  (let ((id (sd-inq-obj-contents-sysid o)) (tab (code-char 9)) (ro (if (sd-inq-obj-contents-read-only-p o) 1 0)) (l nil))
+    (unless (gethash id roi)
+      (setf (gethash id roi) t)
+      (if (sd-inq-part-p o)
+          (format s "P3~A~A~A~A~A~A~A~A~A~A~A~D~%" tab id tab (sd-inq-obj-basename o) tab (ts-mat o)
+                  tab (ts-tkc-doc o "TKC_SO" :SO) tab (ts-tkc-doc o "TKC_SO" :GOC) tab ro)
+        (progn
+          (format s "A3~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~D~%" tab id tab (sd-inq-obj-basename o) tab (ts-cum-loai o)
+                  tab (ts-tkc-doc o "TKC_SO" :SO) tab (ts-tkc-doc o "TKC_SO" :GOC)
+                  tab (ts-tkc-doc o "TKC_GOC" :MA) tab (ts-tkc-doc o "TKC_GOC" :TEN) tab ro)
+          (setq l (ts-con o))
+          (format s "O3~A~A~A~{~A~^|~}~%" tab id tab (mapcar #'sd-inq-obj-contents-sysid l))
+          (dolist (k l) (ts-cay-di k s roi)))))))
+(defun ts-cay-tin (s ba)         ; ba = t: bam tu 3D, tu dat ma lan bam
+  (let ((roi (make-hash-table :test #'equal)) (tab (code-char 9)))
+    (when ba
+      (setq *ts-cay-ma* (format nil "~D-~D" (get-universal-time) (mod (get-internal-real-time) 100000)))
+      (format s "H~A~A~A~A~A~%" tab *ts-cay-ma* tab tab tab))
+    (dolist (o (ts-con (sd-pathname-to-obj "/")))
+      (unless (sd-inq-part-p o) (format s "D3~A~A~%" tab (sd-inq-obj-contents-sysid o)))
+      (ts-cay-di o s roi))))
+
+;; v: cac dong (R3 id ma ten) (C id loai) (S3 id so goc). Tra ve cac ma khong ghi duoc
+(defun ts-cay-ghi (v)
+  (let ((h (make-hash-table :test #'equal)) (roi (make-hash-table :test #'equal)) (hong nil))
+    (dolist (x v)
+      (when (member (first x) '("R3" "C" "S3") :test #'equal) (push x (gethash (second x) h))))
+    (labels ((di (o)
+               (let ((id (sd-inq-obj-contents-sysid o)))
+                 (unless (gethash id roi)
+                   (setf (gethash id roi) t)
+                   (dolist (x (gethash id h))
+                     (unless (cond ((equal (first x) "C") (or (equal (ts-cum-loai o) (third x)) (ts-set-cum o (third x))))
+                                   ((equal (first x) "R3") (ts-tkc-ghi o "TKC_GOC" :MA (third x) :TEN (fourth x)))
+                                   (t (ts-tkc-ghi o "TKC_SO" :SO (third x) :GOC (fourth x))))
+                       (pushnew id hong :test #'equal)))
+                   (unless (sd-inq-part-p o) (dolist (k (ts-con o)) (di k)))))))
+      (when (> (hash-table-count h) 0)
+        (dolist (o (ts-con (sd-pathname-to-obj "/"))) (di o))))
+    hong))
+
+(defun ts-cay-bat ()
+  (let ((out nil) (l nil) (f "@DIR@/cay_viec.txt"))
+    (when (and *ts-cay-ma* (probe-file f))
+      (with-open-file (s f :direction :input :external-format :utf-8)
+        (loop (setq l (read-line s nil nil)) (when (or (null l) (equal l "HET")) (return)) (push (ts-tach l) out)))
+      (setq out (nreverse out))
+      (when (and l (equal (first (first out)) *ts-cay-ma*))
+        (delete-file f)
+        (setq *ts-cay-id* (second (first out)) *ts-cay-ma* nil)
+        (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
+        (ts-viec-dat "CAY" (list (cons "3D" out))
+                     #'(lambda (v)
+                         (let ((hong (ts-cay-ghi v)) (tab (code-char 9)))
+                           (with-open-file (s "@DIR@/cay_kq.txt" :direction :output :if-exists :supersede
+                                              :if-does-not-exist :create :external-format :utf-8)
+                             (format s "~A~AXONG~%" *ts-cay-id* tab)
+                             (dolist (x hong) (format s "W~A~A~%" tab x))
+                             (format s "HET~%"))
+                           nil))
+                     nil)))))
+(push :cay3 *ts-them*)
+
 ;; ---------------------------------------------------------------- tim va lam noi chi tiet theo vat lieu
 ;; Chi lam noi tam thoi va an, hien tren man hinh. Khong doi mau, khong sua model
 (defvar *ts-tim-ds* nil)         ; (chi-tiet vat-lieu nhiet be-mat mua-ngoai)

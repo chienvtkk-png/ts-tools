@@ -1,4 +1,4 @@
-1.28
-356e74996b334e7ad0c5e8da78abed98a0c52132e377aca009788234cd131ce4
-In PDF: chọn theo cụm, tự kèm bản vẽ dùng chung, in liền mạch theo cây, PDF có mục lục.
-Báo tờ đang vẽ nhiều chi tiết. Theo cây 3D gom các tờ cùng cụm cạnh nhau.
+1.29
+f76fe5b1e03ed2f600e19b97f8e06d0438e89764dcfd0fd3a20f14d8df109395
+Lấy 3D làm gốc: nút Đánh số 3D lưu số, loại cụm, mã cụm vào model.
+Bên 2D chỉ còn một nút Cập nhật từ 3D. Gọn lại các nút trên hai tab TKC.

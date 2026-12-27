@@ -69,3 +69,15 @@
           (t (sd-attach-item-attribute o "TKC_CUM" :attachment :contents
                                        :filing '(:sd-file) :values (list :LOAI loai))))
     (equal (ts-cum-loai o) loai)))
+
+;; Thuoc tinh nhieu o cua TKC, luu cung model. TKC_SO: so ban ve va cum tong da danh so; TKC_GOC: ma va ten cua cum tong
+(defun ts-tkc-doc (o ten muc)
+  (let ((m (sd-inq-item-attribute o ten muc :attachment :contents))) (if (stringp m) m "")))
+(defun ts-tkc-ghi (o ten a va b vb)
+  (cond ((and (equal (ts-tkc-doc o ten a) va) (equal (ts-tkc-doc o ten b) vb)) t)
+        ((sd-inq-obj-contents-read-only-p o) nil)
+        (t
+         (if (sd-inq-item-attribute o ten :values :attachment :contents)
+             (sd-mod-item-attribute o ten :attachment :contents :values (list a va b vb))
+           (sd-attach-item-attribute o ten :attachment :contents :filing '(:sd-file) :values (list a va b vb)))
+         (and (equal (ts-tkc-doc o ten a) va) (equal (ts-tkc-doc o ten b) vb)))))
