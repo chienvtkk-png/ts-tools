@@ -27,7 +27,7 @@ public class KhungStore {
   public string[] MayOf(string top){ string[] v; if(May.TryGetValue(top,out v)) return v; var last=May.Values.LastOrDefault(); return new[]{Clean(top),"","",last==null?"":last[3],last==null?"":last[4],last==null?"":last[5]}; } // nguoi ky lay theo may gan nhat
   public string[] CumOf(Node n){ string[] v; if(Cum.TryGetValue(n.Sys,out v)) return v; string t=Clean(n.Name); return new[]{t,Short(t),"1"}; }
   // "05. Cum_dap.1" -> "Cum dap"
-  public static string Clean(string n){ return Regex.Replace(Regex.Replace(Gom.Base(n),@"^\d+\s*\.\s*",""),"[._]+"," ").Trim(); }
+  public static string Clean(string n){ n=Regex.Replace(Gom.BoDuoi(Gom.Base(n)),@"\.(stp|step|igs|iges|x_t|x_b)$","",RegexOptions.IgnoreCase); return Regex.Replace(Regex.Replace(n,@"^(\d+\s*\.\s*)+",""),"[._]+"," ").Trim(); }
   // "Cum uon ngang 2" -> UN2 : chu cai dau moi tu, bo tu "cum", giu so
   public static string Short(string t){ var b=new StringBuilder(); foreach(var raw in t.Split(' ','-')){ string w=Regex.Replace(raw.Replace('đ','d').Replace('Đ','D').Normalize(NormalizationForm.FormD),@"\p{Mn}",""); if(w==""||w.Equals("cum",StringComparison.OrdinalIgnoreCase)) continue; if(char.IsDigit(w[0])) b.Append(Regex.Match(w,@"^\d+").Value); else if(char.IsLetter(w[0])){ b.Append(char.ToUpperInvariant(w[0])); b.Append(Regex.Match(w,@"\d+$").Value); } } return b.ToString(); }
   public static string DrawNo(KRow r){ return r.Ma==""?"":r.Ma+(r.Rev==""?"":"-"+r.Rev); }
@@ -49,7 +49,7 @@ public class KhungForm : Form {
     foreach(int i in new[]{0,4,5,8,9,10}){ g.Columns[i].ReadOnly=true; g.Columns[i].DefaultCellStyle.ForeColor=Ui.Grey; } foreach(DataGridViewColumn c in g.Columns) c.SortMode=DataGridViewColumnSortMode.NotSortable;
     g.KeyDown+=(o,e)=>{ if(e.Control&&e.KeyCode==Keys.V){ try{ Paste(Clipboard.GetText()); }catch(Exception){ } e.Handled=true; } else if(e.KeyCode==Keys.Delete){ foreach(DataGridViewCell c in g.SelectedCells) if(!c.ReadOnly) c.Value=""; e.Handled=true; } };
     var ok=new Btn{Text="Lưu và cập nhật bản vẽ",Kind=0}; var no=new Btn{Text="Đóng",DialogResult=DialogResult.Cancel}; CancelButton=no; Controls.AddRange(new Control[]{num,re,tip,g,info,ok,no});
-    Action lay=()=>{ int w=ClientSize.Width,h=ClientSize.Height; g.Bounds=new Rectangle(Z(16),Z(156),w-Z(32),h-Z(156)-Z(76)); info.Bounds=new Rectangle(Z(16),h-Z(70),w-Z(350),Z(64)); ok.Bounds=new Rectangle(w-Z(16)-Z(190),h-Z(56),Z(190),Z(38)); no.Bounds=new Rectangle(w-Z(16)-Z(290),h-Z(56),Z(92),Z(38)); }; Resize+=delegate{ lay(); }; lay();
+    Action lay=()=>{ int w=ClientSize.Width,h=ClientSize.Height; int tr=Z(156)+(bar.On?Z(40):0); bar.Bounds=new Rectangle(Z(16),Z(156),w-Z(32),Z(36)); g.Bounds=new Rectangle(Z(16),tr,w-Z(32),h-tr-Z(76)); info.Bounds=new Rectangle(Z(16),h-Z(70),w-Z(350),Z(64)); ok.Bounds=new Rectangle(w-Z(16)-Z(190),h-Z(56),Z(190),Z(38)); no.Bounds=new Rectangle(w-Z(16)-Z(290),h-Z(56),Z(92),Z(38)); }; Resize+=delegate{ lay(); }; lay();
     foreach(var b in new[]{DuAn,MaCum,TenCum,Rev}) b.TextChanged+=delegate{ Hint(); };
     cum.SelectedIndexChanged+=delegate{ t.Stop(); Keep(); Show((Item)cum.SelectedItem); }; So.TextChanged+=delegate{ if(cur!=null&&g.Rows.Count==rows.Count) for(int i=0;i<rows.Count;i++) g.Rows[i].Cells[4].Value=QS(rows[i]); }; Qt.SelectedIndexChanged+=delegate{ So.Enabled=!Whole; if(cur==null) return; Keep(); Paint2(); QTell(); };
     g.CurrentCellChanged+=delegate{ LoSync(); }; g.CellEndEdit+=(o,e)=>{ if(cur!=null&&e.ColumnIndex==1&&e.RowIndex<rows.Count) Moved(rows[e.RowIndex],T(g.Rows[e.RowIndex].Cells[1].Value)); };
@@ -58,8 +58,12 @@ public class KhungForm : Form {
       try{ Clipboard.SetText(cmd); }catch(Exception){ } t.Start(); string them=(dup.Length>0?"\nChú ý: Draw No bị trùng: "+string.Join(", ",dup):nul>0?"\nCòn "+nul+" dòng của cụm này chưa có Draw No.":""); var mau=dup.Length+nul>0?Amber:Ui.Green; string noi=cur.M.Label.Split('·')[0].Trim(), tc=T(TenCum.Text); Tell("Đã lưu, đang gửi vào Creo…"+them,Ui.Grey); Noi.Gui(this,guiCmd(cur.M),n=>{ if(!t.Enabled) return; Tell((n>0?"✓  Đã lưu và gửi vào "+noi+". Bản vẽ của cụm “"+tc+"” phải đang mở ở đó.":"✓  Đã lưu, đã sao chép lệnh. Mở bản vẽ của cụm “"+tc+"” trong "+noi+", dán lệnh vào ô nhập lệnh rồi Enter.")+them,mau); }); };
     t.Interval=1000; t.Tick+=delegate{ if(cur==null) return; Keep(); string r=state(cur.M,cur.C,rows); if(r!=null){ t.Stop(); Paint2(); Tell(r,r.StartsWith("✓")?Ui.Green:Color.Firebrick); } }; FormClosed+=delegate{ if(cur!=null){ Keep(); save(cur.M,cur.C,null,1); } t.Dispose(); };
     // mo san cum co it nhat 1 chi tiet nam sau cap may, neu co
-    int first=0; for(int i=0;i<cum.Items.Count;i++) if(((Item)cum.Items[i]).C.N!=((Item)cum.Items[i]).M.Asm[0]){ first=i; break; } cum.SelectedIndex=first;
+    int first=0; for(int i=0;i<cum.Items.Count;i++){ var it=(Item)cum.Items[i]; if(it.C.N!=it.M.Asm[0]&&ld(it.M,it.C).Count>0){ first=i; break; } } cum.SelectedIndex=first;
   }
+  // Chon san cum cua ban ve dang mo. Khong thay thi bao
+  ThanhChua bar=new ThanhChua(); public ThanhChua Bar{ get{ return bar; } }
+  public void ChonTheo(List<string> sys,int soTo){ int i=ThanhChua.Tim(cum.Items.Cast<Item>().Select(x=>x.C).ToList(),sys); if(i>=0) cum.SelectedIndex=i; else if(soTo>0) Tell("Bản vẽ đang mở không gắn với chi tiết 3D nào trong Creo này. Hãy nạp cả 3D của bản vẽ rồi bấm lại.",Amber); }
+  public void NoiChua(Func<KMay,KCum,List<string>> dem,Action<KMay,KCum> xep){ Controls.Add(bar); Action xem=()=>{ bar.Dat(cur==null?new List<string>():dem(cur.M,cur.C)); OnResize(EventArgs.Empty); }; cum.SelectedIndexChanged+=delegate{ xem(); }; bar.Bam=()=>{ xep(cur.M,cur.C); Keep(); Show(cur); xem(); }; xem(); }
   void Tell(string s,Color c){ info.Text=s; info.ForeColor=c; }
   int N(){ int q; return int.TryParse(So.Text.Trim(),out q)&&q>0?q:1; }
   static string T(object v){ return (""+v).Trim().Replace("\t"," ").Replace("\r"," ").Replace("\n"," "); }
@@ -144,4 +148,14 @@ public class KhungForm : Form {
     for(int i=0;i<ls.Length&&r0+i<g.Rows.Count;i++){ var f=ls[i].Split('\t'); for(int k=0;k<f.Length&&c0+k<g.Columns.Count;k++) if(!g.Columns[c0+k].ReadOnly) g.Rows[r0+i].Cells[c0+k].Value=f[k].Trim(); }
   }
   public DataGridView Grid{ get{ return g; } } public ComboBox Cum{ get{ return cum; } } public void Press(string b){ foreach(Control c in Controls) if(c is Btn&&c.Text==b) ((Btn)c).PerformClick(); } public string Info{ get{ return info.Text; } }
+}
+// Thanh nhac chi tiet chua phan loai cua cum dang chon, bam 1 lan la tinh het la gia cong
+public class ThanhChua : Panel {
+  Label l=new Label(); Btn b=new Btn(); public Action Bam; public string Chu{ get{ return on?l.Text:""; } } bool on; public bool On{ get{ return on; } }
+  public ThanhChua(){ BackColor=Color.FromArgb(255,243,224); Visible=false; l.ForeColor=Color.FromArgb(140,74,0); l.TextAlign=ContentAlignment.MiddleLeft; l.AutoEllipsis=true; b.Text="Tính hết là gia công"; b.Font=Wizard.Fnt("Segoe UI",9f); b.Click+=delegate{ if(Bam!=null) Bam(); }; Controls.Add(l); Controls.Add(b); Resize+=delegate{ int bw=Wizard.Z(158); b.Bounds=new Rectangle(Width-bw-Wizard.Z(4),Wizard.Z(3),bw,Height-Wizard.Z(6)); l.Bounds=new Rectangle(Wizard.Z(10),0,Math.Max(10,Width-bw-Wizard.Z(24)),Height); }; }
+  public void Dat(List<string> t){ on=t.Count>0; Visible=on; l.Text=t.Count+" loại chưa phân loại nên chưa có trong bảng: "+string.Join(", ",t.ToArray()); }
+  public void An1(){ b.PerformClick(); }
+  // cum nho nhat chua nhieu chi tiet cua ban ve nhat; -1 neu khong co
+  public static int Tim(List<KCum> l,List<string> sys){ var s=new HashSet<string>(sys.Where(x=>x!="")); if(s.Count==0) return -1; int best=-1,bn=0,bs=0; for(int i=0;i<l.Count;i++){ var t=new HashSet<string>(); Nhat(l[i].N,t); int n=t.Count(x=>s.Contains(x)); if(n>bn||n==bn&&n>0&&t.Count<bs){ best=i; bn=n; bs=t.Count; } } return best; }
+  static void Nhat(Node n,HashSet<string> t){ t.Add(n.Sys); if(n.Sys2!="") t.Add(n.Sys2); foreach(var c in n.Kids) Nhat(c,t); }
 }

@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.5.1.0")]
-[assembly: AssemblyFileVersion("1.5.1.0")]
+[assembly: AssemblyVersion("1.5.2.0")]
+[assembly: AssemblyFileVersion("1.5.2.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -374,10 +374,16 @@ public class Wizard : Form {
   // --- Khung ten 2D
   static void Keys2(Node n,HashSet<string> o){ o.Add(n.Key); foreach(var k in n.Kids) Keys2(k,o); }
   List<Row> KhungBom(Node n,HashSet<string> on,string cls="GC"){ var one=new Session{Id="x",Label=""}; one.Root.Key="x"; one.Root.Kids.Add(n); return Bom.Build(new[]{one},on,false,Pend).Where(b=>b.Size==0&&b.Ids.Count>0&&Kinds.Of(b)==cls).ToList(); }
+  // Mo tu nut trong Creo thi chi lay dung phien Creo do. toVe: cac to cua ban ve dang mo (ten to, ma 3D, ten 3D, P/A)
+  bool chiPhien; List<string[]> toVe=new List<string[]>(); int coVe=-1;
+  List<string> ChuaLoai(KMay m,KCum c){ var on=new HashSet<string>(); Keys2(c.N,on); return KhungBom(c.N,on,"").Select(b=>Gom.BoDuoi(Gom.Base(b.Name))).Distinct().OrderBy(z=>z).ToList(); }
+  void XepGC(KMay m,KCum c){ var on=new HashSet<string>(); Keys2(c.N,on); foreach(var b in KhungBom(c.N,on,"")) Kinds.Hand[Loai.Key(b)]="GC"; SaveKinds(); if(Step==3) Fill(); }
+  // Chi tiet da co to ban ve la hang gia cong, tru khi nguoi dung da tu xep loai
+  public int LoaiTheoVe(Session s){ var co=new HashSet<string>(toVe.Where(z=>z[3]=="P"&&z[1]!="").Select(z=>z[1])); if(co.Count==0) return 0; var on=new HashSet<string>(); Keys2(s.Root,on); int n=0; foreach(var b in Bom.Build(new[]{s},on,false,Pend)) if(b.Size==0&&b.Ids.Overlaps(co)&&!Kinds.Hand.ContainsKey(Loai.Key(b))&&Kinds.Of(b)!="GC"){ Kinds.Hand[Loai.Key(b)]="GC"; n++; } if(n>0){ SaveKinds(); if(Step==3) Fill(); } return n; }
   public List<KMay> KhungData(){
-    var o=new List<KMay>(); foreach(var s in Sess) foreach(var top in s.Root.Kids.Where(k=>!k.Part)){
+    var o=new List<KMay>(); foreach(var s in Sess.Where(z=>!chiPhien||z.Id==uu)) foreach(var top in s.Root.Kids.Where(k=>!k.Part)){
       var m=new KMay{Id=s.Id,Top=top.Name,Label=s.Label+" · "+top.Name}; m.Asm.Add(top); m.Asm.AddRange(Asms(top)); foreach(var x in m.Asm.Concat(Gom.Parts(top))){ int c; m.Count.TryGetValue(x.Sys,out c); m.Count[x.Sys]=c+1; }
-      var on=new HashSet<string>(); Keys2(top,on); AddCum(m,top,0,new HashSet<string>(KhungBom(top,on).Select(x=>x.Ids.First())),s.Label+" · "); if(m.Cums.Count>0) o.Add(m); }
+      var on=new HashSet<string>(); Keys2(top,on); AddCum(m,top,0,new HashSet<string>(KhungBom(top,on).Concat(KhungBom(top,on,"")).SelectMany(x=>x.Ids)),s.Label+" · "); if(m.Cums.Count>0) o.Add(m); }
     return o.OrderBy(m=>m.Id==uu?0:1).ToList();
   }
   public List<KRow> KhungRows(KMay m,KCum c){
@@ -425,8 +431,9 @@ public class Wizard : Form {
   public string KhungCmd{ get{ return "(load \""+Fwd+"/"+LspKt+"\")"; } }
   // Lenh chi chay trong dung Creo co ma phien nay, cac Creo khac bo qua
   string Rieng(KMay m){ File.WriteAllText(P(LspTd),"(in-package :ts-tools)\r\n(defvar *ts-id* nil)\r\n(when (equal *ts-id* \""+m.Id.Substring(6)+"\") (load \""+Fwd+"/"+LspKt+"\"))\r\n",new UTF8Encoding(false)); return "(load \""+Fwd+"/"+LspTd+"\")"; }
-  public KhungForm MakeKhung(){ KhungForm.guiCmd=Rieng; var l=KhungData(); return l.Count==0?null:new KhungForm(l,Khung,KhungCmd,KhungRows,(m,c,r,n)=>{ try{ SaveKhung(m,c,r,n); }catch(Exception e){ lastError=e.Message; MessageBox.Show(this,"Không lưu được: "+e.Message,"Khung tên"); } },ReadSheets); }
-  void OpenKhung(){ try{ using(var f=MakeKhung()){ if(f==null) Say("Chưa có chi tiết nào thuộc loại Gia công. Hãy phân loại trước.",Color.Firebrick); else Hien(f); } }catch(Exception e){ lastError=e.Message; Say("Không mở được khung tên: "+e.Message,Color.Firebrick); } }
+  public KhungForm MakeKhung(){ KhungForm.guiCmd=Rieng; var l=KhungData(); return l.Count==0?null:NoiK(new KhungForm(l,Khung,KhungCmd,KhungRows,(m,c,r,n)=>{ try{ SaveKhung(m,c,r,n); }catch(Exception e){ lastError=e.Message; MessageBox.Show(this,"Không lưu được: "+e.Message,"Khung tên"); } },ReadSheets)); }
+  KhungForm NoiK(KhungForm f){ f.NoiChua(ChuaLoai,XepGC); if(chiPhien&&coVe>=0) f.ChonTheo(toVe.Select(z=>z[1]).ToList(),toVe.Count); return f; }
+  void OpenKhung(){ try{ using(var f=MakeKhung()){ if(f==null) Say("Model này không có chi tiết nào để ra bản vẽ hoặc gửi gia công. Nếu tool xếp nhầm, hãy bấm Phân loại trong Creo rồi chọn Gia công.",Color.Firebrick); else Hien(f); } }catch(Exception e){ lastError=e.Message; Say("Không mở được khung tên: "+e.Message,Color.Firebrick); } }
   // --- Xuat STEP / DXF gui gia cong
   void DelTmp(string d){ try{ if(Directory.Exists(d)){ foreach(var f in Directory.GetFiles(d,"*.*").Where(x=>x.EndsWith(".stp")||x.EndsWith(".dxf"))) File.Delete(f); if(Directory.GetFileSystemEntries(d).Length==0) Directory.Delete(d); } }catch(Exception e){ lastError=e.Message; } }
   public List<XRow> XuatRows(KMay m,KCum c){
@@ -442,10 +449,10 @@ public class Wizard : Form {
     var xf=new XuatForm(l,XuatRows,dest,(m,c)=>{ var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); return (v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]+" ")+(cu[0]==""?KhungStore.Clean(c.N.Name):cu[0]); },
       j=>{ Del(XF("kqxuat_",j)); Del(XF("renxuat_",j)); DelTmp(XTmp(j)); Directory.CreateDirectory(XTmp(j)); File.WriteAllText(XF("xuat_",j),Xuat.JobText(j),new UTF8Encoding(false)); return XuatCmd; },
       j=>HetFile(XF("kqxuat_",j)),j=>HetFile(XF("renxuat_",j)),
-      XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")),()=>Xuat.R.Save(P("bang_ren.txt"))); if(!KhongHoi) xf.TheoDuAn(m=>{ string e; return DuCua(new[]{m.Top},"Gui gia cong",out e); },m=>NoiLuu(new List<string>{m.Top},"Gui gia cong",true)); return xf;
+      XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")),()=>Xuat.R.Save(P("bang_ren.txt"))); if(!KhongHoi) xf.TheoDuAn(m=>{ string e; return DuCua(new[]{m.Top},"Gui gia cong",out e); },m=>NoiLuu(new List<string>{m.Top},"Gui gia cong",true)); xf.NoiChua(ChuaLoai,XepGC); if(chiPhien&&coVe>=0) xf.ChonTheo(toVe.Select(z=>z[1]).ToList(),toVe.Count); return xf;
   }
   void OpenXuat(){ OpenXuat(null); }
-  void OpenXuat(bool? hai){ try{ using(var f=MakeXuat()){ if(f==null) Say("Chưa có chi tiết nào thuộc loại Gia công. Hãy phân loại trước.",Color.Firebrick); else { if(hai!=null) f.CheDo(hai.Value); Hien(f); foreach(var s in Sess) DelTmp(P("xuat_"+s.Id.Substring(6))); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được mục xuất file: "+e.Message,Color.Firebrick); } }
+  void OpenXuat(bool? hai){ try{ using(var f=MakeXuat()){ if(f==null) Say("Model này không có chi tiết nào để ra bản vẽ hoặc gửi gia công. Nếu tool xếp nhầm, hãy bấm Phân loại trong Creo rồi chọn Gia công.",Color.Firebrick); else { if(hai!=null) f.CheDo(hai.Value); Hien(f); foreach(var s in Sess) DelTmp(P("xuat_"+s.Id.Substring(6))); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được mục xuất file: "+e.Message,Color.Firebrick); } }
   // --- Vat lieu
   void LoadMats(){ try{ Mats=MatLib.Load(P("vat_lieu.txt")); }catch(Exception e){ lastError=e.Message; Mats=MatLib.Default(); } string old=pick.Text; pick.Items.Clear(); foreach(var m in Mats) pick.Items.Add(m.Name); pick.Text=old;
     Pend.Clear(); try{ if(File.Exists(P("cho_ghi.txt"))) foreach(var l in Session.Decode(File.ReadAllBytes(P("cho_ghi.txt"))).Split('\n')){ var f=l.TrimEnd('\r').Split('\t'); if(f.Length==2&&f[0]!="") Pend[f[0]]=f[1]; } }catch(Exception e){ lastError=e.Message; } }
@@ -511,7 +518,7 @@ public class Wizard : Form {
   public void GhiExe(){ try{ if(!Directory.Exists(Dir)||!File.Exists(P(Lsp))) return; File.WriteAllText(P("tkc_exe.txt"),Application.ExecutablePath.Replace('\\','/')+"\r\n",new UTF8Encoding(false)); if(!File.Exists(P("vat_lieu.txt"))) MatLib.Save(P("vat_lieu.txt"),Mats); }catch(Exception e){ lastError=e.Message; } }
   // Yeu cau tu nut tren tab TKC trong Creo: viec <tab> ma phien
   string uu="", dangLam="", sai=null; public bool An; Update moi; public string Loi{ get{ return lastError; } } // An: chay ngam, chi hien dung cua so duoc goi tu Creo
-  string[] DocYeuCau(){ string f=P("yeu_cau.txt"), t=HetFile(f); if(t==null||(DateTime.UtcNow-File.GetLastWriteTimeUtc(f)).TotalMinutes>2) return null; var l=t.Split('\n').Select(q=>q.TrimEnd('\r').Split('\t')).ToList(); return l[0].Length==2&&l[0][1]!=""?l[0].Concat(l.Where(q=>q.Length==2&&q[0]=="C").Select(q=>q[1])).ToArray():null; }
+  string[] DocYeuCau(){ string f=P("yeu_cau.txt"), t=HetFile(f); if(t==null||(DateTime.UtcNow-File.GetLastWriteTimeUtc(f)).TotalMinutes>2) return null; var l=t.Split('\n').Select(q=>q.TrimEnd('\r').Split('\t')).ToList(); toVe=l.Where(q=>q.Length==5&&q[0]=="S").Select(q=>q.Skip(1).ToArray()).ToList(); var v=l.FirstOrDefault(q=>q.Length==2&&q[0]=="V"); coVe=v==null?-1:v[1]=="1"?1:0; return l[0].Length==2&&l[0][1]!=""?l[0].Concat(l.Where(q=>q.Length==2&&q[0]=="C").Select(q=>q[1])).ToArray():null; }
   public string PhienYeuCau(){ try{ var x=DocYeuCau(); if(x==null) return null; An=x[0]!="MO"; return "phien_"+x[1]; }catch(Exception e){ lastError=e.Message; return null; } }
   // Chay ngam: cua so chinh trong suot, van co tren thanh tac vu de bam vao la hien cua so con
   public void ChayNgam(){ Opacity=0; Shown+=delegate{ NangTuNoi(); string src=Src; ThreadPool.QueueUserWorkItem(delegate{ try{ var u=Updater.Check(src); if(u.Ver>Updater.Current) moi=u; }catch(Exception){ } }); Poll(); if(dangLam==""&&!IsDisposed) BeginInvoke((MethodInvoker)Xong); }; }
@@ -527,8 +534,11 @@ public class Wizard : Form {
     if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
     dangLam=x[0]; BeginInvoke((MethodInvoker)delegate{ sai=null; try{ if(cay&&s==null) Say("Creo đã gửi yêu cầu nhưng phần mềm chưa đọc được dữ liệu. Hãy bấm lại nút trong Creo.",Color.Firebrick); else Lam(x,s); }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
       dangLam=""; if(An){ if(sai!=null) MessageBox.Show(this,sai,App.Name); if(x[0]!="CAPNHAT") Xong(); } }); return true; }
-  void Lam(string[] x,Session s){
+  void Lam(string[] x,Session s){ chiPhien=s!=null&&x[0]!="MO"; try{ Lam2(x,s); } finally{ chiPhien=false; } }
+  void Lam2(string[] x,Session s){
+    if(x[0]=="XUAT2D"&&coVe==0){ Say("Chưa mở bản vẽ nào trong Annotation.",Color.Firebrick); return; }
     if(s!=null){ if(Step!=3) Go(3); if(x[0]!="EXCEL"&&x[0]!="DUAN"){ var nut=tree.Nodes.Cast<TreeNode>().FirstOrDefault(t=>(string)t.Tag==s.Root.Key); if(nut!=null&&!nut.Checked&&!Each(nut.Nodes).Any(t=>t.Checked)){ busy=true; nut.Checked=true; Cascade(nut,true); busy=false; Fill(); } } }
+    if(s!=null&&coVe==1&&(x[0]=="KHUNG"||x[0]=="XUAT2D")) LoaiTheoVe(s);
     switch(x[0]){
       case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
       case "DUAN": NoiLuu(s.Root.Kids.Where(k=>!k.Part).Concat(s.Root.Kids).Select(k=>k.Name).Take(1).ToList(),null,true); break;

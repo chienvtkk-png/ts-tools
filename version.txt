@@ -1,5 +1,6 @@
-1.5.1
-57597266770b3fa9e2cf457cdf5ed36003e9ed95f07d23715762fb50cd8c8ab6
-Khung tên 2D và Xuất DXF bản vẽ chuyển sang tab TKC bên Annotation. Bên Modeling còn phần 3D.
-Thêm nút Ghi thao tác bên Annotation.
+1.5.2
+482ce917111660f814a2d547b9af9dfba0c2b00823189430f5a025611a12c627
+Khung tên và Xuất DXF bản vẽ tự chọn đúng cụm của bản vẽ đang mở. Chi tiết đã có tờ bản vẽ được tính là gia công.
+Báo chi tiết chưa phân loại ngay trong cửa sổ, bấm một lần là xong.
+Phần 2D chuyển sang tab TKC bên Annotation. Excel gộp 1 trang có cột Trạng thái.
 Sau khi cập nhật, đóng Creo rồi mở lại một lần.

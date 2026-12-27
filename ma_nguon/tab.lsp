@@ -7,6 +7,7 @@
 (use-package :oli)
 
 (defvar *ts-tab-ok* nil)
+(defvar *ts-lib* nil)
 (defvar *ts-vl-cu* nil)          ; vat lieu dung lan truoc
 
 ;; "G#e1#n" -> chu co dau
@@ -168,7 +169,23 @@
     nil))
 
 ;; Ghi yeu cau roi goi phan mem. cay = t: doc cay cua Creo nay truoc. cum: cac cum da chon
-(defun ts-tab-mo (viec &optional (cay t) (cum nil))
+;; Cac to cua ban ve dang mo: (ten-to ma-noi-dung ten-3D loai), nil neu khong mo ban ve
+(defun ts-to-ve ()
+  (let ((out nil) (o nil))
+    (when (and (find-package "DOCU") (ts-goi "SD-AM-INQ-DRAWING-NO"))
+      (let ((*ts-lib* t)) (load "@DIR@/ts_khung_ten.lsp"))
+      (dolist (sh (ts-goi "SD-AM-INQ-ALL-SHEETS"))
+        (setq o (ts-kt-owner sh))
+        (push (list (sd-am-inq-name sh)
+                    (if o (sd-inq-obj-contents-sysid o) "")
+                    (if o (sd-inq-obj-basename o) "")
+                    (if (and o (sd-inq-part-p o)) "P" "A"))
+              out)))
+    (nreverse out)))
+
+
+;; ve = t: gui kem cac to ban ve dang mo
+(defun ts-tab-mo (viec &optional (cay t) (cum nil) (ve nil))
   (let ((exe (ts-doc-dong "@DIR@/tkc_exe.txt")) (tab (code-char 9)))
     (cond ((or (null exe) (equal exe "") (null (probe-file exe)))
            (ts-bao (ts-vn "Không tìm thấy TKC Design Tools. Hãy mở phần mềm một lần rồi bấm lại.")))
@@ -176,11 +193,15 @@
            (when cay (load "@DIR@/ts_doc_cum.lsp"))
            (if (and cay (null (ts-roots)))
                (ts-bao (ts-vn "Chưa có model nào trong Creo này."))
-             (progn
+             (let ((to (if ve (ts-to-ve) nil)))
                (with-open-file (s "@DIR@/yeu_cau.txt" :direction :output :if-exists :supersede
                                   :if-does-not-exist :create :external-format :utf-8)
                  (format s "~A~A~A~%" viec tab (if cay *ts-id* "0"))
                  (dolist (c cum) (format s "C~A~A~%" tab (sd-inq-obj-contents-sysid c)))
+                 (when ve
+                   (format s "V~A~A~%" tab (if to "1" "0"))
+                   (dolist (x to)
+                     (format s "S~A~A~A~A~A~A~A~A~%" tab (first x) tab (second x) tab (third x) tab (fourth x))))
                  (format s "HET~%"))
                (ts-goi "SD-SHELL-EXECUTE" "open" exe nil nil 5)))))))
 
@@ -197,13 +218,13 @@
 ;; ---------------------------------------------------------------- tab
 ;; moi nhom: (ma ten nut...), moi nut: (ma ten lenh hinh mo-ta to?)
 (defun ts-nut-khung ()
-  (list "KhungTen" (ts-vn "Khung tên 2D") '(ts-tools::ts-tab-mo "KHUNG") "Annotation/Drawing/modify_frametype"
+  (list "KhungTen" (ts-vn "Khung tên 2D") '(ts-tools::ts-tab-mo "KHUNG" t nil t) "Annotation/Drawing/modify_frametype"
         (ts-vn "Đặt mã bản vẽ và điền khung tên") t))
 (defun ts-nut-xuat ()
-  (list "Xuat" (ts-vn "Xuất STEP, DXF cắt") '(ts-tools::ts-tab-mo "XUAT") "Annotation/Filing/save_sheet_dxf"
+  (list "Xuat" (ts-vn "Xuất STEP, DXF cắt") '(ts-tools::ts-tab-mo "XUAT") "SolidDesigner/Filing/save_step"
         (ts-vn "Xuất file gửi gia công theo cụm, có trải tấm") t))
 (defun ts-nut-dxf-2d ()
-  (list "XuatDxf2D" (ts-vn "Xuất DXF bản vẽ") '(ts-tools::ts-tab-mo "XUAT2D") "Annotation/Filing/save_sheet_dxf"
+  (list "XuatDxf2D" (ts-vn "Xuất DXF bản vẽ") '(ts-tools::ts-tab-mo "XUAT2D" t nil t) "Annotation/Filing/save_drawing"
         (ts-vn "Xuất từng tờ bản vẽ ra DXF, tên file theo Draw No") t))
 (defun ts-nut-excel ()
   (list "ExcelMay" (ts-vn "Excel cả máy") '(ts-tools::ts-tab-mo "EXCEL") "SolidDesigner/Bom/am_bom_table"
@@ -212,7 +233,7 @@
   (list "DuAn" (ts-vn "Thư mục dự án") '(ts-tools::ts-tab-mo "DUAN") "SolidDesigner/Filing/database"
         (ts-vn "Chọn thư mục dự án để lưu Excel, STEP, DXF của model này") nil))
 (defun ts-nut-cap-nhat ()
-  (list "CapNhat" (ts-vn "Cập nhật") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/Help/WhatsNew"
+  (list "CapNhat" (ts-vn "Cập nhật") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/ModelManager/refresh"
         (ts-vn "Kiểm tra bản mới của TKC Design Tools") nil))
 
 (defun ts-tab-3d-ds ()
