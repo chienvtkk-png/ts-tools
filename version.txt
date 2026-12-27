@@ -1,6 +1,5 @@
-1.5.2
-482ce917111660f814a2d547b9af9dfba0c2b00823189430f5a025611a12c627
-Khung tên và Xuất DXF bản vẽ tự chọn đúng cụm của bản vẽ đang mở. Chi tiết đã có tờ bản vẽ được tính là gia công.
-Báo chi tiết chưa phân loại ngay trong cửa sổ, bấm một lần là xong.
-Phần 2D chuyển sang tab TKC bên Annotation. Excel gộp 1 trang có cột Trạng thái.
+1.6
+368a3eeff8e5be53f694ce18ed7ec6475336e522dd1cdcd890ad60e75ec38446
+Sắp xếp lại tab TKC: bên 3D còn 8 nút, bên 2D còn 3 nút.
+Thư mục dự án, thư viện, quy tắc, hệ số K, bảng ren, cập nhật gom vào một nút Cài đặt.
 Sau khi cập nhật, đóng Creo rồi mở lại một lần.

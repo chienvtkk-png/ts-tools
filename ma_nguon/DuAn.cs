@@ -19,7 +19,7 @@ public class DuAnForm : Form {
   // con: thu muc con (BOM, Gui gia cong). null = chi khai bao du an cho model
   public DuAnForm(DuAn d,List<string> tp,string sub,string loi){
     Func<int,int> Z=Wizard.Z; D=d; tops=tp; con=sub; Text=sub==null?"Thư mục dự án":"Lưu vào dự án nào?"; Font=Wizard.Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; AutoScaleMode=AutoScaleMode.None; ClientSize=new Size(Z(760),Z(440)); FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=MinimizeBox=false; ShowInTaskbar=false; StartPosition=FormStartPosition.CenterParent;
-    Controls.Add(new Label{Text="Model: "+string.Join(", ",tp.ToArray()),Font=Wizard.Fnt("Segoe UI",10.5f,FontStyle.Bold),AutoEllipsis=true,Bounds=new Rectangle(Z(16),Z(12),Z(728),Z(26))});
+    Controls.Add(new Label{Text=tp.Count==0?"Chưa mở model nào, chỉ sửa danh sách dự án":"Model: "+string.Join(", ",tp.ToArray()),Font=Wizard.Fnt("Segoe UI",10.5f,FontStyle.Bold),AutoEllipsis=true,Bounds=new Rectangle(Z(16),Z(12),Z(728),Z(26))});
     Controls.Add(new Label{Text="Bấm vào dự án của model này. Chưa có thì bấm Thêm dự án rồi chọn thư mục dự án trên máy.",ForeColor=Ui.Grey,Bounds=new Rectangle(Z(16),Z(38),Z(728),Z(24))});
     Wizard.Setup(g,new[]{"Dự án","Thư mục trên máy"},new[]{-34,-66}); g.ReadOnly=false; g.MultiSelect=false; g.SelectionMode=DataGridViewSelectionMode.FullRowSelect; g.EditMode=DataGridViewEditMode.EditOnKeystrokeOrF2; g.Bounds=new Rectangle(Z(16),Z(68),Z(728),Z(204)); foreach(var x in d.L) g.Rows.Add(x[0],x[1]);
     var add=new Btn{Text="Thêm dự án",Kind=1,Bounds=new Rectangle(Z(16),Z(282),Z(118),Z(34))}; var del=new Btn{Text="Bỏ khỏi danh sách",Kind=1,Bounds=new Rectangle(Z(142),Z(282),Z(158),Z(34))}; var tip=new Label{Text="Bấm đúp để sửa tên hoặc đường dẫn.",ForeColor=Ui.Grey,TextAlign=ContentAlignment.MiddleLeft,Bounds=new Rectangle(Z(312),Z(282),Z(432),Z(34))};
@@ -30,7 +30,7 @@ public class DuAnForm : Form {
     del.Click+=delegate{ if(g.CurrentRow!=null){ g.Rows.Remove(g.CurrentRow); Den(); } };
     kh.Click+=delegate{ string p=Duyet(); if(!string.IsNullOrEmpty(p)){ KetQua=p; DialogResult=DialogResult.OK; } };
     ok.Click+=delegate{ Luu(); }; g.CellDoubleClick+=(o,e)=>{ if(e.RowIndex>=0&&!g.IsCurrentCellInEditMode) g.BeginEdit(true); }; g.SelectionChanged+=delegate{ Den(); }; g.CellValueChanged+=delegate{ Den(); };
-    var cu=tp.Select(t=>d.Cua(t)).FirstOrDefault(x=>x!=null); string c0=cu!=null?cu[0]:d.Doan(tp[0]); Shown+=delegate{ for(int i=0;i<g.Rows.Count;i++) if(""+g.Rows[i].Cells[0].Value==c0){ Chon(i); return; } Den(); };
+    var cu=tp.Select(t=>d.Cua(t)).FirstOrDefault(x=>x!=null); string c0=cu!=null?cu[0]:d.Doan(tp.Count==0?"":tp[0]); Shown+=delegate{ for(int i=0;i<g.Rows.Count;i++) if(""+g.Rows[i].Cells[0].Value==c0){ Chon(i); return; } Den(); };
   }
   void Chon(int i){ g.ClearSelection(); g.CurrentCell=g.Rows[i].Cells[0]; g.Rows[i].Selected=true; Den(); }
   string Thu(){ return g.CurrentRow==null?"":(""+g.CurrentRow.Cells[1].Value).Trim().Trim('"').Trim(); }

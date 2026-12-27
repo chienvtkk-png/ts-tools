@@ -184,19 +184,19 @@
     (nreverse out)))
 
 
-;; ve = t: gui kem cac to ban ve dang mo
+;; cay = t: phai co model; cay = :neu-co: co thi gui, khong co cung mo. ve = t: gui kem cac to ban ve dang mo
 (defun ts-tab-mo (viec &optional (cay t) (cum nil) (ve nil))
   (let ((exe (ts-doc-dong "@DIR@/tkc_exe.txt")) (tab (code-char 9)))
     (cond ((or (null exe) (equal exe "") (null (probe-file exe)))
            (ts-bao (ts-vn "Không tìm thấy TKC Design Tools. Hãy mở phần mềm một lần rồi bấm lại.")))
           (t
            (when cay (load "@DIR@/ts_doc_cum.lsp"))
-           (if (and cay (null (ts-roots)))
+           (if (and (eq cay t) (null (ts-roots)))
                (ts-bao (ts-vn "Chưa có model nào trong Creo này."))
              (let ((to (if ve (ts-to-ve) nil)))
                (with-open-file (s "@DIR@/yeu_cau.txt" :direction :output :if-exists :supersede
                                   :if-does-not-exist :create :external-format :utf-8)
-                 (format s "~A~A~A~%" viec tab (if cay *ts-id* "0"))
+                 (format s "~A~A~A~%" viec tab (if (and cay (ts-roots)) *ts-id* "0"))
                  (dolist (c cum) (format s "C~A~A~%" tab (sd-inq-obj-contents-sysid c)))
                  (when ve
                    (format s "V~A~A~%" tab (if to "1" "0"))
@@ -229,51 +229,32 @@
 (defun ts-nut-excel ()
   (list "ExcelMay" (ts-vn "Excel cả máy") '(ts-tools::ts-tab-mo "EXCEL") "SolidDesigner/Bom/am_bom_table"
         (ts-vn "Xuất danh sách chi tiết của cả model ra Excel") t))
-(defun ts-nut-du-an ()
-  (list "DuAn" (ts-vn "Thư mục dự án") '(ts-tools::ts-tab-mo "DUAN") "SolidDesigner/Filing/database"
-        (ts-vn "Chọn thư mục dự án để lưu Excel, STEP, DXF của model này") nil))
-(defun ts-nut-cap-nhat ()
-  (list "CapNhat" (ts-vn "Cập nhật") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/ModelManager/refresh"
-        (ts-vn "Kiểm tra bản mới của TKC Design Tools") nil))
+(defun ts-nut-cai-dat ()
+  (list "CaiDat" (ts-vn "Cài đặt") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co) "SheetAdvisor/settings"
+        (ts-vn "Thư mục dự án, thư viện vật liệu, quy tắc tên, hệ số K, bảng ren, cập nhật") t))
 
+;; 3D: viec lam tren model. 2D: viec lam tren ban ve. Thu it dung nam trong Cai dat
 (defun ts-tab-3d-ds ()
   (list
-   (list "TKC_VL" (ts-vn "Vật liệu")
+   (list "TKC_VL" (ts-vn "Chi tiết")
          (list "GanVatLieu" (ts-vn "Gán vật liệu") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
                (ts-vn "Chọn chi tiết trên 3D rồi gán vật liệu và tỷ trọng") t)
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
                (ts-vn "Xoá vật liệu của các chi tiết đã chọn") nil)
-         (list "ThuVien" (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "THUVIEN" nil) "SolidDesigner/Settings/3d_object_settings"
-               (ts-vn "Thêm, sửa vật liệu và tỷ trọng") nil))
-   (list "TKC_DS" (ts-vn "Danh sách")
+         (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
+               (ts-vn "Xếp chi tiết vào Gia công hoặc Mua ngoài") nil)
+         (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/View/structure_browser"
+               (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil))
+   (list "TKC_DS" (ts-vn "Xuất file")
          (ts-nut-excel)
          (list "ExcelCum" (ts-vn "Excel theo cụm") "ts_bom_cum" "SolidDesigner/Bom/am_bom_draw"
                (ts-vn "Chọn cụm trên 3D rồi xuất danh sách ra Excel") t)
-         (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
-               (ts-vn "Xếp chi tiết vào Gia công hoặc Mua ngoài") nil)
-         (list "QuyTac" (ts-vn "Quy tắc tên") '(ts-tools::ts-tab-mo "QUYTAC" nil) "SolidDesigner/Bom/bom_settings"
-               (ts-vn "Quy tắc phân loại theo tên chi tiết") nil)
-         (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/View/structure_browser"
-               (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil))
-   (list "TKC_BV" (ts-vn "Gửi gia công") (ts-nut-xuat))
-   (list "TKC_TL" (ts-vn "Thiết lập")
-         (ts-nut-du-an)
-         (list "HeSoK" (ts-vn "Hệ số K") '(ts-tools::ts-tab-mo "HESOK" nil) "SheetAdvisor/settings"
-               (ts-vn "Hệ số K theo vật liệu và độ dày") nil)
-         (list "BangRen" (ts-vn "Bảng ren") '(ts-tools::ts-tab-mo "BANGREN" nil) "Annotation/Dimension/dim_set_thread"
-               (ts-vn "Đường kính khoan trước khi taro") nil)
-         (ts-nut-cap-nhat))))
-
-;; Recorder la cong cu co san cua Creo (goodies)
-(defun ts-ghi-thao-tac ()
-  (load "recorder")
-  (ts-bao (ts-vn "Đã bật Recorder của Creo. Mở Toolbox, bấm Recorder rồi bấm Start để ghi, bấm Stop khi xong.")))
+         (ts-nut-xuat))
+   (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
 
 (defun ts-tab-2d-ds ()
-  (list (list "TKC_BV2" (ts-vn "Bản vẽ 2D") (ts-nut-khung) (ts-nut-dxf-2d))
-        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-du-an) (ts-nut-cap-nhat)
-              (list "GhiThaoTac" (ts-vn "Ghi thao tác") '(ts-tools::ts-ghi-thao-tac) "Annotation/Drawing/drawing_settings"
-                    (ts-vn "Bật Recorder có sẵn của Creo để ghi mẫu cách dựng bản vẽ") nil))))
+  (list (list "TKC_BV2" (ts-vn "Bản vẽ") (ts-nut-khung) (ts-nut-dxf-2d))
+        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac ung dung da khai bao lenh
@@ -286,7 +267,7 @@
           (push (ts-goi "SD-DEFINE-AVAILABLE-COMMAND" app "TKC" (first x)
                         :groupTitle "TKC" :commandTitle (second x) :action (third x)
                         :image (fourth x) :description (fifth x)
-                        :update-unknown-commands (equal (first x) "CapNhat"))
+                        :update-unknown-commands (equal (first x) "CaiDat"))
                 kq)))
       (push app *ts-tab-lenh*))
     (when (ts-goi "SD-FLUENTUI-RIBBON-TAB-EXIST-P" tab :annotationRibbon anno)
