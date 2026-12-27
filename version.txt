@@ -1,4 +1,3 @@
-1.26
-d9202efdbfb5e8449016f0d832eb68d1459cd130c2fca540198dbbff66ee9971
-Nút Loại cụm trên 3D: lắp ráp, chỉ hàn, hàn rồi gia công. Bản vẽ 2D tự ghi dòng Bước theo loại.
-Tự ghi chú bản vẽ dùng chung, cảnh báo chỗ dễ đánh số sai, xem chi tiết đã có bản vẽ chưa.
+1.27
+e6f306d5aae5a633e7673527eb56df451a6e5703ae884a8d92644926072d0190
+Sửa lỗi báo trùng bản vẽ sai: đo đúng từng chi tiết, chỉ báo khi hình thật sự giống nhau.

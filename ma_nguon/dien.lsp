@@ -722,12 +722,13 @@
                    #'(lambda (kq huy cua) (ts-so-xong kq huy))))))
 (push :danhso *ts-them*)
 
+;; Phai co :part, neu khong Creo chi do chi tiet dang active
 ;; ---------------------------------------------------------------- 2D: the tich, dien tich de tim ban ve trung
 (defvar *ts-hinh-o* nil)
 (defun ts-hinh-do (muc)          ; muc: :volume hoac :area cua *ts-hinh-o*
   (let ((l (find-symbol "GET_VOL_PROP" "OLI")) (v nil))
     (when l
-      (setq v (eval (list 'sd-call-cmds (list l :for_part '*ts-hinh-o* muc) :failure nil))))
+      (setq v (eval (list 'sd-call-cmds (list l :for_part :part '*ts-hinh-o* muc) :failure nil))))
     (if (numberp v) (format nil "~,3F" (coerce v 'double-float)) nil)))
 
 (defun ts-hinh-tinh (id)         ; toi da 8 giay, phan con lai de lan sau
