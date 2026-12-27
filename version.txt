@@ -1,5 +1,4 @@
-1.10
-39b7903b69a66813f0b165709da2cbe533469e581d5a68346be948c12ef1fef2
-Bảng chi tiết: bấm vào chi tiết để xem và sửa ngay loại, vật liệu, xử lý vật liệu, xử lý bề mặt.
-Chọn xong là ghi vào model, rồi bấm luôn chi tiết kế tiếp.
-Sau khi cập nhật, đóng Creo rồi mở lại một lần.
+1.11
+f0b87f47a9c716727ac5f90052d96d4f9c53c6a4a10e9b067d9f7249b0774bae
+Cập nhật xong không phải tắt mở Creo nữa.
+Nếu Creo đang mở chưa tự nhận, bấm nút Cài đặt trên tab TKC một lần.

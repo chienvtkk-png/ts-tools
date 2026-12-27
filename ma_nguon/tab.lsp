@@ -7,6 +7,8 @@
 (use-package :oli)
 
 (defvar *ts-tab-ok* nil)
+(defvar *ts-ban* nil)            ; ban dang chay trong Creo nay; ts_doc_cum.lsp so voi ban da cai
+(setq *ts-ban* "@BAN@")
 (defvar *ts-lib* nil)
 (defvar *ts-vl-cu* nil)          ; vat lieu dung lan truoc
 (defvar *ts-them* nil)           ; cac phan cua ts_them.lsp da nap duoc
@@ -352,11 +354,38 @@
   (when (ts-tab-can "TKC_TAB_2D" t)
     (ts-tab-lam "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))))
 
-;; Tao tab voi cac nut chinh TRUOC, roi moi nap phan them (file rieng) va them nut.
+;; Creo dang mo, tab da co: chi them nut con thieu, khong dung den nut dang co
+(defun ts-tab-bu (tab app anno ds)
+  (let ((n 0))
+    (dolist (g ds)
+      (unless (some #'(lambda (x) (member (list app (first x)) *ts-tab-lenh* :test #'equal)) (cddr g))
+        (ts-goi "SD-FLUENTUI-ADD-RIBBON-GROUP" (first g) :parent tab :title (second g) :annotationRibbon anno))
+      (dolist (x (cddr g))
+        (unless (member (list app (first x)) *ts-tab-lenh* :test #'equal)
+          (push (list app (first x)) *ts-tab-lenh*)
+          (setq n (+ n 1))
+          (ts-goi "SD-DEFINE-AVAILABLE-COMMAND" app "TKC" (first x)
+                  :groupTitle "TKC" :commandTitle (second x) :action (third x)
+                  :image (fourth x) :description (fifth x) :update-unknown-commands nil)
+          (ts-goi "SD-FLUENTUI-ADD-RIBBON-BUTTON" :parent (list tab (first g))
+                  :largeImage (sixth x) :annotationRibbon anno :availCmd (list app "TKC" (first x))))))
+    (when (> n 0) (ts-goi "SD-FLUENTUI-RECALC-RIBBON-LAYOUT" :annotationRibbon anno))
+    n))
+
+;; Mo Creo: tao tab voi cac nut chinh TRUOC, roi moi nap phan them (file rieng) va them nut.
 ;; Phan them co hong thi tab va cac nut chinh van con.
-(ts-tab-tao)
-(when (probe-file "@DIR@/ts_them.lsp")
-  (load "@DIR@/ts_them.lsp")
-  (unless (equal *ts-them* *ts-tab-so*)
-    (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal))
-    (ts-tab-tao)))
+;; Nap lai khi Creo dang mo (sau khi cap nhat): thay lenh moi, them nut con thieu.
+(let ((co (not (ts-tab-can "TKC_TAB" nil))))
+  (unless co (ts-tab-tao))
+  (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
+  (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
+            (unless (ts-tab-can "TKC_TAB_2D" t)
+              (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))))
+        ((not (equal *ts-them* *ts-tab-so*))
+         (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal))
+         (ts-tab-tao))))
+
+;; bao cho phan mem biet Creo da nhan ban nay
+(with-open-file (s "@DIR@/ban_creo.txt" :direction :output :if-exists :supersede
+                   :if-does-not-exist :create :external-format :utf-8)
+  (format s "~A~%" *ts-ban*))

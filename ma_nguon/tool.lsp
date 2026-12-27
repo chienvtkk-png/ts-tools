@@ -81,5 +81,10 @@
 
 (ts-send)
 
-;; Tab TKC tren thanh cong cu: tao lai neu luc mo Creo chua tao duoc
-(when (fboundp 'ts-tab-tao) (ts-tab-tao))
+;; Phan mem vua cap nhat ma Creo van mo: nap ban moi, khong can tat Creo.
+;; Tab chua tao duoc luc mo Creo thi tao lai.
+(defvar *ts-ban* nil)
+(when (fboundp 'ts-tab-tao)
+  (if (and (not (equal *ts-ban* "@BAN@")) (probe-file "@DIR@/ts_tab.lsp"))
+      (load "@DIR@/ts_tab.lsp")
+    (ts-tab-tao)))

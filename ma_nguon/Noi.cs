@@ -23,6 +23,8 @@ public static class Noi {
       if(l!=IntPtr.Zero){ var cs=new List<IntPtr>(); for(IntPtr c=DdeQueryNextServer(l,IntPtr.Zero);c!=IntPtr.Zero;c=DdeQueryNextServer(l,c)) cs.Add(c); thay=cs.Count; foreach(var c in cs) if(Mot(inst,c,d)) n++; DdeDisconnectList(l); }
       if(thay==0){ IntPtr c=DdeConnect(inst,s,t,IntPtr.Zero); if(c!=IntPtr.Zero){ if(Mot(inst,c,d)) n++; DdeDisconnect(c); } else LoiCuoi="DDE không thấy Creo ("+DdeGetLastError(inst).ToString("X")+")"; } }
     finally{ if(s!=IntPtr.Zero) DdeFreeStringHandle(inst,s); if(t!=IntPtr.Zero) DdeFreeStringHandle(inst,t); DdeUninitialize(inst); } return n; }
+  // Gui va cho toi da ms
+  public static int GuiNgay(string lenh,int ms){ int n=0; LoiCuoi=""; var th=new Thread(()=>{ try{ n=Gui(lenh); }catch(Exception e){ LoiCuoi=e.GetType().Name+": "+e.Message; } }); th.IsBackground=true; th.SetApartmentState(ApartmentState.STA); th.Start(); th.Join(ms); return n; }
   public static void Gui(Control chu,string lenh,Action<int> xong){
     var th=new Thread(()=>{ int n=0; LoiCuoi=""; try{ n=Gui(lenh); }catch(Exception e){ LoiCuoi=e.GetType().Name+": "+e.Message; } try{ if(chu.IsHandleCreated&&!chu.IsDisposed) chu.BeginInvoke((Action)(()=>xong(n))); }catch(InvalidOperationException){ } }); th.IsBackground=true; th.SetApartmentState(ApartmentState.STA); th.Start(); }
 }
