@@ -463,3 +463,101 @@
   '(ts-dk-ok to_ve pham_vi (list c_may c_cum c_ma (ts-dk-tr c_des) (ts-dk-tr c_chk) (ts-dk-tr c_app))))
 
 (push :dien *ts-them*)
+
+;; ---------------------------------------------------------------- 2D: in PDF
+;; Phan mem ghi in_viec.txt (to va file tam), Creo in tung to bang lenh Print (am_plot_ex), phan mem ghep lai
+(defvar *ts-in-ma* nil)          ; ma cua lan bam nut trong Creo nay
+(defvar *ts-in-id* nil)
+(defvar *ts-in-kieu* :pdf)
+(defvar *ts-in-cach* nil)        ; cach goi lenh in da ra file: 1 hoac 2
+(defvar *ts-in-hong* nil)        ; to dau khong ra file bang cach nao
+
+;; dong them cho yeu_cau.txt: H ma ban-ve to-dang-mo may; K to rong cao
+(defun ts-in-tin (s)
+  (when (ts-2d-co)
+    (let ((tab (code-char 9)) (cu (sd-am-inq-curr-sheet)) (may nil) (c nil))
+      (setq *ts-in-ma* (format nil "~D-~D" (get-universal-time) (mod (get-internal-real-time) 100000)))
+      (dolist (o (sd-inq-obj-children (sd-pathname-to-obj "/")))
+        (when (and (null may) (sd-inq-assembly-p o)) (setq may (sd-inq-obj-basename o))))
+      (format s "H~A~A~A~A~A~A~A~A~%" tab *ts-in-ma* tab (or (sd-am-inq-drawing-no) "") tab
+              (if cu (sd-am-inq-name cu) "") tab (or may ""))
+      (dolist (sh (sd-am-inq-all-sheets))
+        (setq c (ts-k2-goc sh))
+        (when (and c (gpnt2d-p (first c)) (gpnt2d-p (second c)))
+          (format s "K~A~A~A~,2F~A~,2F~%" tab (sd-am-inq-name sh)
+                  tab (abs (- (gpnt2d_x (second c)) (gpnt2d_x (first c))))
+                  tab (abs (- (gpnt2d_y (second c)) (gpnt2d_y (first c))))))))))
+
+(defun ts-in-ghi (&rest a)       ; nhat ky de tim loi
+  (with-open-file (s "@DIR@/nhat_ky_in.txt" :direction :output :if-exists :append :if-does-not-exist :create)
+    (format s "~{~A ~}~%" a)))
+
+(defun ts-in-co (f) (or (probe-file f) (probe-file (concatenate 'string f ".pdf"))))
+(defun ts-in-cho (f giay)
+  (let ((n (* giay 10)) (i 0))
+    (loop (when (or (ts-in-co f) (>= i n)) (return)) (sleep 0.1) (setq i (+ i 1)))
+    (if (ts-in-co f) t nil)))
+
+;; Goi qua eval: lenh in chi co ten khi Annotation da bat
+(defun ts-in-lenh (cach f)
+  (let ((l (find-symbol "AM_PLOT_EX" "OLI")))
+    (if l (eval (list 'sd-call-cmds
+                      (append (list l :plot_style *ts-in-kieu* :destination f) (if (= cach 1) (list :done :plot) (list :plot)))
+                      :success t :failure nil))
+      nil)))
+
+(defun ts-in-mot (d)             ; d: (to file)
+  (let* ((so (first d)) (f (second d)) (sh (ts-dk-to2 so)) (ten (if sh (sd-am-inq-name sh) nil)) (kq nil) (ra nil))
+    (cond ((null sh) (ts-vn "không còn tờ này"))
+          (t
+           (unless (equal ten (sd-am-inq-name (sd-am-inq-curr-sheet)))
+             (sd-call-cmds (am_current_sheet ten) :failure nil))
+           (if (not (equal ten (sd-am-inq-name (sd-am-inq-curr-sheet))))
+               (ts-vn "không mở được tờ này")
+             (progn
+               (dolist (c (cond (*ts-in-cach* (list *ts-in-cach*)) (*ts-in-hong* (list 1)) (t (list 1 2))))
+                 (unless ra
+                   (setq kq (ts-in-lenh c f))
+                   (setq ra (ts-in-cho f (cond (*ts-in-hong* 1) (kq 6) (t 1))))
+                   (ts-in-ghi "to" so "kieu" *ts-in-kieu* "cach" c "lenh" kq "file" ra)
+                   (when ra (setq *ts-in-cach* c))))
+               (unless (or ra *ts-in-cach*) (setq *ts-in-hong* t))
+               (if ra nil (ts-vn "Creo chưa ghi ra file"))))))))
+(defun ts-dk-to2 (so) (find-if #'(lambda (s) (equal (format nil "~A" (sd-am-inq-name s)) so)) (sd-am-inq-all-sheets)))
+
+(defun ts-in-tach (l)
+  (let ((p (position (code-char 9) l))) (if p (list (subseq l 0 p) (subseq l (+ p 1))) (list l ""))))
+
+(defun ts-in-doc ()              ; (ma id mau) roi cac (to file); nil neu khong phai viec cua Creo nay
+  (let ((out nil) (l nil) (f "@DIR@/in_viec.txt"))
+    (when (and *ts-in-ma* (probe-file f))
+      (with-open-file (s f :direction :input :external-format :utf-8)
+        (loop (setq l (read-line s nil nil)) (when (or (null l) (equal l "HET")) (return)) (push (ts-in-tach l) out)))
+      (setq out (nreverse out))
+      (if (and l out (equal (first (first out)) *ts-in-ma*))
+          (cons (ts-in-tach (second (first out))) (rest out))
+        nil))))
+
+(defun ts-in-mau-p () (equal (string-upcase (format nil "~A" (ts-goi "SD-GET-SETTING-VALUE" "Annotation/Plot/PenTrafo"))) "TKC_MAU"))
+
+(defun ts-in-bat ()
+  (let* ((v (if (ts-2d-co) (ts-in-doc) nil)) (mau (if v (equal (second (first v)) "MAU") nil)) (co t) (ve nil))
+    (when v
+      (delete-file "@DIR@/in_viec.txt")
+      (setq *ts-in-id* (first (first v)) *ts-in-cach* nil *ts-in-hong* nil *ts-in-kieu* :pdf)
+      (when mau
+        (unless (ts-in-mau-p) (load "@DIR@/ts_mau_in.lsp"))
+        (if (ts-in-mau-p) (setq *ts-in-kieu* :tkc_mau) (setq co nil)))
+      (setq ve (if (sd-am-inq-curr-sheet) (sd-am-inq-name (sd-am-inq-curr-sheet)) nil))
+      (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
+      (ts-viec-dat "INPDF" (mapcar #'(lambda (d) (cons (first d) d)) (rest v)) #'ts-in-mot
+                   #'(lambda (kq huy cua)
+                       (unless (or (null ve) (null (sd-am-inq-curr-sheet)) (equal ve (sd-am-inq-name (sd-am-inq-curr-sheet))))
+                         (sd-call-cmds (am_current_sheet ve) :failure nil))
+                       (let ((tab (code-char 9)))
+                         (with-open-file (s "@DIR@/in_kq.txt" :direction :output :if-exists :supersede
+                                            :if-does-not-exist :create :external-format :utf-8)
+                           (format s "~A~A~A~A~A~%" *ts-in-id* tab (if huy "HUY" "XONG") tab (if co 1 0))
+                           (dolist (x kq) (format s "~A~A~A~%" (first x) tab (or (second x) "OK")))
+                           (format s "HET~%"))))))))
+(push :inpdf *ts-them*)

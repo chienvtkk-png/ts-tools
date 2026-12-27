@@ -1,4 +1,4 @@
-1.21
-619719f9fcd787523ddfb66a1b5d3c4e5fec35ee519433399dc0cb06a229501d
-Sửa lỗi kiểu in màu chưa vào được Creo.
-Thêm nút In bản vẽ mở thẳng hộp thoại in.
+1.22
+4688a961d6520f1ea82065b66c40270769523e0ad663907d868b065e0a8b49a4
+Thêm nút In PDF: chọn nhiều tờ, sắp thứ tự, gộp 1 file hoặc mỗi tờ 1 file.
+In màu hoặc đen trắng, chọn khổ giấy.

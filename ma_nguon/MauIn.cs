@@ -62,6 +62,6 @@ public class MauInForm : Form {
   public void DenTrang(){ den=true; Gui1(MauIn.DenTrang(dir.Replace('\\','/'),Ma())); }
   void Xem(){ string k=null; try{ string f=Path.Combine(dir,"mau_in_kq.txt"); if(File.Exists(f)) k=File.ReadAllText(f); }catch(IOException){ } double s=(DateTime.UtcNow-bd).TotalSeconds;
     if(k!=null&&k.TrimEnd().EndsWith("HET")&&k.StartsWith(ma+" ")){ t.Stop(); string c=k.Split('\n')[0].Trim().ToUpperInvariant(); bool ok=den?!c.EndsWith(" TKC_MAU"):c.EndsWith(" TKC_MAU"); int n=0; if(!ok&&!den) try{ n=MauIn.GhiFile(L); }catch(Exception e){ k=e.Message; } tt.ForeColor=ok?Ui.Green:Color.Firebrick;
-      tt.Text=ok?(den?"✓  Đã chuyển về in đen trắng.":"✓  Creo đã nhận màu in. Đóng cửa sổ này rồi bấm nút In bản vẽ."):n>0?"Creo chưa nhận khi đang chạy. Tắt mở lại Creo một lần, rồi bấm Màu in, Lưu và dùng lần nữa.":"Creo không nhận kiểu in này. Hãy chụp màn hình gửi Claude."; }
+      tt.Text=ok?(den?"✓  Đã chuyển về in đen trắng.":"✓  Creo đã nhận màu in. Đóng cửa sổ này rồi bấm In PDF."):n>0?"Creo chưa nhận khi đang chạy. Tắt mở lại Creo một lần, rồi bấm Màu in, Lưu và dùng lần nữa.":"Creo không nhận kiểu in này. Hãy chụp màn hình gửi Claude."; }
     else if(s>12||gui==0||gui==-1&&s>2){ t.Stop(); tt.ForeColor=Color.Firebrick; tt.Text=gui>0?"Creo chưa làm xong. Hãy vào Annotation (2D), đóng các hộp thoại rồi bấm lại.":"Chưa gửi được sang Creo. Hãy mở Creo, vào Annotation (2D) rồi bấm lại. Màu đã chọn vẫn được lưu."; } }
 }
