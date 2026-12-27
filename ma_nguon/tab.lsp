@@ -273,6 +273,9 @@
 (defun ts-nut-excel ()
   (list "ExcelMay" (ts-vn "Excel cả máy") '(ts-tools::ts-tab-mo "EXCEL") "SolidDesigner/Bom/am_bom_table"
         (ts-vn "Xuất danh sách chi tiết của cả model ra Excel") t))
+(defun ts-nut-thu-vien (ma)
+  (list ma (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "THUVIEN" nil) "SheetAdvisor/material"
+        (ts-vn "Tự thêm, sửa, bỏ bớt vật liệu, xử lý vật liệu, xử lý bề mặt") t))
 (defun ts-nut-cai-dat ()
   (list "CaiDat" (ts-vn "Cài đặt") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co) "SheetAdvisor/settings"
         (ts-vn "Thư mục dự án, thư viện vật liệu, quy tắc tên, hệ số K, bảng ren, cập nhật") t))
@@ -305,7 +308,7 @@
          (list "ExcelCum" (ts-vn "Excel theo cụm") "ts_bom_cum" "SolidDesigner/Bom/am_bom_draw"
                (ts-vn "Chọn cụm trên 3D rồi xuất danh sách ra Excel") t)
          (ts-nut-xuat))
-   (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
+   (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-cai-dat))))
 
 (defun ts-tab-2d-ds ()
   (list (remove nil
@@ -320,7 +323,7 @@
               (ts-nut-dxf-2d)
               (list "LamTiep" (ts-vn "Làm tiếp") "ts_viec_lam_tiep" "Annotation/Drawing/reset_standard_views"
                     (ts-vn "Làm tiếp việc đã bấm Tạm dừng ở cửa sổ tiến trình") nil)))
-        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
+        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-cai-dat))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac lenh da khai bao: (ung-dung ma)

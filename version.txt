@@ -1,4 +1,4 @@
-1.17
-4b226d9aa55f254a70cafb5b366d38062f03523625d6849903b4741f5637769a
-Sửa lỗi báo khi mở Creo (ts_dien.lsp).
-Nội dung điền tay trong khung tên không còn bị mất khi mở lại phần mềm.
+1.18
+b876a2b008a8731a8a37230285720f3442c76629b6eba7f75004cb4f4a45a6a8
+Nút Thư viện trên tab TKC: tự thêm, sửa, bỏ, sắp xếp vật liệu, xử lý vật liệu, xử lý bề mặt.
+Không cần tắt Creo.

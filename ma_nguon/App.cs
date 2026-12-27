@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.17.0.0")]
-[assembly: AssemblyFileVersion("1.17.0.0")]
+[assembly: AssemblyVersion("1.18.0.0")]
+[assembly: AssemblyFileVersion("1.18.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -478,7 +478,6 @@ public class Wizard : Form {
   public Dictionary<string,string[]> PendX=new Dictionary<string,string[]>(); public XuLy XL=new XuLy(); public ComboBox pTreat=new ComboBox(), pFin=new ComboBox(); Label lMat=new Label(), lTreat=new Label(), lFin=new Label(); public CheckBox theoCum=new CheckBox();
   void NapXuLy(){ try{ XL.Load(P("xu_ly.txt")); }catch(Exception e){ lastError=e.Message; } foreach(var q in new[]{new{C=pTreat,L=XL.Nhiet},new{C=pFin,L=XL.Be}}){ string cu=q.C.Text; q.C.Items.Clear(); q.C.Items.Add(XuLy.Khong); foreach(var s in q.L) q.C.Items.Add(s); q.C.Text=cu; } }
   void LuuXuLy(){ try{ Directory.CreateDirectory(Dir); XL.Save(P("xu_ly.txt")); }catch(Exception e){ lastError=e.Message; } }
-  void EditXuLy(){ NapXuLy(); using(var f=new XuLyForm(XL)){ Hien(f); if(f.DialogResult==DialogResult.OK){ LuuXuLy(); NapXuLy(); } } }
   bool ChoGhi(string id){ return Pend.ContainsKey(id)||PendX.ContainsKey(id); }
   HashSet<string> PendHere(){ return new HashSet<string>(Sess.SelectMany(s=>Parts(s.Root)).Select(k=>Bom.Id(k)).Where(ChoGhi)); }
   // Creo da co dung vat lieu thi bo khoi danh sach cho
@@ -502,7 +501,9 @@ public class Wizard : Form {
     if(undo+del==0) Say("Các dòng này chưa có vật liệu, không có gì để xoá.",Grey);
     else Say("✓  "+(undo>0?"Đã huỷ "+undo+" mục đang chờ. ":"")+(del>0?del+" loại chờ xoá vật liệu và xử lý, bấm Ghi vào Creo để thực hiện.":""),Green);
   }
-  void EditLib(){ using(var f=new LibForm(Mats)) { Hien(f); if(f.DialogResult==DialogResult.OK) try{ MatLib.Save(P("vat_lieu.txt"),f.Result); LoadMats(); Say("✓  Đã lưu thư viện: "+f.Result.Count+" vật liệu.",Green); }catch(Exception e){ lastError=e.Message; Say("Không lưu được thư viện: "+e.Message,Color.Firebrick); } } }
+  // Thu vien rieng: luu ca 3 danh sach; giu ban truoc do trong thu_vien_truoc.txt
+  void EditLib(int mo=0){ LoadMats(); NapXuLy(); var cu=new ThuVien{Vl=Mats,Nhiet=XL.Nhiet,Be=XL.Be}; using(var f=new ThuVienForm(cu,mo)){ Hien(f); if(f.Result==null||f.DialogResult!=DialogResult.OK) return; var v=f.Result;
+    try{ Directory.CreateDirectory(Dir); File.WriteAllText(P("thu_vien_truoc.txt"),cu.Chu(),new UTF8Encoding(true)); MatLib.Save(P("vat_lieu.txt"),v.Vl); XL.Nhiet=v.Nhiet; XL.Be=v.Be; XL.Save(P("xu_ly.txt")); LoadMats(); NapXuLy(); Say("✓  Đã lưu thư viện: "+v.Vl.Count+" vật liệu, "+v.Nhiet.Count+" xử lý vật liệu, "+v.Be.Count+" xử lý bề mặt.",Green); }catch(Exception e){ lastError=e.Message; Say("Không lưu được thư viện: "+e.Message,Color.Firebrick); } } }
   // Ghi file viec cho tung phien Creo. Tra ve cac phien co viec, hoac null neu co vat lieu khong con trong thu vien
   Dictionary<string,int> jobs=new Dictionary<string,int>();
   public string WriteJobs(){
@@ -565,8 +566,7 @@ public class Wizard : Form {
     var tp=TopCua(s); Action<string> goi=v=>{ var y=new[]{v}; Lam2(y,null); };
     var l=new List<CaiDatForm.Muc>{
       new CaiDatForm.Muc{Ten="Thư mục dự án",MoTa="Nơi lưu Excel, STEP, DXF của model này",Gia=()=>{ Du.Load(P("du_an.txt")); var d=tp.Count==0?null:Du.Cua(tp[0]); return d==null?(tp.Count==0?Du.L.Count+" dự án đã khai báo":"Chưa chọn, tool sẽ hỏi khi xuất file"):d[0]+"  →  "+d[1]; },Bam=()=>NoiLuu(tp,null,true)},
-      new CaiDatForm.Muc{Ten="Thư viện vật liệu",MoTa="Thêm, sửa vật liệu và khối lượng riêng",Gia=()=>Mats.Count+" vật liệu",Bam=()=>goi("THUVIEN")},
-      new CaiDatForm.Muc{Ten="Xử lý vật liệu, bề mặt",MoTa="Các mục nhiệt luyện, mạ, sơn để chọn khi gán",Gia=()=>XL.Nhiet.Count+" mục xử lý vật liệu, "+XL.Be.Count+" mục xử lý bề mặt",Bam=()=>goi("XULY")},
+      new CaiDatForm.Muc{Ten="Thư viện của tôi",MoTa="Vật liệu, xử lý vật liệu, xử lý bề mặt",Gia=()=>Mats.Count+" vật liệu, "+XL.Nhiet.Count+" xử lý vật liệu, "+XL.Be.Count+" xử lý bề mặt",Bam=()=>goi("THUVIEN")},
       new CaiDatForm.Muc{Ten="Quy tắc phân loại",MoTa="Tên nào là Gia công, tên nào là Mua ngoài",Gia=()=>Kinds.Rules.Count+" quy tắc, "+Kinds.Hand.Count+" chi tiết đã xếp bằng tay",Bam=()=>goi("QUYTAC")},
       new CaiDatForm.Muc{Ten="Hệ số K",MoTa="Dùng khi trải tấm uốn",Gia=()=>{ Xuat.K.Load(P("he_so_k.txt")); int n=Xuat.K.L.Count(q=>q.K>0); return n==0?"Chưa nhập, tấm uốn sẽ chưa trải được":n+" dòng"; },Bam=()=>goi("HESOK")},
       new CaiDatForm.Muc{Ten="Bảng ren",MoTa="Đường kính khoan trước khi taro",Gia=()=>{ Xuat.R.Load(P("bang_ren.txt")); return Xuat.R.L.Count+" cỡ ren"; },Bam=()=>goi("BANGREN")},
@@ -581,7 +581,7 @@ public class Wizard : Form {
     if(s!=null&&coVe==1&&(x[0]=="KHUNG"||x[0]=="XUAT2D")) LoaiTheoVe(s);
     switch(x[0]){
       case "CAIDAT": CaiDat(x,s); break;
-      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditXuLy(); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
+      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditLib(1); break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
       case "DUAN": NoiLuu(TopCua(s),null,true); break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;
