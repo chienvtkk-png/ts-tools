@@ -122,6 +122,9 @@
 (defun ts-kt-to-khoa (sheet) (or (ts-kt-key sheet) (format nil "to ~A" (sd-am-inq-name sheet))))
 (defun ts-kt-co (v) (if (and (stringp v) (> (length v) 0)) v nil))
 (defun ts-kt-tay (khoa muc) (ts-kt-co (gethash (list (ts-kt-bv) khoa muc) *ts-kt-tay*)))
+;; muc chung (ten may, ten cum, ma, nguoi ky): rieng cua to neu co, khong thi cua ca ban ve
+(defun ts-kt-chung (sheet muc)
+  (or (if sheet (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil) (ts-kt-tay "*" muc)))
 (defun ts-kt-app-o (sheet i)
   (let* ((key (ts-kt-key sheet)) (row (if key (gethash key *ts-kt*) nil))) (ts-kt-co (if row (nth i row) nil))))
 
@@ -145,7 +148,8 @@
     nil))
 
 (defun ts-kt-auto (sheet i)      ; nil neu khong co
-  (let ((owner (ts-kt-owner sheet)) (ma (ts-kt-tay "*" "MACHUNG")) (cum (ts-kt-tay "*" "TENCUM")))
+  (let ((owner (ts-kt-owner sheet)) (ma (ts-kt-chung sheet "MACHUNG")) (cum (ts-kt-chung sheet "TENCUM"))
+        (rev (if (= i 5) nil (ts-kt-gia sheet 5))))
     (cond ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi sheet)))
                          ((ts-kt-app-o sheet 1))
                          (owner (sd-inq-obj-basename owner))))
@@ -155,23 +159,32 @@
                            (let ((n (ts-tt-dem (sd-inq-obj-contents-sysid owner) (sd-pathname-to-obj "/"))))
                              (if (> n 0) (format nil "~2,'0D" n) nil))
                          nil)))
-          ((= i 6) (if ma (concatenate 'string ma (ts-kt-duoi sheet) "-" (or (ts-kt-tay "*" "REV") "R0"))
-                     (ts-kt-app-o sheet 6)))
+          ((= i 6) (cond (ma (concatenate 'string ma (ts-kt-duoi sheet) "-" (or rev "R0")))
+                         ((and rev (ts-kt-app-o sheet 2)) (concatenate 'string (ts-kt-app-o sheet 2) "-" rev))
+                         (t (ts-kt-app-o sheet 6))))
           ((or (= i 7) (= i 8)) (or (ts-kt-app-o sheet i) (ts-kt-3d owner i)))
           (t (ts-kt-app-o sheet i)))))
 
 (defun ts-kt-gia (sheet i)
   (let ((muc (nth i *ts-kt-muc*)))
     (or (if muc (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil)
-        (if muc (ts-kt-tay "*" muc) nil)
+        (if (and muc (/= i 5)) (ts-kt-tay "*" muc) nil)
         (ts-kt-auto sheet i))))
 
 (defun ts-kt-get (i)
   (let ((sh (sd-am-inq-curr-sheet))) (or (if sh (ts-kt-gia sh i) nil) "-")))
 
 ;; Ten may: dien tay > ten ban ve trong Creo > ten may trong phan mem
+;; dat viec cap nhat khung ten cho cac to; bao: ham goi khi xong ma khong co cua so tien trinh
+(defun ts-kt-viec (ds ve bao)
+  (ts-viec-dat "KHUNG" (mapcar #'(lambda (so) (cons (format nil "~A" so) so)) ds)
+               #'(lambda (so) (ts-kt-cap (list so) so) nil)
+               #'(lambda (kq huy cua)
+                   (unless huy (ts-kt-cap nil ve))
+                   (when (and bao (not cua)) (funcall bao (length kq))))))
+
 (defun ts-kt-may2 ()
-  (or (ts-kt-tay "*" "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
+  (or (ts-kt-chung (sd-am-inq-curr-sheet) "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
 
 ;; Creo chi cap nhat o cua to dang mo, nen phai di lan luot tung to
 (defun ts-kt-cap (ds ve)         ; ds: ten cac to; ve: to dung lai sau cung
@@ -253,6 +266,8 @@
           (setq no (+ no 1)))))
     (>= yes no)))
 
+(unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
+
 (cond (*ts-lib* nil)
       ((null *ts-id*)
        (sd-display-message "Hay dan lenh Lay du lieu cua TKC Design Tools vao Creo nay truoc."))
@@ -263,8 +278,10 @@
       (t
        (ts-kt-san)
        (if (ts-kt-match-p)
-           (progn (ts-kt-cap (mapcar #'sd-am-inq-name (sd-am-inq-all-sheets))
-                             (sd-am-inq-name (sd-am-inq-curr-sheet)))
-                  (ts-kt-report t))
+           (progn (ts-kt-report t)
+                  ;; phan mem gui kem lenh ts_viec_tiep de chay viec nay
+                  (when (sd-am-inq-curr-sheet)
+                    (ts-kt-viec (mapcar #'sd-am-inq-name (sd-am-inq-all-sheets))
+                                (sd-am-inq-name (sd-am-inq-curr-sheet)) nil)))
          (progn (ts-kt-report nil)
                 (sd-display-message "Chua cap nhat: ban ve nay khong phai cua cum dang chon trong TKC Design Tools.")))))

@@ -1,4 +1,4 @@
-1.14
-658cca09bcee2baf3a064db85a68b2618a29e3540baac5b7821c3d9c6977c16a
-Bên 2D có nút Điền khung tên: điền các ô khung tên ngay trong Creo, phần chung cho mọi tờ và phần riêng từng tờ.
-Sửa Thay khung bị lệch vị trí. Cập nhật khung tên giờ điền đủ mọi tờ.
+1.15
+ebb76508b74f498528dd4ece403c77095d4e34448a81ca628f0ccb0ed94a532d
+Có cửa sổ tiến trình khi chạy nhiều tờ: Tạm dừng, Tiếp tục, Huỷ.
+Điền khung tên: phần chung chọn 1 tờ hoặc mọi tờ, có xác nhận; Revision theo từng tờ.

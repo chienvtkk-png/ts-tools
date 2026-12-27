@@ -502,15 +502,35 @@
                  (sai (ts-vn "đã thay, đặt theo các hình vì khung cũ nằm sai chỗ, hãy xem lại vị trí"))
                  (t nil))))))
 
+(defun ts-k2-mot-ten (so ten)    ; tim lai to theo ten, vi co the vua tam dung
+  (let ((sh (find-if #'(lambda (s) (equal (sd-am-inq-name s) so)) (sd-am-inq-all-sheets))))
+    (if sh (ts-k2-mot sh ten) (ts-vn "không còn tờ này"))))
+
+(defun ts-k2-bao (kq)
+  (let ((loi (remove-if #'(lambda (x) (null (second x))) kq)))
+    (ts-bao (format nil "~A ~D ~A~{~%~A~}" (ts-vn "Đã thay khung") (- (length kq) (length loi)) (ts-vn "tờ.")
+                    (mapcar #'(lambda (x) (format nil "~A ~A: ~A" (ts-vn "Tờ") (first x) (second x))) loi)))))
+
 (defun ts-k2-chay (ten het)
-  (let ((ok 0) (loi nil) (s nil) (cu (sd-am-inq-curr-sheet)))
+  (let ((cu (sd-am-inq-curr-sheet)) (ve nil))
     (cond ((null cu) (ts-bao (ts-vn "Hãy mở bản vẽ trước.")))
+          ((and het (not (eq :yes (ts-goi "SD-DISPLAY-QUESTION"
+                                          (format nil "~A ~D ~A" (ts-vn "Khung của cả") (length (sd-am-inq-all-sheets))
+                                                  (ts-vn "tờ trong bản vẽ này sẽ được thay. Bạn có chắc không?"))
+                                          :title (ts-vn "TKC Xác nhận thay khung mọi tờ")
+                                          :push-1 (ts-vn "Thay mọi tờ") :push-2 (ts-vn "Không")))))
+           nil)
           (t
-           (dolist (sh (if het (sd-am-inq-all-sheets) (list cu)))
-             (setq s (ts-k2-mot sh ten))
-             (if s (push (format nil "~A ~A: ~A" (ts-vn "Tờ") (sd-am-inq-name sh) s) loi) (setq ok (+ ok 1))))
-           (when het (sd-call-cmds (am_current_sheet (sd-am-inq-name cu)) :failure nil))
-           (ts-bao (format nil "~A ~D ~A~{~%~A~}" (ts-vn "Đã thay khung") ok (ts-vn "tờ.") (reverse loi)))))))
+           (setq ve (sd-am-inq-name cu))
+           (ts-viec-dat "THAY"
+                        (mapcar #'(lambda (s) (cons (format nil "~A" (sd-am-inq-name s)) (sd-am-inq-name s)))
+                                (if het (sd-am-inq-all-sheets) (list cu)))
+                        #'(lambda (so) (ts-k2-mot-ten so ten))
+                        #'(lambda (kq huy cua)
+                            (unless (or huy (equal ve (sd-am-inq-name (sd-am-inq-curr-sheet))))
+                              (sd-call-cmds (am_current_sheet ve) :failure nil))
+                            (unless cua (ts-k2-bao kq))))
+           (ts-viec-chay)))))
 
 (defun ts-k2-ds ()
   (cons (list "TU" :label (ts-vn "Theo cỡ khung cũ (A3, A4)"))

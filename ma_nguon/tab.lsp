@@ -313,7 +313,9 @@
               (when (member :khung2d *ts-them*)
                 (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
                       (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") t))
-              (ts-nut-dxf-2d)))
+              (ts-nut-dxf-2d)
+              (list "LamTiep" (ts-vn "Làm tiếp") "ts_viec_lam_tiep" "Annotation/Drawing/reset_standard_views"
+                    (ts-vn "Làm tiếp việc đã bấm Tạm dừng ở cửa sổ tiến trình") nil)))
         (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-cai-dat))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
@@ -401,6 +403,7 @@
 ;; Mo Creo: tao tab voi cac nut chinh TRUOC, roi moi nap phan them (file rieng) va them nut.
 ;; Phan them co hong thi tab va cac nut chinh van con.
 ;; Nap lai khi Creo dang mo (sau khi cap nhat): thay lenh moi, them nut con thieu.
+(when (probe-file "@DIR@/ts_viec.lsp") (load "@DIR@/ts_viec.lsp"))
 (let ((co (not (ts-tab-can "TKC_TAB" nil))))
   (unless co (ts-tab-tao))
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
