@@ -1,4 +1,4 @@
-1.15
-ebb76508b74f498528dd4ece403c77095d4e34448a81ca628f0ccb0ed94a532d
-Có cửa sổ tiến trình khi chạy nhiều tờ: Tạm dừng, Tiếp tục, Huỷ.
-Điền khung tên: phần chung chọn 1 tờ hoặc mọi tờ, có xác nhận; Revision theo từng tờ.
+1.16
+0d8e713e956943c8084d0db8a4e20cf7a72d4d9eafa71d3aa86e659efdb18ee6
+Điền khung tên nhanh hơn nhiều.
+Thay khung: sửa lỗi còn khung cũ và khung mới sai chỗ.

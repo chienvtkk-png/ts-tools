@@ -367,15 +367,6 @@
 
 (defun ts-k2-so (p) (if (gpnt2d-p p) (format nil "(~,2F ~,2F)" (gpnt2d_x p) (gpnt2d_y p)) (format nil "~A" p)))
 
-;; tam trung binh cua cac hinh chieu tren to; nil neu khong doc duoc
-(defun ts-k2-hinh (sh)
-  (let* ((st (sd-am-inq-sheet sh)) (x 0.0) (y 0.0) (n 0) (o nil) (vs nil))
-    (dolist (v (if st (ts-goi "SD-AM-SHEET-STRUCT-VIEWS" st) nil))
-      (setq vs (ts-goi "SD-AM-INQ-VIEW" v))
-      (setq o (if vs (ts-goi "SD-AM-VIEW-STRUCT-OFFSET" vs) nil))
-      (when (gpnt2d-p o) (setq x (+ x (gpnt2d_x o)) y (+ y (gpnt2d_y o)) n (+ n 1))))
-    (if (> n 0) (make-gpnt2d :x (/ x n) :y (/ y n)) nil)))
-
 ;; tam mot chieu: a b la hai mep, w la co that, h la vi tri hinh (hoac nil)
 (defun ts-k2-truc (a b w h)
   (let ((t1 (+ a (/ w 2.0))) (t2 (- b (/ w 2.0))))
@@ -476,30 +467,40 @@
   (let ((c (ts-k2-goc sh)))
     (if c (sd-vec-length (sd-vec-subtract (ts-k2-tam c) tam)) nil)))
 
+(defun ts-k2-loi () (let ((e (ts-goi "SD-AM-ERRORS" :get_last))) (if (stringp e) e nil)))
+
+;; Creo xoa khung cu, nap khung moi roi tu dat vao giua cac hinh con lai. Sau do doi ve tam khung cu,
+;; tru khi khung cu von nam ngoai cac hinh.
 (defun ts-k2-mot (sh ten)        ; nil: xong; chuoi: vi sao khong duoc
-  (let* ((so (sd-am-inq-name sh)) (c (ts-k2-goc sh)) (h (if c (ts-k2-hinh sh) nil))
-         (cu (if c (ts-k2-cu c h) nil)) (duoi (first cu)) (tam (second cu))
-         (moi (if c (ts-k2-chon ten duoi) nil)) (sai nil) (goi nil) (d nil) (kq nil))
-    (ts-k2-ghi "@BAN@ to" so "cu" (if c (ts-k2-so (first c)) nil) (if c (ts-k2-so (second c)) nil) "hinh" (ts-k2-so h) "khung" cu "moi" moi)
+  (let* ((so (sd-am-inq-name sh)) (c (ts-k2-goc sh))
+         (cu (if c (ts-k2-cu c nil) nil)) (duoi (first cu)) (tam (second cu))
+         (moi (if c (ts-k2-chon ten duoi) nil)) (sai nil) (goi nil) (d nil) (kq nil) (c2 nil) (h nil) (e nil))
+    (ts-k2-ghi "@BAN@ to" so "cu" (if c (ts-k2-so (first c)) nil) (if c (ts-k2-so (second c)) nil) "co" duoi "tam" (ts-k2-so tam) "moi" moi)
     (cond ((null c) (ts-vn "không có khung"))
           ((null moi) (ts-vn "không có khung cùng cỡ"))
           (t
-           (when (and h (ts-k2-ngoai-p h tam duoi)) (setq sai t tam h))
            (setq goi (or (ts-k2-san moi tam so) moi))
            (sd-call-cmds (am_current_sheet so) :failure nil)
+           (ts-goi "SD-AM-ERRORS" :clear)
            (setq kq (sd-call-cmds (am_sheet_resize :sheet so :frame-type goi) :success t :failure nil))
            (unless kq
              (setq kq (sd-call-cmds (am_sheet_prop :the_sheet sh :frame-type goi) :success t :failure nil)))
-           (setq d (ts-k2-lech sh tam))
-           (ts-k2-ghi "  dich" (ts-k2-so tam) "goi" goi "kq" kq "lech" d "goc" (mapcar #'ts-k2-so (ts-k2-goc sh)) (ts-goi "SD-AM-ERRORS" :get_last))
-           (when (and kq d (> d 3.0))
+           (setq e (ts-k2-loi) c2 (ts-k2-goc sh))
+           (when c2
+             (setq h (ts-k2-tam c2))
+             (setq cu (ts-k2-cu c h) tam (second cu))
+             (setq sai (ts-k2-ngoai-p h tam duoi)))
+           (setq d (if sai 0 (ts-k2-lech sh tam)))
+           (ts-k2-ghi "  goi" goi "kq" kq "Creo dat o" (ts-k2-so h) "can o" (ts-k2-so tam) "sai" sai "loi" e)
+           (when (and kq (null e) d (> d 3.0))
              (sd-call-cmds (am_frame_move tam) :failure nil)
              (setq d (ts-k2-lech sh tam))
-             (ts-k2-ghi "  doi: lech" d (ts-goi "SD-AM-ERRORS" :get_last)))
+             (ts-k2-ghi "  doi: lech" d (ts-k2-loi)))
            (cond ((null kq) (ts-vn "Creo không đổi được khung"))
+                 (e (ts-vn "Creo báo lỗi, có thể còn khung cũ. Hãy Undo hoặc mở lại bản vẽ chưa lưu"))
                  ((null d) (ts-vn "mất khung, hãy Undo"))
                  ((> d 3.0) (ts-vn "đã thay nhưng lệch vị trí"))
-                 (sai (ts-vn "đã thay, đặt theo các hình vì khung cũ nằm sai chỗ, hãy xem lại vị trí"))
+                 (sai (ts-vn "đã thay, đặt vào giữa các hình vì khung cũ nằm sai chỗ, hãy xem lại vị trí"))
                  (t nil))))))
 
 (defun ts-k2-mot-ten (so ten)    ; tim lai to theo ten, vi co the vua tam dung

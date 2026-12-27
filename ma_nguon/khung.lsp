@@ -62,8 +62,33 @@
 
 (defun ts-kt-first (x) (if (listp x) (first x) x))
 
-;; Chi tiet hoac cum 3D cua mot to: lay tu hinh chieu dau tien co lien ket
+;; Hoi Creo ve mot to rat cham, nen trong mot lan lam viec chi hoi moi thu 1 lan.
+;; *ts-kt-nho*: nil = khong nho (Creo tu goi le); bang = dang mo bang dien hoac dang cap nhat
+(defvar *ts-kt-nho* nil)
+(defvar *ts-kt-san-co* nil)      ; cac gia tri da tinh cua to dang cap nhat
+(defun ts-kt-1lan (khoa f)
+  (if (null *ts-kt-nho*) (funcall f)
+    (let ((v (gethash khoa *ts-kt-nho* :chua)))
+      (when (eq v :chua)
+        (setq v (funcall f))
+        (setf (gethash khoa *ts-kt-nho*) v))
+      v)))
+(defun ts-kt-bang () (make-hash-table :test #'equal))
+
 (defun ts-kt-owner (sheet)
+  (if sheet (ts-kt-1lan (list :o (sd-am-inq-name sheet)) #'(lambda () (ts-kt-owner0 sheet))) nil))
+
+;; so luong moi noi dung trong ca phien, dem 1 lan
+(defun ts-kt-dem1 (o h)
+  (if (sd-inq-part-p o)
+      (setf (gethash (sd-inq-obj-contents-sysid o) h) (+ 1 (gethash (sd-inq-obj-contents-sysid o) h 0)))
+    (dolist (c (sd-inq-obj-children o))
+      (when (or (sd-inq-part-p c) (sd-inq-assembly-p c) (sd-inq-container-p c)) (ts-kt-dem1 c h)))))
+(defun ts-kt-dem (id)
+  (gethash id (ts-kt-1lan :dem #'(lambda () (let ((h (ts-kt-bang))) (ts-kt-dem1 (sd-pathname-to-obj "/") h) h))) 0))
+
+;; Chi tiet hoac cum 3D cua mot to: lay tu hinh chieu dau tien co lien ket
+(defun ts-kt-owner0 (sheet)
   (let ((st nil) (owner nil) (vs nil) (vst nil))
     (when sheet
       (setq st (sd-am-inq-sheet sheet))
@@ -93,6 +118,8 @@
 ;; tong han; neu khong to nao co chu BTH thi to so nho nhat la ban gia cong
 ;; (1010000), cac to con lai la ban tong han (1010001).
 (defun ts-kt-key (sheet)
+  (if sheet (ts-kt-1lan (list :k (sd-am-inq-name sheet)) #'(lambda () (ts-kt-key0 sheet))) nil))
+(defun ts-kt-key0 (sheet)
   (let* ((owner (ts-kt-owner sheet)) (o nil) (bth nil) (same nil) (low nil)
          (id (if owner (sd-inq-obj-contents-sysid owner) nil)))
     (when id
@@ -155,8 +182,8 @@
                          (owner (sd-inq-obj-basename owner))))
           ((= i 3) (or (ts-kt-3d owner 3) (ts-kt-app-o sheet 3)))
           ((= i 4) (or (ts-kt-app-o sheet 4)
-                       (if (and owner (fboundp 'ts-tt-dem))
-                           (let ((n (ts-tt-dem (sd-inq-obj-contents-sysid owner) (sd-pathname-to-obj "/"))))
+                       (if (and owner (fboundp 'sd-pathname-to-obj))
+                           (let ((n (ts-kt-dem (sd-inq-obj-contents-sysid owner))))
                              (if (> n 0) (format nil "~2,'0D" n) nil))
                          nil)))
           ((= i 6) (cond (ma (concatenate 'string ma (ts-kt-duoi sheet) "-" (or rev "R0")))
@@ -172,7 +199,8 @@
         (ts-kt-auto sheet i))))
 
 (defun ts-kt-get (i)
-  (let ((sh (sd-am-inq-curr-sheet))) (or (if sh (ts-kt-gia sh i) nil) "-")))
+  (if *ts-kt-san-co* (nth i *ts-kt-san-co*)
+    (let ((sh (sd-am-inq-curr-sheet))) (or (if sh (ts-kt-gia sh i) nil) "-"))))
 
 ;; Ten may: dien tay > ten ban ve trong Creo > ten may trong phan mem
 ;; dat viec cap nhat khung ten cho cac to; bao: ham goi khi xong ma khong co cua so tien trinh
@@ -183,7 +211,43 @@
                    (unless huy (ts-kt-cap nil ve))
                    (when (and bao (not cua)) (funcall bao (length kq))))))
 
-(defun ts-kt-may2 ()
+(defun ts-kt-may2 () (if *ts-kt-san-co* (nth 15 *ts-kt-san-co*) (ts-kt-may20)))
+(defun ts-kt-may20 ()
+  (or (ts-kt-chung (sd-am-inq-curr-sheet) "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
+
+;; Creo chi cap nhat o cua to dang mo, nen phai di lan luot tung to
+(defun ts-kt-giay (t0) (/ (- (get-internal-real-time) t0) (* 1.0 internal-time-units-per-second)))
+(defun ts-kt-cap1 (so)           ; mot to
+  (let ((t0 (get-internal-real-time)) (a 0) (b 0) (l nil)
+        (*ts-kt-nho* (or *ts-kt-nho* (ts-kt-bang))) (*ts-kt-san-co* nil))
+    (unless (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
+      (sd-call-cmds (am_current_sheet so) :failure nil))
+    (when (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
+      (setq a (ts-kt-giay t0))
+      (dotimes (i 15) (push (ts-kt-get i) l))
+      (push (ts-kt-may20) l)
+      (setq l (nreverse l))
+      (setq *ts-kt-san-co* l)
+      (setq b (ts-kt-giay t0))
+      (ts-kt-docu "DOCU-UPDATE-TR-GROUP" "TKC")
+      (with-open-file (s (format nil "~A/khung_log.txt" *ts-dir*) :direction :output :if-exists :append
+                         :if-does-not-exist :create)
+        (format s "dien to ~A: chuyen to ~,1F, tinh ~,1F, ghi o ~,1F giay~%" so a (- b a) (- (ts-kt-giay t0) b))))))
+(defun ts-kt-cap (ds ve)         ; ds: ten cac to; ve: to dung lai sau cung
+  (dolist (so ds) (ts-kt-cap1 so))
+  (unless (or (null ve) (equal ve (sd-am-inq-name (sd-am-inq-curr-sheet))))
+    (sd-call-cmds (am_current_sheet ve) :failure nil)))
+
+;; dat viec cap nhat khung ten cho cac to; bao: ham goi khi xong ma khong co cua so tien trinh
+(defun ts-kt-viec (ds ve bao)
+  (ts-viec-dat "KHUNG" (mapcar #'(lambda (so) (cons (format nil "~A" so) so)) ds)
+               #'(lambda (so) (ts-kt-cap (list so) so) nil)
+               #'(lambda (kq huy cua)
+                   (unless huy (ts-kt-cap nil ve))
+                   (when (and bao (not cua)) (funcall bao (length kq))))))
+
+(defun ts-kt-may2 () (if *ts-kt-san-co* (nth 15 *ts-kt-san-co*) (ts-kt-may20)))
+(defun ts-kt-may20 ()
   (or (ts-kt-chung (sd-am-inq-curr-sheet) "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-get 0)))
 
 ;; Creo chi cap nhat o cua to dang mo, nen phai di lan luot tung to

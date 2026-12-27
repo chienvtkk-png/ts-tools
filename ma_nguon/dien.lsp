@@ -19,6 +19,7 @@
   (let ((k (list (ts-kt-bv) khoa muc)) (s (ts-dk-gon v)))
     (if (or (equal s "") (equal s (or auto ""))) (remhash k *ts-kt-tay*) (setf (gethash k *ts-kt-tay*) s))))
 
+(defvar *ts-kt-nho* nil)
 (defvar *ts-dk-cm* '("MAY" "TENCUM" "MACHUNG" "DES" "CHK" "APP"))
 (defvar *ts-dk-luu* nil)         ; cac gia tri chung truoc khi sua: (khoa . gia-tri)
 (defvar *ts-dk-sua* nil)         ; ten cac to da sua phan rieng trong lan mo nay
@@ -85,9 +86,14 @@
   (ts-tt-ds (if (equal loai "V") (ts-vl-ten) (cddr (ts-xl-ds loai))) (ts-dk-xem so i)))
 
 ;; Vat lieu, xu ly chon o day: chi tiet da nap 3D thi ghi vao model de BOM va ban ve giong nhau
+(defun ts-dk-co-vl ()            ; co to nao dien tay vat lieu, xu ly khong
+  (let ((co nil))
+    (maphash #'(lambda (k v) (when (and v (member (third k) '("VL" "TRE" "FIN") :test #'equal)) (setq co t)))
+             *ts-kt-tay*)
+    co))
 (defun ts-dk-model ()
   (let ((n 0) (o nil) (v nil) (k nil))
-    (dolist (sh (sd-am-inq-all-sheets))
+    (dolist (sh (if (ts-dk-co-vl) (sd-am-inq-all-sheets) nil))
       (setq o (ts-kt-owner sh))
       (when (and o (sd-inq-part-p o) (not (sd-inq-obj-contents-read-only-p o)))
         (dolist (x '((3 :vl) (7 :nhiet) (8 :bemat)))
@@ -129,6 +135,7 @@
              (ts-viec-chay))))))
 
 (defun ts-dk-dau ()              ; mo bang: doc lai file, tru khi vua chon Khong
+  (setq *ts-kt-nho* (ts-kt-bang))
   (unless *ts-dk-giu*
     (ts-kt-read)
     (setq *ts-dk-sua* nil)
@@ -230,6 +237,8 @@
       (setq t_tre (ts-dk-o to_ve 7))
       (setq t_fin (ts-dk-o to_ve 8))
       (setq t_kq (ts-dk-kq to_ve))))
+  :cleanup-action
+  '(setq *ts-kt-nho* nil)
   :ok-action
   '(ts-dk-ok to_ve pham_vi (list c_may c_cum c_ma c_des c_chk c_app)))
 
