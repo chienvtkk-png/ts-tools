@@ -231,6 +231,17 @@
 ;; ---- hop thoai Khai bao: bam dong tren cay hoac tren 3D (nhieu cai, ca cum), chon tu danh sach
 (defvar *ts-kb-ds* nil)          ; cac thu dang chon
 (defvar *ts-kb-v* nil)
+;; cac dong dang duoc chon tren cay cua Creo (Shift, Ctrl chon nhieu)
+(defun ts-kb-tu-cay ()
+  (let ((l nil) (d nil) (o nil))
+    (dolist (n (ts-goi "SD-QUERY-BROWSER" "parcel-gbrowser" :get-selected-objects))
+      (setq d (ts-kb-duong n) o (if (stringp d) (sd-pathname-to-obj d) d))
+      (when (and o (or (sd-inq-part-p o) (sd-inq-assembly-p o))) (push o l)))
+    (ts-gop (nreverse l))))
+;; cau dai khong vua o Ket qua: hien thanh thong bao
+(defun ts-kb-loi (s)
+  (cond ((equal s "") "") ((and (search (ts-vn "Đã ghi") s) (not (search (ts-vn "KHÔNG") s))) (subseq s 0 (or (position #\. s) (length s))))
+        (t (ts-bao s) (ts-vn "Chưa ghi"))))
 (defun ts-kb-cum-chon () (remove-if #'sd-inq-part-p *ts-kb-ds*))
 (defun ts-kb-ct-chon () (if *ts-kb-ds* (ts-mo-cum *ts-kb-ds*) nil))
 (defun ts-kb-ds-loai (cum l)
@@ -254,8 +265,8 @@
                 (ts-b3-tron (ts-b3-chung (or (mapcar #'(lambda (x) (ts-bom-kb x :NOTE)) ds) (list ""))))
                 (notany #'(lambda (x) (equal (ts-bom-kb x :BO) "1")) ds)
                 (ts-kb-ds-loai t lc) (ts-kb-ds-loai nil lt)
-                (cond ((null ds) (ts-vn "Bấm chi tiết hoặc cụm trên cây")) (cu (format nil "~D ~A~A" (length ct) (ts-vn "chi tiết tự làm bên trong") (if (> *ts-mo-bo* 0) (format nil ", ~A ~D ~A" (ts-vn "bỏ qua") *ts-mo-bo* (ts-vn "hàng mua")) "")))
-                      (t (ts-vn "Sửa ô nào ghi ngay ô đó")))))))
+                (cond ((null ds) (ts-vn "chưa chọn")) (cu (format nil "~D ~A" (length ct) (ts-vn "bên trong")))
+                      (t (format nil "~D ~A" (length ds) (ts-vn "chi tiết"))))))))
 (defvar *ts-kb-dat* nil)
 (setq *ts-kb-dat*
       '((ts-kb-lay)
@@ -299,37 +310,38 @@
   :toolbox-button nil
   :variables
   `((CT_K :value-type :part-assembly :multiple-items t :modifies nil :initial-value nil :initial-optional t :title ,(ts-vn "Chi tiết, cụm")
-          :prompt-text ,(ts-vn "Bấm chi tiết hoặc cụm trên cây hay trên 3D, chọn được nhiều cái. Sửa xong bấm luôn cái kế tiếp")
+          :prompt-text ,(ts-vn "Bấm đúp chi tiết hoặc cụm trên cây, hoặc bấm trên 3D. Nhiều cái: giữ Shift hoặc Ctrl chọn trên cây rồi bấm Lấy từ cây")
           :after-input (when ct_k (setq *ts-kb-ds* (ts-gop (if (listp ct_k) ct_k (list ct_k)))) ,@*ts-kb-dat* (setq k_kq "")))
+    (LAY_K :push-action (progn (setq *ts-kb-ds* (ts-kb-tu-cay)) ,@*ts-kb-dat* (setq k_kq "")) :title ,(ts-vn "Lấy từ cây"))
     (K_3D :value-type :display-only :initial-value "" :title ,(ts-vn "Tên 3D"))
     (K_SL :value-type :display-only :initial-value "" :title "Q.ty")
     (K_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Đang chọn"))
     ("-")
     (K_LC :range (("-" :label "-")) :initial-value "-" :title ,(ts-vn "Loại cụm")
-          :after-input (let ((s (ts-kb-doi (ts-kb-cum-chon) :LOAI k_lc))) ,@*ts-kb-dat* (setq k_kq s)))
+          :after-input (let ((s (ts-kb-doi (ts-kb-cum-chon) :LOAI k_lc))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_LT :range (("-" :label "-")) :initial-value "-" :title ,(ts-vn "Loại chi tiết")
-          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :LOAI k_lt))) ,@*ts-kb-dat* (setq k_kq s)))
+          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :LOAI k_lt))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_TEN :value-type :string :initial-value "" :initial-optional t :title "Part Name"
-           :after-input (let ((s (ts-kb-doi *ts-kb-ds* :TEN k_ten))) ,@*ts-kb-dat* (setq k_kq s)))
+           :after-input (let ((s (ts-kb-doi *ts-kb-ds* :TEN k_ten))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_SO :value-type :string :initial-value "" :initial-optional t :title "Draw No"
-          :after-input (let ((s (ts-kb-doi *ts-kb-ds* :MA k_so))) ,@*ts-kb-dat* (setq k_kq s)))
+          :after-input (let ((s (ts-kb-doi *ts-kb-ds* :MA k_so))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_VL :range ,(ts-tt-vl-ds nil) :initial-value "-" :title "Material"
-          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :vl k_vl))) ,@*ts-kb-dat* (setq k_kq s)))
+          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :vl k_vl))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_NH :range ,(ts-tt-xl-ds "N" :NHIET nil) :initial-value "-" :title "Treatment"
-          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :nhiet k_nh))) ,@*ts-kb-dat* (setq k_kq s)))
+          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :nhiet k_nh))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_BE :range ,(ts-tt-xl-ds "B" :BEMAT nil) :initial-value "-" :title "Finish"
-          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :bemat k_be))) ,@*ts-kb-dat* (setq k_kq s)))
+          :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :bemat k_be))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_NOTE :value-type :string :initial-value "" :initial-optional t :title "Note"
-            :after-input (let ((s (ts-kb-doi *ts-kb-ds* :NOTE k_note))) ,@*ts-kb-dat* (setq k_kq s)))
-    (K_BOM :value-type :boolean :initial-value t :title ,(ts-vn "Có trong BOM")
-           :after-input (let ((s (ts-kb-doi *ts-kb-ds* :BO (if k_bom "" "1")))) ,@*ts-kb-dat* (setq k_kq s)))
+            :after-input (let ((s (ts-kb-doi *ts-kb-ds* :NOTE k_note))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
+    (K_BOM :value-type :boolean :initial-value t :title ,(ts-vn "Vào BOM")
+           :after-input (let ((s (ts-kb-doi *ts-kb-ds* :BO (if k_bom "" "1")))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     ("-")
     (NHAN_K :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Sửa trên cây")
-            :after-input (let ((s (ts-kb-ghi-cho))) ,@*ts-kb-dat* (setq nhan_k "") (setq k_kq s)))
+            :after-input (let ((s (ts-kb-ghi-cho))) ,@*ts-kb-dat* (setq nhan_k "") (setq k_kq (ts-kb-loi s))))
     (K_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả")))
   :after-initialization
   `(progn
-     (setq *ts-kb-mo* t *ts-kb-ds* nil *ts-kb-luc* nil *ts-cay-im* nil)
+     (setq *ts-kb-mo* t *ts-kb-ds* (ts-kb-tu-cay) *ts-kb-luc* nil *ts-cay-im* nil)
      (setq *ts-cay-bat* (ts-cay-hien))
      ,@*ts-kb-dat*
      (setq k_kq (if *ts-cay-bat* "" (ts-vn "Creo này không cho thêm cột vào cây, vẫn khai báo được ở đây")))

@@ -295,7 +295,7 @@
     (setq *ts-b3-v*
           (if (null ms) (list "" "" "" "" "TU" "-" "-" "-" "" "" t)
             (list (format nil "~{~A~^, ~}" (mapcar #'first hs))
-                  (if (rest ms) (format nil "~D ~A" (length ms) (ts-vn "dòng đang chọn")) (second l))
+                  (if (rest ms) (format nil "~D ~A" (length ms) (ts-vn "dòng")) (second l))
                   (if (rest ms) (let ((n 0)) (dolist (m ms) (setq n (+ n (aref m 4)))) (format nil "~D" n)) (third l))
                   (if (or (rest ms) (equal (fourth l) "")) "-" (fourth l))
                   (ts-b3-chung (mapcar #'ts-b3-kb-loai os))
@@ -309,9 +309,9 @@
 (defun ts-b3-noi () (let ((l nil)) (dolist (m *ts-b3-chon*) (setq l (append (ts-b3-vat m) l))) l))
 (defun ts-b3-chu ()              ; cau mo ta phan dang chon
   (let* ((h (if *ts-b3-chon* (ts-b3-hang-cua (first *ts-b3-chon*)) nil)) (tt (if h (eighth (third h)) "")))
-    (cond ((null h) (ts-vn "Chọn một hoặc nhiều dòng trên bảng, hoặc chi tiết, cụm trên 3D"))
+    (cond ((null h) (ts-vn "chưa chọn"))
           ((> *ts-b3-boqua* 0) (format nil "~A ~D ~A" (ts-vn "Không chọn") *ts-b3-boqua* (ts-vn "dòng hàng mua trong cụm")))
-          ((rest *ts-b3-chon*) (ts-vn "Sửa một ô là áp cho mọi dòng đang chọn"))
+          ((rest *ts-b3-chon*) (format nil "~D ~A" (length *ts-b3-chon*) (ts-vn "dòng")))
           ((null (ts-b3-vat (first *ts-b3-chon*))) (ts-vn "Cụm này rỗng: không có chi tiết nào để làm nổi"))
           ((equal tt "") (ts-vn "Đủ thông tin")) (t tt))))
 
@@ -407,9 +407,9 @@
                          (ts-b3-bo-chon) (ts-b3-bang nhom) ,@*ts-b3-dat*
                          (setq kq_b (cond ((> loi 0) (format nil "~D ~A" loi (ts-vn "chi tiết không đo được chiều dày")))
                                           ((equal nhom "TAM") (ts-vn "Xem các chi tiết đang nổi, bấm Chọn hết rồi Sửa, đổi Loại sang Kết cấu")) (t "")))))
-    (HET_B :push-action (progn (ts-b3-bo-chon) (ts-b3-lay (mapcar #'second (ts-b3-loc nhom))) (ts-b3-bang nhom) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Chọn hết nhóm đang xem"))
-    (BO_B :push-action (progn (ts-b3-bo-chon) (ts-b3-bang nhom) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Bỏ chọn hết"))
-    (SUA_B :push-action (if *ts-b3-chon* (ts-b3-mo-sua) (setq kq_b (ts-vn "Hãy chọn dòng trước"))) :title ,(ts-vn "Sửa các dòng đang chọn"))
+    (HET_B :push-action (progn (ts-b3-bo-chon) (ts-b3-lay (mapcar #'second (ts-b3-loc nhom))) (ts-b3-bang nhom) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Chọn hết"))
+    (BO_B :push-action (progn (ts-b3-bo-chon) (ts-b3-bang nhom) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Bỏ chọn"))
+    (SUA_B :push-action (if *ts-b3-chon* (ts-b3-mo-sua) (setq kq_b (ts-vn "Hãy chọn dòng trước"))) :title ,(ts-vn "Sửa"))
     ("-")
     (CT_B :value-type :part-assembly :multiple-items t :modifies nil :initial-value nil :initial-optional t :title ,(ts-vn "Chọn trên 3D")
           :prompt-text ,(ts-vn "Bấm Sửa ở cuối dòng, hoặc chọn chi tiết, cả cụm trên 3D để sửa")
@@ -425,7 +425,7 @@
     (KQ_B :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả"))
     (NOI :value-type :part :multiple-items t :modifies nil :initial-value nil :initial-optional t
          :persistent-highlight t :color 16711935 :title ,(ts-vn "Đang làm nổi"))
-    (MO_BANG :push-action (ts-b3-hien) :title ,(ts-vn "Hiện bảng (khi lỡ đóng)"))
+    (MO_BANG :push-action (ts-b3-hien) :title ,(ts-vn "Hiện bảng"))
     (KHI :range (("NOI" :label ,(ts-vn "Đóng, không ẩn gì"))
                  ("CHI" :label ,(ts-vn "Chỉ hiện các chi tiết đang nổi"))
                  ("HET" :label ,(ts-vn "Hiện lại như cũ")))
@@ -472,9 +472,9 @@
              :after-input (let ((s (ts-b3-sua :bemat bemat_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
     (NOTE_B :value-type :string :initial-value "" :initial-optional t :title "Note"
             :after-input (let ((s (ts-b3-sua :NOTE note_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
-    (TEN_B :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Tên riêng trên BOM")
+    (TEN_B :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Tên riêng")
            :after-input (let ((s (ts-b3-sua :TEN ten_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
-    (TRONG_B :value-type :boolean :initial-value t :title ,(ts-vn "Có trong BOM")
+    (TRONG_B :value-type :boolean :initial-value t :title ,(ts-vn "Vào BOM")
              :after-input (let ((s (ts-b3-sua :BO (if trong_b "" "1")))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
     (KQ_B :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả"))
     ("-")
