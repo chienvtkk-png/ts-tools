@@ -73,6 +73,9 @@
 ;; Thuoc tinh nhieu o cua TKC, luu cung model. TKC_SO: so ban ve va cum tong da danh so; TKC_GOC: ma va ten cua cum tong
 (defun ts-tkc-doc (o ten muc)
   (let ((m (sd-inq-item-attribute o ten muc :attachment :contents))) (if (stringp m) m "")))
+;; loai GC, KC, MN luu cung model, giu nguyen dau "bo khoi BOM"
+(defun ts-loai-model (o loai)
+  (ts-tkc-ghi o "TKC_BOM" :LOAI (if (equal loai "TU") "" loai) :BO (ts-tkc-doc o "TKC_BOM" :BO)))
 (defun ts-tkc-ghi (o ten a va b vb)
   (cond ((and (equal (ts-tkc-doc o ten a) va) (equal (ts-tkc-doc o ten b) vb)) t)
         ((sd-inq-obj-contents-read-only-p o) nil)

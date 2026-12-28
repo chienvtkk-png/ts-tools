@@ -32,7 +32,7 @@ public class KiemBom {
     // khai bao con thieu
     var co=new HashSet<string>(Tos.Select(x=>x.Id)); foreach(var d in Ba.Where(x=>x.Loai!="MUA")){ string o3=d.Duong==""?"":Goc(d.Duong);
       if(d.Loai=="LA") Them(1,T(d),"Chưa phân loại","",o3,"Bấm Phân loại bên 3D"); else if(!co.Contains(d.Khoa)) Them(1,T(d),d.Loai=="CUM"?"Cụm hàn chưa có bản vẽ":"Gia công nhưng chưa có bản vẽ","",o3,d.Loai=="CUM"?"Vẽ thêm tờ tổng hàn":"Vẽ thêm tờ, hoặc đổi thành mua");
-      if(d.Vl==""&&d.Loai!="CUM") Them(1,T(d),"Chưa gán vật liệu","",o3,"Bấm Gán vật liệu bên 3D"); }
+      if(d.Vl==""&&d.Loai!="CUM") Them(1,T(d),"Chưa gán vật liệu","",o3,"Bấm Gán thuộc tính bên 3D"); }
     foreach(var b in Bo) Them(1,b[0],"Đã bỏ khỏi BOM","",b[1]+" cái","Đưa lại trong BOM 3D nếu cần");
     foreach(var g in Ba.Where(x=>x.Loai=="GC"&&x.Duong!="").GroupBy(x=>Goc(x.Duong).ToUpper()).Where(g=>g.Count()>1)) Them(1,Goc(g.First().Duong),"Trùng tên 3D nhưng là "+g.Count()+" chi tiết khác nhau","dòng "+string.Join(", ",g.Select(x=>x.Vt).ToArray()),"","Nếu là một chi tiết thì cho dùng chung bên 3D");
     L=L.Select((x,i)=>new{x,i}).OrderBy(z=>z.x.Muc).ThenBy(z=>z.i).Select(z=>z.x).ToList(); }

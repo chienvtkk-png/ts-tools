@@ -90,10 +90,10 @@
   (let ((k (if *ts-bom-muc* (aref *ts-bom-muc* 3) nil)) (a nil) (b nil))
     (ts-bom-chuoi (cond ((ts-bom-co (ts-bom-kb o :NOTE)))
                         ((eq k :mua) (ts-vn "Mua ngoài"))
-                        ((eq k :cum) (ts-vn "Cụm hàn"))
+                        ((and (eq k :cum) (member (ts-cum-loai o) '("H" "G") :test #'equal)) (ts-vn "Cụm hàn"))
                         ((not (sd-inq-part-p o)) "")
                         (t (setq a (ts-bom-co (ts-xl o :NHIET)) b (ts-bom-co (ts-xl o :BEMAT)))
-                           (cond ((and a b) (concatenate 'string a ", " b)) (a a) (b b) ((eq k :la) (ts-vn "Chưa phân loại")) (t ""))))
+                           (cond ((and a b) (concatenate 'string a ", " b)) (a a) (b b) ((and *ts-bom-muc* (ts-bom-kc-p *ts-bom-muc*)) (ts-vn "Kết cấu")) ((eq k :la) (ts-vn "Chưa phân loại")) (t ""))))
                   14)))
 
 ;; ---- lay danh sach thang tu 3D
@@ -116,13 +116,27 @@
 (defun ts-bom-kb (o muc) (ts-tkc-doc o (if (member muc '(:LOAI :BO)) "TKC_BOM" "TKC_BOMG") muc))
 (defun ts-bom-xep (o)            ; loai mot chi tiet
   (let ((m (gethash (sd-inq-obj-contents-sysid o) *ts-bom-mua*)) (kb (ts-bom-kb o :LOAI)))
-    (cond ((equal kb "GC") :gc)
+    (cond ((member kb '("GC" "KC") :test #'equal) :gc)
           ((equal kb "MN") :mua)
           ((ts-bom-duoi-so o) :gc)
           ((null m) (if (ts-bom-file-p (sd-inq-obj-basename o)) :mua :la))
           ((equal (second m) "GC") :gc)
           ((equal (first m) "1") :mua)
           (t :gc))))
+;; ket cau (kim loai tam): van la hang tu lam, co ban ve, chi khac noi gui. Cum han: moi chi tiet tu lam ben trong deu la ket cau
+(defun ts-bom-kc-ct (o)
+  (let ((kb (ts-bom-kb o :LOAI)))
+    (if (ts-bom-co kb) (equal kb "KC") (equal (second (gethash (sd-inq-obj-contents-sysid o) *ts-bom-mua*)) "KC"))))
+(defun ts-bom-kc-p (m)
+  (let ((o (aref m 2)) (co nil) (khac nil))
+    (cond ((eq (aref m 3) :mua) nil)
+          ((sd-inq-part-p o) (ts-bom-kc-ct o))
+          (t (labels ((di (k) (cond ((not (sd-inq-part-p k)) (dolist (x (ts-con k)) (di x)))
+                                    ((eq (ts-bom-xep k) :mua) nil)
+                                    ((ts-bom-kc-ct k) (setq co t))
+                                    (t (setq khac t)))))
+               (di o))
+             (and co (not khac))))))
 (defvar *ts-bom-bo* nil)         ; cac muc da khai bao bo khoi BOM
 (defvar *ts-bom-le* 0)           ; so chi tiet dung thanh dong
 (defvar *ts-bom-nuot* 0)         ; so chi tiet nam ben trong hang mua, khong tach dong
@@ -146,8 +160,10 @@
                (dolist (k (ts-con o))
                  (cond ((sd-inq-part-p k) (setq *ts-bom-le* (+ 1 *ts-bom-le*)) (them k (ts-bom-xep k) cum))
                        ((not (sd-inq-assembly-p k)) (di k cum))
+                       ;; bo ca cum khoi BOM: khong dem gi ben trong
+                       ((equal (ts-bom-kb k :BO) "1") (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :cum cum))
                        ((or (equal (ts-bom-kb k :LOAI) "MN")
-                            (and (not (equal (ts-bom-kb k :LOAI) "GC")) (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k)))) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
+                            (and (not (member (ts-bom-kb k :LOAI) '("GC" "KC") :test #'equal)) (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k)))) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
                        (t
                         (when (member (ts-cum-loai k) '("H" "G") :test #'equal) (them k :cum cum))
                         (di k (let ((d (ts-bom-duoi-so k))) (if d (subseq d 1) cum))))))))

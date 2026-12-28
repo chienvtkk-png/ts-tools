@@ -98,7 +98,29 @@
 (defun ts-vl-chon () (cons (ts-ch-giu) (ts-vl-ten)))
 (defun ts-xl-gt (s) (cond ((equal s (ts-ch-giu)) nil) ((equal s (ts-ch-khong)) "") (t s)))
 
-(defun ts-gan-3d-chay (parts mat with-dens nhiet bemat)
+;; chon ca cum: lay moi chi tiet ben trong, tru hang mua ngoai. Chi tiet bam truc tiep thi luon lay
+(defvar *ts-mo-bo* 0)
+(defun ts-mo-cum (ds)
+  (let ((out nil) (mua (if (fboundp 'ts-mua-ngoai) (funcall 'ts-mua-ngoai) (make-hash-table :test #'equal))))
+    (setq *ts-mo-bo* 0)
+    (labels ((mua-p (p) (let ((kb (ts-tkc-doc p "TKC_BOM" :LOAI)) (x (gethash (sd-inq-obj-contents-sysid p) mua)))
+                          (cond ((equal kb "MN") t) ((not (equal kb "")) nil) (t (equal (first x) "1")))))
+             (di (o) (dolist (k (sd-inq-obj-children o))
+                       (cond ((sd-inq-part-p k) (if (mua-p k) (setq *ts-mo-bo* (+ 1 *ts-mo-bo*)) (push k out)))
+                             ((or (sd-inq-assembly-p k) (sd-inq-container-p k)) (di k))))))
+      (dolist (o (if (listp ds) ds (list ds)))
+        (if (sd-inq-part-p o) (push o out) (di o))))
+    (ts-gop (nreverse out))))
+(defun ts-mo-chu () (if (> *ts-mo-bo* 0) (format nil "~%~A ~D ~A" (ts-vn "Trong cụm: bỏ qua") *ts-mo-bo* (ts-vn "hàng mua ngoài.")) ""))
+
+(defun ts-gan-3d-chay (ds mat with-dens nhiet bemat &optional (loai "="))
+  (let ((parts (ts-mo-cum ds)))
+    (cond ((null parts) (ts-bao (ts-vn "Trong phần đã chọn không có chi tiết tự làm nào. Muốn gán cho hàng mua thì bấm thẳng vào chi tiết đó.")))
+          (t (unless (equal loai "=") (ts-loai-nhieu parts loai))
+             (if (and (not (equal loai "=")) (equal mat (ts-ch-giu)) (equal nhiet (ts-ch-giu)) (equal bemat (ts-ch-giu)))
+                 (ts-bao (format nil "~A ~D ~A~A" (ts-vn "Đã xếp loại") (length parts) (ts-vn "chi tiết.") (ts-mo-chu)))
+               (ts-gan-3d-chay2 parts mat with-dens nhiet bemat))))))
+(defun ts-gan-3d-chay2 (parts mat with-dens nhiet bemat)
   (if (and (equal mat (ts-ch-giu)) (equal nhiet (ts-ch-giu)) (equal bemat (ts-ch-giu)))
       (ts-bao (ts-vn "Chưa chọn vật liệu hay xử lý nào nên không có gì thay đổi."))
       (ts-gan-3d-lam parts mat with-dens nhiet bemat)))
@@ -118,19 +140,21 @@
             (t (setq ok (+ ok 1)))))
     (setq *ts-vl-cu* (if giu nil mat))
     (when (fboundp 'ts-cay-moi) (funcall 'ts-cay-moi))
-    (ts-bao (format nil "~A ~D ~A~%~A: ~A~%~A: ~A~%~A: ~A~{~%~A~}" (ts-vn "Đã gán") ok (ts-vn "chi tiết.")
-                    (ts-vn "Vật liệu") mat (ts-vn "Xử lý vật liệu") nhiet (ts-vn "Xử lý bề mặt") bemat (nreverse loi)))))
+    (ts-bao (format nil "~A ~D ~A~%~A: ~A~%~A: ~A~%~A: ~A~{~%~A~}~A" (ts-vn "Đã gán") ok (ts-vn "chi tiết.")
+                    (ts-vn "Vật liệu") mat (ts-vn "Xử lý vật liệu") nhiet (ts-vn "Xử lý bề mặt") bemat (nreverse loi) (ts-mo-chu)))))
 
 (sd-defdialog 'ts_gan_3d
-  :dialog-title (ts-vn "TKC Gán vật liệu")
+  :dialog-title (ts-vn "TKC Gán thuộc tính")
   :toolbox-button nil
   :variables
-  `((PARTS :value-type :part
+  `((PARTS :value-type :part-assembly
            :multiple-items t
            :modifies nil
            :initial-value nil
-           :title ,(ts-vn "Chi tiết")
-           :prompt-text ,(ts-vn "Bấm chọn các chi tiết trên 3D hoặc trong cây cấu trúc"))
+           :title ,(ts-vn "Chi tiết, cụm")
+           :prompt-text ,(ts-vn "Chọn nhiều chi tiết hoặc cả cụm, trên 3D hoặc trong cây cấu trúc"))
+    (LOAI_G :range (("=" :label ,(ts-vn "(giữ nguyên)")) ("GC" :label ,(ts-vn "Gia công")) ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)")) ("MN" :label ,(ts-vn "Mua ngoài")) ("TU" :label ,(ts-vn "Tự động theo tên")))
+            :initial-value "=" :title ,(ts-vn "Loại"))
     (VAT_LIEU :range ,(ts-vl-chon)
               :title ,(ts-vn "Vật liệu"))
     (NHIET :range ,(ts-xl-ds "N")
@@ -150,7 +174,7 @@
      (setq nhiet (ts-ch-giu))
      (setq be_mat (ts-ch-giu)))
   :ok-action
-  '(ts-gan-3d-chay parts vat_lieu tytrong nhiet be_mat))
+  '(ts-gan-3d-chay parts vat_lieu tytrong nhiet be_mat loai_g))
 
 ;; ---------------------------------------------------------------- xoa vat lieu
 (defun ts-gop (parts)
@@ -183,22 +207,29 @@
   '(ts-xoa-vl-chay parts))
 
 ;; ---------------------------------------------------------------- phan loai: ghi ra file, phan mem doc sau. Khong sua model
-(defun ts-pl-chay (parts loai)
-  (let ((l (ts-gop parts)) (tab (code-char 9)))
+(defun ts-pl-chay (ds loai)
+  (let ((l (ts-mo-cum ds)))
+    (ts-loai-nhieu l loai)
+    (ts-bao (format nil "~A ~D ~A~A" (ts-vn "Đã xếp loại") (length l) (ts-vn "chi tiết.") (ts-mo-chu)))))
+(defun ts-loai-nhieu (l loai)
+  (let ((tab (code-char 9)))
+    (dolist (p l)
+      (ts-loai-model p loai)
+      (when (boundp '*ts-tt-loai*) (set '*ts-tt-loai* (cons (list (sd-inq-obj-contents-sysid p) loai) (symbol-value '*ts-tt-loai*)))))
     (with-open-file (s "@DIR@/phan_loai_creo.txt" :direction :output :if-exists :append
                        :if-does-not-exist :create :external-format :utf-8)
       (dolist (p l)
-        (format s "~A~A~A~A~A~%" loai tab (sd-inq-obj-contents-sysid p) tab (sd-inq-obj-basename p))))
-    (ts-bao (format nil "~A ~D ~A" (ts-vn "Đã xếp loại") (length l) (ts-vn "chi tiết.")))))
+        (format s "~A~A~A~A~A~%" loai tab (sd-inq-obj-contents-sysid p) tab (sd-inq-obj-basename p))))))
 
 (sd-defdialog 'ts_phan_loai
   :dialog-title (ts-vn "TKC Phân loại")
   :toolbox-button nil
   :variables
-  `((PARTS :value-type :part :multiple-items t :modifies nil :initial-value nil
-           :title ,(ts-vn "Chi tiết")
-           :prompt-text ,(ts-vn "Bấm chọn các chi tiết cần xếp loại"))
+  `((PARTS :value-type :part-assembly :multiple-items t :modifies nil :initial-value nil
+           :title ,(ts-vn "Chi tiết, cụm")
+           :prompt-text ,(ts-vn "Chọn nhiều chi tiết hoặc cả cụm cần xếp loại"))
     (LOAI :range (("GC" :label ,(ts-vn "Gia công"))
+                  ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)"))
                   ("MN" :label ,(ts-vn "Mua ngoài"))
                   ("TU" :label ,(ts-vn "Tự động theo tên")))
           :title ,(ts-vn "Loại")))
@@ -330,8 +361,8 @@
          (when (member :tt *ts-them*)
            (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
                (ts-vn "Bấm vào chi tiết để xem và sửa loại, vật liệu, xử lý, xem đã có bản vẽ chưa") t))
-         (list "GanVatLieu" (ts-vn "Gán vật liệu") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
-               (ts-vn "Chọn nhiều chi tiết trên 3D rồi gán vật liệu, xử lý một lần") t)
+         (list "GanVatLieu" (ts-vn "Gán thuộc tính") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
+               (ts-vn "Chọn nhiều chi tiết hoặc cả cụm rồi gán loại, vật liệu, xử lý một lần") t)
          (when (member :cay3 *ts-them*)
            (list "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
                (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t))
@@ -350,7 +381,7 @@
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
                (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
          (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
-               (ts-vn "Xếp chi tiết vào Gia công hoặc Mua ngoài") nil)
+               (ts-vn "Xếp chi tiết hoặc cả cụm vào Gia công, Kết cấu hoặc Mua ngoài") nil)
          (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/Bom/bom_settings"
                (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil)))
    (list "TKC_DS" (ts-vn "Xuất file")

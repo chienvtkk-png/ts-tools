@@ -64,9 +64,10 @@
 (defun ts-tt-xl-ds (loai i p) (ts-tt-ds (cddr (ts-xl-ds loai)) (if p (ts-xl p i) "")))
 
 (defun ts-tt-loai (p)
-  (let* ((id (sd-inq-obj-contents-sysid p)) (m (assoc id *ts-tt-loai* :test #'equal))
+  (let* ((id (sd-inq-obj-contents-sysid p)) (kb (ts-tkc-doc p "TKC_BOM" :LOAI))
+         (m (if (equal kb "") (assoc id *ts-tt-loai* :test #'equal) (list id kb)))
          (b (if m nil (second (gethash id *ts-tt-bang*)))))
-    (cond (m (second m)) ((or (equal b "GC") (equal b "MN")) b) (t "TU"))))
+    (cond (m (second m)) ((or (equal b "GC") (equal b "KC") (equal b "MN")) b) (t "TU"))))
 
 ;; ghi 1 muc roi doc lai de chac la da vao model. Tra ve cau bao
 (defun ts-tt-ghi (p muc gia-tri ty)
@@ -78,6 +79,7 @@
              (format f "~A~A~A~A~A~%" gia-tri (code-char 9) (sd-inq-obj-contents-sysid p)
                      (code-char 9) (sd-inq-obj-basename p)))
            (push (list (sd-inq-obj-contents-sysid p) gia-tri) *ts-tt-loai*)
+           (ts-loai-model p gia-tri)
            (ts-vn "Đã ghi loại"))
           ((sd-inq-obj-contents-read-only-p p) (ts-vn "KHÔNG ghi được: chi tiết chỉ đọc"))
           (t
@@ -144,7 +146,7 @@
     (TT_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
     (TT_BV :value-type :display-only :initial-value "" :title ,(ts-vn "Bản vẽ đã có"))
     ("-")
-    (LOAI_CT :range (("GC" :label ,(ts-vn "Gia công")) ("MN" :label ,(ts-vn "Mua ngoài"))
+    (LOAI_CT :range (("GC" :label ,(ts-vn "Gia công")) ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)")) ("MN" :label ,(ts-vn "Mua ngoài"))
                      ("TU" :label ,(ts-vn "Tự động theo tên")))
              :initial-value "TU"
              :title ,(ts-vn "Loại")

@@ -20,7 +20,7 @@ public static class Xlsx {
     s=new string(s.Where(c=>c>=' ').ToArray()); return "BOM "+(s.Length>60?s.Substring(0,60):s).Trim().TrimEnd('.')+" "+t.ToString("yyyyMMdd_HHmmss")+".xlsx";
   }
   // Mot sheet duy nhat: Gia cong, roi Mua ngoai, roi Chua phan loai; cot Trang thai to mau va loc duoc
-  static readonly string[] Ma={"GC","MN",""}, Tt={"Gia công","Mua ngoài","Chưa phân loại"};
+  static readonly string[] Ma={"GC","KC","MN",""}, Tt={"Gia công","Kết cấu","Mua ngoài","Chưa phân loại"};
   static int Hang(Row r){ return Math.Max(0,Array.IndexOf(Ma,r.Cls)); }
   public static void Write(string path,List<Row> all,List<string> picked,bool merged,DateTime now,bool cum=false){
     string end; int last; string xml=Sheet((cum?all.OrderBy(r=>r.Nhom).ThenBy(Hang):all.OrderBy(Hang)).ToList(),Short(all),"DANH SÁCH CHI TIẾT",picked,merged,now,out end,out last); Pack(path,new List<string[]>{new[]{"Danh sách",xml,end,last.ToString()}});
@@ -41,7 +41,7 @@ public static class Xlsx {
     row(2,19,S("A2",2,"Máy:")+S("B2",3,Cut(one?nm.Values.First():nm.Count+" máy"+(merged?" (đã cộng gộp theo tên)":""),80)));
     row(3,19,S("A3",2,"Cụm:")+S("B3",3,Cut(pk,80)));
     row(4,19,S("A4",2,"Ngày:")+S("B4",3,now.ToString("dd'/'MM'/'yyyy HH:mm")));
-    row(5,19,S("A5",2,"Tổng:")+S("B5",3,rows.Sum(r=>(long)r.Qty)+" chi tiết, "+rows.Count+" loại   ("+string.Join(", ",Enumerable.Range(0,3).Where(h=>rows.Any(r=>Hang(r)==h)).Select(h=>Tt[h]+" "+rows.Where(r=>Hang(r)==h).Sum(r=>(long)r.Qty)).ToArray())+")"+(bad>0?", "+bad+" loại chưa đặt tên (tô vàng)":"")+(rows.Any(r=>r.NoMat)?", "+rows.Count(r=>r.NoMat)+" loại chưa có vật liệu":"")));
+    row(5,19,S("A5",2,"Tổng:")+S("B5",3,rows.Sum(r=>(long)r.Qty)+" chi tiết, "+rows.Count+" loại   ("+string.Join(", ",Enumerable.Range(0,Ma.Length).Where(h=>rows.Any(r=>Hang(r)==h)).Select(h=>Tt[h]+" "+rows.Where(r=>Hang(r)==h).Sum(r=>(long)r.Qty)).ToArray())+")"+(bad>0?", "+bad+" loại chưa đặt tên (tô vàng)":"")+(rows.Any(r=>r.NoMat)?", "+rows.Count(r=>r.NoMat)+" loại chưa có vật liệu":"")));
     row(6,8,"");
     row(7,26,string.Concat(head.Select((h,i)=>S(col(i)+"7",4,h)).ToArray()));
     for(int k=0;k<rows.Count;k++){
@@ -81,12 +81,12 @@ public static class Xlsx {
     Func<int,int,int,string,string,string> xf=(f,fi,bo,h,extra)=>"<xf numFmtId=\"0\" fontId=\""+f+"\" fillId=\""+fi+"\" borderId=\""+bo+"\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment horizontal=\""+h+"\" vertical=\"center\""+extra+"/></xf>";
     var xs=new List<string>{xf(0,0,0,"general",""),xf(1,0,0,"center",""),xf(2,0,0,"left",""),xf(0,0,0,"left",""),xf(3,2,1,"center"," wrapText=\"1\"")};
     foreach(int fi in new[]{0,3}) xs.AddRange(new[]{xf(0,fi,1,"center",""),xf(0,fi,1,"left"," wrapText=\"1\" indent=\"1\""),xf(0,fi,1,"center",""),xf(0,fi,1,"left"," indent=\"1\"")});
-    xs.Add(xf(2,4,1,"right"," indent=\"1\"")); xs.Add(xf(2,4,1,"center","")); for(int k=0;k<3;k++) xs.Add(xf(4+k,5+k,1,"center","")); // 15 gia cong, 16 mua ngoai, 17 chua phan loai
+    xs.Add(xf(2,4,1,"right"," indent=\"1\"")); xs.Add(xf(2,4,1,"center","")); foreach(int k in new[]{0,3,1,2}) xs.Add(xf(4+k,5+k,1,"center","")); // 15 gia cong, 16 ket cau, 17 mua ngoai, 18 chua phan loai
     Func<string,string> fill=c=>"<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF"+c+"\"/><bgColor indexed=\"64\"/></patternFill></fill>", side=c=>"<"+c+" style=\"thin\"><color rgb=\"FF9AA5B1\"/></"+c+">";
     Func<string,string> font=ex=>"<font>"+ex+"<name val=\"Tahoma\"/><family val=\"2\"/></font>";
-    string styles="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"7\">"
-      +font("<sz val=\"10\"/><color rgb=\"FF1F2933\"/>")+font("<b/><sz val=\"18\"/><color rgb=\"FF005FAA\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF1F2933\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF1E6B3A\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF1F4E8C\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF9C4A00\"/>")
-      +"</fonts><fills count=\"8\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"+fill("005FAA")+fill("FFF3CD")+fill("E8EEF4")+fill("DDF3E4")+fill("DCE9F9")+fill("FFE3C2")
+    string styles="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"8\">"
+      +font("<sz val=\"10\"/><color rgb=\"FF1F2933\"/>")+font("<b/><sz val=\"18\"/><color rgb=\"FF005FAA\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF1F2933\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FFFFFFFF\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF1E6B3A\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF1F4E8C\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF9C4A00\"/>")+font("<b/><sz val=\"10\"/><color rgb=\"FF5B2C83\"/>")
+      +"</fonts><fills count=\"9\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"+fill("005FAA")+fill("FFF3CD")+fill("E8EEF4")+fill("DDF3E4")+fill("DCE9F9")+fill("FFE3C2")+fill("EADDF5")
       +"</fills><borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border>"+side("left")+side("right")+side("top")+side("bottom")+"<diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\""+xs.Count+"\">"+string.Concat(xs.ToArray())+"</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
     const string H="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", R="http://schemas.openxmlformats.org/officeDocument/2006/relationships", T="application/vnd.openxmlformats-officedocument.spreadsheetml.";
     using(var fs=new FileStream(path,FileMode.Create)) using(var z=new ZipArchive(fs,ZipArchiveMode.Create)){
