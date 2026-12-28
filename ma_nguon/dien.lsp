@@ -768,8 +768,9 @@
       (delete-file "@DIR@/so_viec.txt")
       (setq *ts-so-id* (second (first v)) *ts-so-cach* nil *ts-so-hong* nil *ts-in-ma* nil)
       (ts-kt-read)
-      (ts-dk-dat "*" "MACHUNG" (second (second v)) "")
-      (ts-dk-dat "*" "TENCUM" (third (second v)) "")
+;; o de trong thi giu ma, ten da dien truoc do
+      (unless (member (second (second v)) '(nil "") :test #'equal) (ts-dk-dat "*" "MACHUNG" (second (second v)) ""))
+      (unless (member (third (second v)) '(nil "") :test #'equal) (ts-dk-dat "*" "TENCUM" (third (second v)) ""))
       (ts-kt-tay-ghi)
       (ts-kt-san)
       (let ((h (make-hash-table :test #'equal)))
