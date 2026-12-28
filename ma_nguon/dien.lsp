@@ -860,10 +860,11 @@
           (ts-bom-ghi ten "cach" n (if kq "duoc" "khong") (if *ts-bom-r* "T" "NIL") (or (ts-k2-loi) "")))))
     kq))
 
-(defun ts-bom-dong ()            ; so dong cua BOM dang nap
-  (let ((n (ts-goi "SD-GET-LOGICAL-TABLE-NUMBER-OF-ROWS" (or (ts-goi "SD-GET-DISPLAY-TABLE-LOGICAL-TABLE" "AM-BOM-DATA-DTAB") "AM-BOM-DATA-LTAB"))))
+(defun ts-bom-dong ()            ; so dong cua BOM dang nap. Chua quet lan nao thi chua co bang, hoi thang la Creo bao loi
+  (let* ((d "AM-BOM-DATA-DTAB") (l (or (if (ts-goi "SD-DISPLAY-TABLE-P" d) (ts-goi "SD-GET-DISPLAY-TABLE-LOGICAL-TABLE" d) nil) "AM-BOM-DATA-LTAB"))
+         (n (if (ts-goi "SD-LOGICAL-TABLE-P" l) (ts-goi "SD-GET-LOGICAL-TABLE-NUMBER-OF-ROWS" l) nil)))
     (if (numberp n) n 0)))
-(defun ts-bom-an () (ts-goi "SD-HIDE-DISPLAY-TABLE" "AM-BOM-DATA-DTAB"))
+(defun ts-bom-an () (when (ts-goi "SD-DISPLAY-TABLE-P" "AM-BOM-DATA-DTAB") (ts-goi "SD-HIDE-DISPLAY-TABLE" "AM-BOM-DATA-DTAB")))
 
 ;; ---- gia tri cac cot
 (defun ts-bom-chuoi (s n)        ; cat cho vua o
@@ -1024,7 +1025,7 @@
   (dolist (k (ts-bom-cac-bang sh))
     (setq *ts-bom-o* k)
     (let ((n (length (ts-bom-cac-bang sh))))
-      (ts-bom-lenh "AM_SKETCH_DELETE" #'(lambda () (< (length (ts-bom-cac-bang sh)) n)) '(*ts-bom-o*) '(:sketch *ts-bom-o*) '(:sketches *ts-bom-o*) '(:sel_list *ts-bom-o*))))
+      (ts-bom-lenh "AM_SKETCH_DELETE" #'(lambda () (< (length (ts-bom-cac-bang sh)) n)) '(:sketch *ts-bom-o* :yes) '(:sketch *ts-bom-o* :yes :complete))))
   (null (ts-bom-cac-bang sh)))
 
 (defun ts-bom-mau (ten)
