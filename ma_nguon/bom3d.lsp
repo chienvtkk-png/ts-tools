@@ -13,8 +13,8 @@
 (defvar *ts-b3-boqua* 0)         ; so dong mua ngoai nam trong cum da bam, khong chon
 (defvar *ts-b3-tam* nil)         ; bang: ma-3D -> (day) neu dang tam, :khong neu khong phai
 (defvar *ts-b3-v* nil)           ; gia tri dua len hop thoai
-(defvar *ts-b3-lt* "TKC-BOM3D-2-LTAB")
-(defvar *ts-b3-dt* "TKC-BOM3D-2-DTAB")
+(defvar *ts-b3-lt* "TKC-BOM3D-3-LTAB")
+(defvar *ts-b3-dt* "TKC-BOM3D-3-DTAB")
 
 ;; ---- cum tong: cum da dat ma (Danh so 3D), khong co thi cac cum ngoai cung
 (defun ts-b3-tim-goc ()
@@ -54,12 +54,20 @@
     (when (first th) (push (ts-vn "chưa vật liệu") r))
     (when (second th) (push (ts-vn "chưa có bản vẽ") r))
     (format nil "~{~A~^, ~}" (nreverse r))))
+;; Treatment, Finish da co cot rieng nen Note chi con: loai dac biet va ghi chu cua nguoi dung
+(defun ts-b3-note (m)
+  (let* ((o (aref m 2)) (k (aref m 3)) (l nil))
+    (cond ((eq k :mua) (push (ts-vn "Mua ngoài") l))
+          ((member (ts-cum-loai o) '("H" "G") :test #'equal) (push (ts-vn "Cụm hàn") l)))
+    (when (ts-bom-kc-p m) (push (ts-vn "Kết cấu") l))
+    (when (ts-bom-co (ts-bom-kb o :NOTE)) (push (ts-bom-kb o :NOTE) l))
+    (format nil "~{~A~^, ~}" (nreverse l))))
 (defun ts-b3-dong (m nhan bo)
   (setq *ts-bom-muc* m)
   (let* ((o (aref m 2)) (th (ts-b3-thieu m))
          (l (list nhan (if (eq (aref m 3) :mua) (ts-bom-ten-mua m) (ts-bom-c-ten o)) (ts-bom-c-sl o) (ts-bom-c-so o) (ts-bom-c-vl o)
-                  (ts-bom-c-chung o) (ts-bom-c-note o) (if bo (ts-vn "ĐÃ BỎ KHỎI BOM") (ts-b3-tt th)) (sd-inq-obj-basename o)
-                  (cond ((eq (aref m 3) :mua) (ts-vn "Mua ngoài")) ((ts-bom-kc-p m) (ts-vn "Kết cấu")) ((eq (aref m 3) :la) (ts-vn "Chưa rõ")) (t (ts-vn "Gia công"))))))
+                  (ts-bom-c-chung o) (ts-b3-note m) (if bo (ts-vn "ĐÃ BỎ KHỎI BOM") (ts-b3-tt th)) (sd-inq-obj-basename o)
+                  (if (sd-inq-part-p o) (ts-xl o :NHIET) "") (if (sd-inq-part-p o) (ts-xl o :BEMAT) ""))))
     (setq *ts-bom-muc* nil)
     (list nhan m l (if bo nil th) bo)))
 (defun ts-b3-tinh ()
@@ -146,26 +154,73 @@
 (defun ts-b3-vat-nhom (nhom) (let ((l nil)) (dolist (h (ts-b3-loc nhom)) (setq l (append (ts-b3-vat (second h)) l))) l))
 
 ;; ---- bang cua Creo
+(defvar *ts-b3-cot* '(:chon :no :goc :ten :ma :sl :vl :nhiet :bemat :chung :note :tt :sua))
+(defvar *ts-b3-nhom* "TAT")      ; nhom dang hien tren bang
+(defvar *ts-b3-cu* nil)          ; noi dung dang hien
+(defvar *ts-b3-cu-no* nil)       ; so dong cua tung hang dang hien
+(defun ts-b3-o-bang (h)          ; cac o cua mot hang, dung thu tu cot
+  (let ((l (third h)))
+    (list (if (member (second h) *ts-b3-chon* :test #'eq) "[x]" "[  ]") (first l) (ninth l) (second l) (fourth l) (third l) (fifth l)
+          (nth 9 l) (nth 10 l) (sixth l) (seventh l) (eighth l) (ts-vn "Sửa"))))
+(defun ts-b3-ghi-o (cu ds)       ; chi ghi cac o khac nhau de bang khong nhay ve dau. nil neu khong ghi duoc
+  (let ((n 0) (i 0) (ok t))
+    (cond ((/= (length cu) (length ds)) nil)
+          (t (mapc #'(lambda (a b) (mapc #'(lambda (x y) (unless (equal x y) (setq n (+ n 1)))) a b)) cu ds)
+             (when (<= n 150)
+               (mapc #'(lambda (a b)
+                         (mapc #'(lambda (x y c) (when (and ok (not (equal x y)))
+                                                   (setq ok (ts-goi "SD-WRITE-LOGICAL-TABLE-CELL" *ts-b3-lt* :row i :column c :value y))))
+                               a b *ts-b3-cot*)
+                         (setq i (+ i 1)))
+                     cu ds)
+               ok)))))
 (defun ts-b3-bang (nhom)
-  (let ((ds (mapcar #'third (ts-b3-loc nhom))))
-    (if (ts-goi "SD-LOGICAL-TABLE-P" *ts-b3-lt*)
-        (ts-goi "SD-CHANGE-LOGICAL-TABLE-CONTENTS" *ts-b3-lt* :contents ds)
-      (ts-goi "SD-CREATE-LOGICAL-TABLE" *ts-b3-lt* :columns '(:no :ten :sl :ma :vl :chung :note :tt :goc :loai)
-              :columnNames (list "No." "Part Name" "Q.ty" "Draw No" "Material" (ts-vn "Dùng chung") "Note" (ts-vn "Cần xem") (ts-vn "Tên 3D") (ts-vn "Loại"))
-              :types '(:string :string :string :string :string :string :string :string :string :string) :contents ds))
+  (setq *ts-b3-nhom* nhom)
+  (let* ((hs (ts-b3-loc nhom)) (ds (mapcar #'ts-b3-o-bang hs)) (co (ts-goi "SD-LOGICAL-TABLE-P" *ts-b3-lt*)))
+    (cond ((and co *ts-b3-cu* (ts-b3-ghi-o *ts-b3-cu* ds)) t)
+          (co (ts-goi "SD-CHANGE-LOGICAL-TABLE-CONTENTS" *ts-b3-lt* :contents ds))
+          (t (ts-goi "SD-CREATE-LOGICAL-TABLE" *ts-b3-lt* :columns *ts-b3-cot*
+                     :columnNames (list (ts-vn "Chọn") "No." (ts-vn "Tên 3D") "Part Name" "Draw No" "Q.ty" "Material" "Treatment" "Finish" (ts-vn "Dùng chung") "Note" (ts-vn "Cần xem") (ts-vn "Sửa"))
+                     :types (mapcar #'(lambda (c) c :string) *ts-b3-cot*) :contents ds)))
+    (setq *ts-b3-cu* ds *ts-b3-cu-no* (mapcar #'first hs))
     (unless (ts-goi "SD-DISPLAY-TABLE-P" *ts-b3-dt*)
       (ts-goi "SD-CREATE-DISPLAY-TABLE" *ts-b3-dt* :logicalTable *ts-b3-lt* :tableTitle "TKC BOM 3D"
-              :columns '(:no :loai :ten :sl :ma :vl :chung :note :tt :goc) :columnSortUI t :displayWidth '(700 1100) :displayHeight '(200 450) :selectionMode :multiple-rows
+              :columns *ts-b3-cot* :columnSortUI t :displayWidth '(900 1500) :displayHeight '(200 500) :selectionMode :single-cell
               :applyAction nil :bottomLine nil :selectionAction 'ts-b3-bam))))
 (defun ts-b3-hien ()
   (or (ts-goi "SD-SHOW-DISPLAY-TABLE" *ts-b3-dt* :position '(nil :mouse_relative 0 60))
       (ts-goi "SD-SHOW-DISPLAY-TABLE" *ts-b3-dt*)))
 (defun ts-b3-an () (when (ts-goi "SD-DISPLAY-TABLE-P" *ts-b3-dt*) (ts-goi "SD-HIDE-DISPLAY-TABLE" *ts-b3-dt* :ignorePin t)))
-(defun ts-b3-bam (tb)            ; bam mot hoac nhieu dong tren bang: dua cac so dong vao hop thoai dang mo
-  (let* ((c (ts-goi "SD-GET-DISPLAY-TABLE-SELECTION" tb :units :internal)) (x (if (consp (second c)) (getf (second c) :no) nil)))
-    (when (stringp x) (setq x (list x)))
-    (setq x (remove-if-not #'stringp x))
-    (when x (ts-goi "SD-PUT-BUFFER" (format nil ":dong ~S" (format nil "~{~A~^, ~}" x))))))
+(defvar *ts-b3-dang* nil)        ; hop thoai dang mo: :chinh, :sua
+(defvar *ts-b3-chuyen* nil)      ; t: dang chuyen giua hai hop thoai, giu bang lai
+(defvar *ts-b3-tiep* nil)        ; t: mo lai hop thoai chinh, giu nguyen nhom va dong dang chon
+;; bam mot o tren bang. Cot Chon: them, bot dong (T). Cot Sua: mo hop thoai sua (S). O khac: chi dong do (C)
+(defun ts-b3-bam (tb)
+  (let* ((c (ts-goi "SD-GET-DISPLAY-TABLE-SELECTION" tb :units :internal)) (i (if (consp c) (first c) nil)) (cot (if (consp c) (second c) nil)) (no nil))
+    (when (consp i) (setq i (first i)))
+    (setq *ts-b3-chuyen* nil)
+    (when (and (integerp i) (>= i 0)) (setq no (nth i *ts-b3-cu-no*)))
+    (when (and no *ts-b3-dang*)
+      (ts-goi "SD-PUT-BUFFER" (format nil ":dong ~S" (format nil "~A ~A" (cond ((eq cot :chon) "T") ((eq cot :sua) "S") (t "C")) no))))))
+(defun ts-b3-nha () (ts-goi "SD-RESET-DISPLAY-TABLE-SELECTION" *ts-b3-dt*)) ; de bam lai dung o do van co tac dung
+(defun ts-b3-nhan (s)            ; xu ly chuoi tu bang hoac so dong go tay. t neu la nut Sua
+  (let* ((k (if (and (> (length s) 2) (char= (char s 1) #\Space)) (char s 0) nil)) (l (ts-b3-theo-no (if k (subseq s 2) s))) (m (first l)) (cu *ts-b3-chon*))
+    (cond ((and (eql k #\S) m (rest cu) (member m cu :test #'eq)) nil) ; dong nam trong cac dong dang chon: sua ca loat
+          ((and (eql k #\T) m)
+           (setq *ts-b3-cum* nil *ts-b3-le* nil *ts-b3-boqua* 0)
+           (setq l (if (member m cu :test #'eq) (remove m cu :test #'eq) (cons m cu)))
+           (ts-b3-lay (remove-if-not #'(lambda (x) (member x l :test #'eq)) (mapcar #'second *ts-b3-hang*))))
+          (t (setq *ts-b3-cum* nil *ts-b3-le* nil *ts-b3-boqua* 0) (ts-b3-lay l)))
+    (ts-b3-bang *ts-b3-nhom*)
+    (ts-b3-nha)
+    (and (eql k #\S) *ts-b3-chon* t)))
+(defun ts-b3-mo-sua ()
+  (when *ts-b3-chon* (setq *ts-b3-chuyen* t) (ts-goi "SD-PUT-BUFFER" "ts_bom3d_sua")))
+(defun ts-b3-mo-lai () (setq *ts-b3-chuyen* t *ts-b3-tiep* t) (ts-goi "SD-PUT-BUFFER" "ts_bom3d"))
+(defun ts-b3-dong-lai ()         ; hop thoai dong: chi giu bang khi dang chuyen sang hop thoai kia
+  (setq *ts-b3-dang* nil)
+  (unless *ts-b3-chuyen* (ts-b3-an) (setq *ts-b3-tiep* nil))
+  (setq *ts-b3-chuyen* nil))
 
 ;; ---- chon muc
 (defun ts-b3-tach-no (s)         ; "3, 5 x1" -> ("3" "5" "x1")
@@ -300,23 +355,34 @@
 (defun ts-b3-tim-lai (ids)       ; sau khi tinh lai: cac dong chua nhung thu vua chon
   (mapcar #'second (remove-if-not #'(lambda (h) (some #'(lambda (o) (member (sd-inq-obj-contents-sysid o) ids :test #'equal)) (aref (second h) 8))) *ts-b3-hang*)))
 
-(defvar *ts-b3-dat* nil)         ; doan lenh dua *ts-b3-v* len cac o cua hop thoai
+(defvar *ts-b3-dat* nil)         ; doan lenh dua *ts-b3-v* len cac o chung cua hai hop thoai
 (setq *ts-b3-dat*
+      '((setq dong (nth 0 *ts-b3-v*)) (setq b_ten (nth 1 *ts-b3-v*)) (setq b_sl (nth 2 *ts-b3-v*)) (setq b_ma (nth 3 *ts-b3-v*))
+        (setq noi (if *ts-b3-chon* (ts-b3-noi) (if (equal *ts-b3-nhom* "TAT") nil (ts-b3-vat-nhom *ts-b3-nhom*))))
+        (setq b_tt (ts-b3-chu))))
+(defvar *ts-b3-dat2* nil)        ; them cac o sua
+(setq *ts-b3-dat2*
+      (append *ts-b3-dat*
       '((let ((c (ts-b3-ct-chon)))
           (sd-set-range 'loai_b (ts-b3-loai-ds))
           (sd-set-range 'vl_b (ts-b3-ds-chon (ts-tt-vl-ds nil) (mapcar #'(lambda (o) (ts-mat o)) c)))
           (sd-set-range 'nhiet_b (ts-b3-ds-chon (ts-tt-xl-ds "N" :NHIET nil) (mapcar #'(lambda (o) (ts-xl o :NHIET)) c)))
           (sd-set-range 'bemat_b (ts-b3-ds-chon (ts-tt-xl-ds "B" :BEMAT nil) (mapcar #'(lambda (o) (ts-xl o :BEMAT)) c))))
-        (setq dong (nth 0 *ts-b3-v*)) (setq b_ten (nth 1 *ts-b3-v*)) (setq b_sl (nth 2 *ts-b3-v*)) (setq b_ma (nth 3 *ts-b3-v*))
         (setq loai_b (nth 4 *ts-b3-v*)) (setq vl_b (nth 5 *ts-b3-v*)) (setq nhiet_b (nth 6 *ts-b3-v*)) (setq bemat_b (nth 7 *ts-b3-v*))
-        (setq ten_b (nth 8 *ts-b3-v*)) (setq note_b (nth 9 *ts-b3-v*)) (setq trong_b (nth 10 *ts-b3-v*))
-        (setq noi (if *ts-b3-chon* (ts-b3-noi) (if (equal nhom "TAT") nil (ts-b3-vat-nhom nhom))))
-        (setq b_tt (ts-b3-chu))))
-(defun ts-b3-lam-moi (nhom)      ; sau khi sua: ve lai bang, giu dong dang chon
-  (ts-b3-bang nhom)
-  (ts-b3-lay *ts-b3-chon*))
+        (setq ten_b (nth 8 *ts-b3-v*)) (setq note_b (nth 9 *ts-b3-v*)) (setq trong_b (nth 10 *ts-b3-v*)))))
+(defun ts-b3-lam-moi ()          ; sau khi sua: ghi lai bang, giu cac dong dang chon
+  (ts-b3-lay *ts-b3-chon*)
+  (ts-b3-bang *ts-b3-nhom*))
 (defun ts-b3-bo-chon () (setq *ts-b3-cum* nil *ts-b3-le* nil *ts-b3-boqua* 0) (ts-b3-lay nil))
+(defun ts-b3-goc-so ()           ; so cua cum tong dang xem trong danh sach
+  (let ((g (find-if #'(lambda (x) (and *ts-b3-r* (equal (sd-inq-obj-contents-sysid (second x)) (sd-inq-obj-contents-sysid *ts-b3-r*)))) *ts-b3-goc*)))
+    (if g (first g) (if *ts-b3-goc* "1" "0"))))
+(defun ts-b3-chon-3d (ds)        ; chon tren 3D. Cau bao neu khong co dong nao
+  (ts-b3-lay (ts-b3-theo-ds ds))
+  (ts-b3-bang *ts-b3-nhom*)
+  (if *ts-b3-chon* "" (ts-vn "Phần đã chọn không thuộc cụm tổng đang xem")))
 
+;; ---- hop thoai chinh: xem, loc, chon
 (sd-defdialog 'ts_bom3d
   :dialog-title (ts-vn "TKC BOM 3D")
   :toolbox-button nil
@@ -329,58 +395,92 @@
                          (when (equal nhom "TAM") (setq loi (ts-b3-do-het)) (sd-set-range 'nhom (ts-b3-nhom-range)))
                          (ts-b3-bo-chon) (ts-b3-bang nhom) ,@*ts-b3-dat*
                          (setq kq_b (cond ((> loi 0) (format nil "~D ~A" loi (ts-vn "chi tiết không đo được chiều dày")))
-                                          ((equal nhom "TAM") (ts-vn "Xem lại các chi tiết đang nổi, rồi bấm Chọn hết và chọn Loại là Kết cấu")) (t "")))))
-    (HET_B :push-action (progn (ts-b3-bo-chon) (ts-b3-lay (mapcar #'second (ts-b3-loc nhom))) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Chọn hết nhóm đang xem"))
-    (MO_BANG :push-action (ts-b3-hien) :title ,(ts-vn "Hiện bảng (khi lỡ đóng)"))
+                                          ((equal nhom "TAM") (ts-vn "Xem các chi tiết đang nổi, bấm Chọn hết rồi Sửa, đổi Loại sang Kết cấu")) (t "")))))
+    (HET_B :push-action (progn (ts-b3-bo-chon) (ts-b3-lay (mapcar #'second (ts-b3-loc nhom))) (ts-b3-bang nhom) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Chọn hết nhóm đang xem"))
+    (BO_B :push-action (progn (ts-b3-bo-chon) (ts-b3-bang nhom) ,@*ts-b3-dat* (setq kq_b "")) :title ,(ts-vn "Bỏ chọn hết"))
+    (SUA_B :push-action (if *ts-b3-chon* (ts-b3-mo-sua) (setq kq_b (ts-vn "Hãy chọn dòng trước"))) :title ,(ts-vn "Sửa các dòng đang chọn"))
     ("-")
-    (CT_B :value-type :part-assembly :multiple-items t :modifies nil :initial-value nil :initial-optional t :title ,(ts-vn "Bấm trên 3D")
-          :prompt-text ,(ts-vn "Chọn dòng trên bảng, hoặc chọn nhiều chi tiết, cả cụm trên 3D")
+    (CT_B :value-type :part-assembly :multiple-items t :modifies nil :initial-value nil :initial-optional t :title ,(ts-vn "Chọn trên 3D")
+          :prompt-text ,(ts-vn "Bấm Sửa ở cuối dòng, hoặc chọn chi tiết, cả cụm trên 3D để sửa")
           :after-input (when ct_b
-                         (ts-b3-lay (ts-b3-theo-ds ct_b))
-                         ,@*ts-b3-dat*
-                         (setq kq_b (if *ts-b3-chon* "" (ts-vn "Phần đã chọn không thuộc cụm tổng đang xem")))))
+                         (let ((s (ts-b3-chon-3d ct_b))) ,@*ts-b3-dat* (setq kq_b s) (ts-b3-mo-sua))))
     (DONG :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Dòng số")
-          :after-input (progn (ts-b3-bo-chon) (ts-b3-lay (ts-b3-theo-no dong)) ,@*ts-b3-dat* (setq kq_b "")))
+          :after-input (let ((s (ts-b3-nhan dong))) ,@*ts-b3-dat* (setq kq_b "") (when s (ts-b3-mo-sua))))
     (B_TEN :value-type :display-only :initial-value "" :title "Part Name")
     (B_SL :value-type :display-only :initial-value "" :title "Q.ty")
     (B_MA :value-type :display-only :initial-value "" :title "Draw No")
     (B_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Tình trạng"))
     ("-")
-    (LOAI_B :range ,(ts-b3-loai-ds)
-            :initial-value "TU" :title ,(ts-vn "Loại")
-            :after-input (let ((s (ts-b3-sua :LOAI (if (equal loai_b "TU") "" loai_b)))) (sd-set-range 'nhom (ts-b3-nhom-range)) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    (VL_B :range ,(ts-tt-vl-ds nil) :initial-value "-" :title ,(ts-vn "Vật liệu")
-          :after-input (let ((s (ts-b3-sua :vl vl_b))) (sd-set-range 'nhom (ts-b3-nhom-range)) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    (NHIET_B :range ,(ts-tt-xl-ds "N" :NHIET nil) :initial-value "-" :title ,(ts-vn "Xử lý vật liệu")
-             :after-input (let ((s (ts-b3-sua :nhiet nhiet_b))) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    (BEMAT_B :range ,(ts-tt-xl-ds "B" :BEMAT nil) :initial-value "-" :title ,(ts-vn "Xử lý bề mặt")
-             :after-input (let ((s (ts-b3-sua :bemat bemat_b))) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    (TEN_B :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Tên trên BOM")
-           :after-input (let ((s (ts-b3-sua :TEN ten_b))) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    (NOTE_B :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Ghi chú")
-            :after-input (let ((s (ts-b3-sua :NOTE note_b))) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    (TRONG_B :value-type :boolean :initial-value t :title ,(ts-vn "Có trong BOM")
-             :after-input (let ((s (ts-b3-sua :BO (if trong_b "" "1")))) (sd-set-range 'nhom (ts-b3-nhom-range)) (ts-b3-lam-moi nhom) ,@*ts-b3-dat* (setq kq_b s)))
-    ("-")
     (KQ_B :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả"))
     (NOI :value-type :part :multiple-items t :modifies nil :initial-value nil :initial-optional t
          :persistent-highlight t :color 16711935 :title ,(ts-vn "Đang làm nổi"))
+    (MO_BANG :push-action (ts-b3-hien) :title ,(ts-vn "Hiện bảng (khi lỡ đóng)"))
     (KHI :range (("NOI" :label ,(ts-vn "Đóng, không ẩn gì"))
                  ("CHI" :label ,(ts-vn "Chỉ hiện các chi tiết đang nổi"))
                  ("HET" :label ,(ts-vn "Hiện lại như cũ")))
          :title ,(ts-vn "Bấm OK thì") :initial-value "NOI"))
   :after-initialization
-  '(progn
-     (ts-b3-tim-goc) (ts-b3-co-ve)
+  '(let ((tiep (and *ts-b3-tiep* *ts-b3-r* t)))
+     (setq *ts-b3-tiep* nil *ts-b3-chuyen* nil *ts-b3-dang* :chinh)
+     (ts-b3-tim-goc)
      (sd-set-range 'goc_b (ts-b3-goc-range))
-     (setq *ts-b3-r* (second (first *ts-b3-goc*)) *ts-b3-chon* nil *ts-b3-tam* nil)
-     (setq goc_b (if *ts-b3-goc* "1" "0"))
-     (ts-b3-tinh) (ts-b3-bo-chon)
+     (unless tiep
+       (ts-b3-co-ve)
+       (setq *ts-b3-r* (second (first *ts-b3-goc*)) *ts-b3-chon* nil *ts-b3-tam* nil *ts-b3-nhom* "TAT" *ts-b3-cu* nil)
+       (ts-b3-tinh) (ts-b3-bo-chon))
+     (setq goc_b (ts-b3-goc-so))
      (sd-set-range 'nhom (ts-b3-nhom-range))
-     (ts-b3-bang "TAT") (ts-b3-hien)
+     (setq nhom *ts-b3-nhom*)
+     (ts-b3-bang nhom)
+     (unless tiep (ts-b3-hien))
+     (setq dong (nth 0 *ts-b3-v*) b_ten (nth 1 *ts-b3-v*) b_sl (nth 2 *ts-b3-v*) b_ma (nth 3 *ts-b3-v*))
+     (setq noi (if *ts-b3-chon* (ts-b3-noi) nil))
      (setq b_tt (ts-b3-chu) khi (if *ts-hien-cu* "HET" "NOI"))
      (setq kq_b (if *ts-b3-r* "" (ts-vn "Chưa có cụm nào trong 3D"))))
   :prompt-variable 'ct_b
-  :cleanup-action '(ts-b3-an)
+  :cleanup-action '(ts-b3-dong-lai)
   :ok-action '(ts-tim-chay noi khi))
+
+;; ---- hop thoai sua: hien len khi bam Sua o cuoi dong. Chon xong la ghi ngay vao model
+(sd-defdialog 'ts_bom3d_sua
+  :dialog-title (ts-vn "TKC Sửa thuộc tính")
+  :toolbox-button nil
+  :variables
+  `((B_TEN :value-type :display-only :initial-value "" :title "Part Name")
+    (B_MA :value-type :display-only :initial-value "" :title "Draw No")
+    (B_SL :value-type :display-only :initial-value "" :title "Q.ty")
+    (B_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Tình trạng"))
+    ("-")
+    (LOAI_B :range ,(ts-b3-loai-ds) :initial-value "TU" :title ,(ts-vn "Loại")
+            :after-input (let ((s (ts-b3-sua :LOAI (if (equal loai_b "TU") "" loai_b)))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (VL_B :range ,(ts-tt-vl-ds nil) :initial-value "-" :title "Material"
+          :after-input (let ((s (ts-b3-sua :vl vl_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (NHIET_B :range ,(ts-tt-xl-ds "N" :NHIET nil) :initial-value "-" :title "Treatment"
+             :after-input (let ((s (ts-b3-sua :nhiet nhiet_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (BEMAT_B :range ,(ts-tt-xl-ds "B" :BEMAT nil) :initial-value "-" :title "Finish"
+             :after-input (let ((s (ts-b3-sua :bemat bemat_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (NOTE_B :value-type :string :initial-value "" :initial-optional t :title "Note"
+            :after-input (let ((s (ts-b3-sua :NOTE note_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (TEN_B :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Tên riêng trên BOM")
+           :after-input (let ((s (ts-b3-sua :TEN ten_b))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (TRONG_B :value-type :boolean :initial-value t :title ,(ts-vn "Có trong BOM")
+             :after-input (let ((s (ts-b3-sua :BO (if trong_b "" "1")))) (ts-b3-lam-moi) ,@*ts-b3-dat2* (setq kq_b s)))
+    (KQ_B :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả"))
+    ("-")
+    (CT_B :value-type :part-assembly :multiple-items t :modifies nil :initial-value nil :initial-optional t :title ,(ts-vn "Chọn cái khác")
+          :prompt-text ,(ts-vn "Sửa trong hộp thoại này. Bấm Sửa ở dòng khác hoặc chọn trên 3D để sửa tiếp. OK để về bảng BOM")
+          :after-input (when ct_b (let ((s (ts-b3-chon-3d ct_b))) ,@*ts-b3-dat2* (setq kq_b s))))
+    (DONG :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Dòng số")
+          :after-input (progn (ts-b3-nhan dong) ,@*ts-b3-dat2* (setq kq_b "")))
+    (NOI :value-type :part :multiple-items t :modifies nil :initial-value nil :initial-optional t
+         :persistent-highlight t :color 16711935 :title ,(ts-vn "Đang làm nổi")))
+  :after-initialization
+  `(progn
+     (setq *ts-b3-chuyen* nil *ts-b3-dang* :sua)
+     (ts-b3-lay *ts-b3-chon*)
+     ,@*ts-b3-dat2*
+     (setq kq_b ""))
+  :prompt-variable 'ct_b
+  :cleanup-action '(ts-b3-dong-lai)
+  :ok-action '(ts-b3-mo-lai))
 (push :bom3 *ts-them*)

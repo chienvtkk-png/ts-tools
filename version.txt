@@ -1,3 +1,3 @@
-1.39
-69df667397abf59c0f9390a5ab2682f3bcafbc8b26440ea19fbd40ed77f396f8
-Chọn nhiều chi tiết, cả cụm một lúc để gán loại, vật liệu, xử lý, ghi chú. Thêm loại Kết cấu cho kim loại tấm, xuất file riêng để gửi.
+1.40
+938c12e5ee1fdc05876abaa2b4c986ab412cd35573d78a56a6d819ccf98cc774
+BOM 3D: thêm cột Treatment, Finish, sắp lại cột, nút Sửa ở cuối mỗi dòng. Chọn nhiều chi tiết, cả cụm để gán một lần. Thêm loại Kết cấu (kim loại tấm) và xuất file riêng.
