@@ -373,15 +373,11 @@
         (when (member :bom2 *ts-them*)
           (list "TKC_BOM2" "BOM"
                 (list "BomLap" (ts-vn "Lập BOM") "ts_bom_lap complete" "SolidDesigner/Bom/am_bom_table"
-                      (ts-vn "Lập bảng PART LIST cho cụm của tờ đang mở. Bấm lại khi 3D đổi để làm mới bảng") t)
+                      (ts-vn "Lấy hết chi tiết gia công và hàng mua từ 3D vào một bảng. Bấm lại khi 3D đổi để làm mới") t)
                 (list "BomGan" (ts-vn "Gắn số") "ts_bom_gan complete" "SolidDesigner/Bom/create_posflag"
                       (ts-vn "Bấm vào chi tiết trên hình, rồi bấm chỗ đặt số. Số tự lấy theo bảng BOM") t)
                 (list "BomDoi" (ts-vn "Dời số") "ts_bom_doi complete" "SolidDesigner/Bom/move_posflag"
                       (ts-vn "Chuyển số vị trí sang chỗ khác") nil)
-                (list "BomSo" (ts-vn "Đổi số") "ts_bom_so complete" "SolidDesigner/Bom/modify_posflag"
-                      (ts-vn "Đổi số thứ tự của một dòng, bảng và số trên hình đổi theo") nil)
-                (list "BomHet" (ts-vn "BOM mọi cấp") "ts_bom_het complete" "SolidDesigner/Bom/collect_bom"
-                      (ts-vn "Liệt kê hết chi tiết trong các cụm con, dùng cho bản tổng hàn nhiều cấp") nil)
                 (list "BomDat" (ts-vn "Đặt bảng chỗ khác") "ts_bom_dat complete" "SolidDesigner/Bom/am_bom_draw"
                       (ts-vn "Vẽ lại bảng BOM ở chỗ bạn bấm") nil)))
         (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-cai-dat)))))

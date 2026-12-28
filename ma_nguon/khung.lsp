@@ -85,8 +85,16 @@
   (unless (sd-inq-part-p o)
     (dolist (c (sd-inq-obj-children o))
       (when (or (sd-inq-part-p c) (sd-inq-assembly-p c) (sd-inq-container-p c)) (ts-kt-dem1 c h)))))
-(defun ts-kt-dem (id)
-  (gethash id (ts-kt-1lan :dem #'(lambda () (let ((h (ts-kt-bang))) (ts-kt-dem1 (sd-pathname-to-obj "/") h) h))) 0))
+(defun ts-kt-day (o)             ; ma-3D cum tong cua chi tiet nay, nil neu chua danh so
+  (let ((g (if (fboundp 'ts-tkc-doc) (ts-tkc-doc o "TKC_SO" :GOC) ""))) (if (equal g "") nil g)))
+(defun ts-kt-tim (id o)
+  (cond ((sd-inq-part-p o) nil)
+        ((and (sd-inq-assembly-p o) (equal (sd-inq-obj-contents-sysid o) id)) o)
+        (t (some #'(lambda (c) (if (or (sd-inq-assembly-p c) (sd-inq-container-p c)) (ts-kt-tim id c) nil)) (sd-inq-obj-children o)))))
+;; so luong trong cum tong (giong bang BOM); chua danh so thi dem ca phien
+(defun ts-kt-dem (id goc)
+  (gethash id (ts-kt-1lan (list :dem goc)
+                          #'(lambda () (let ((h (ts-kt-bang))) (ts-kt-dem1 (or (if goc (ts-kt-tim goc (sd-pathname-to-obj "/")) nil) (sd-pathname-to-obj "/")) h) h))) 0))
 
 ;; Chi tiet hoac cum 3D cua mot to: lay tu hinh chieu dau tien co lien ket
 (defun ts-kt-owner0 (sheet)
@@ -213,7 +221,7 @@
           ((= i 3) (or (ts-kt-3d owner 3) (ts-kt-app-o sheet 3)))
           ((= i 4) (or (ts-kt-app-o sheet 4)
                        (if (and owner (fboundp 'sd-pathname-to-obj))
-                           (let ((n (ts-kt-dem (sd-inq-obj-contents-sysid owner))))
+                           (let ((n (ts-kt-dem (sd-inq-obj-contents-sysid owner) (ts-kt-day owner))))
                              (if (> n 0) (format nil "~2,'0D" n) nil))
                          nil)))
           ((= i 6) (cond (ma (concatenate 'string ma (ts-kt-duoi sheet) (if (or (null rev) (equal rev "R0")) "" (concatenate 'string "-" rev))))
