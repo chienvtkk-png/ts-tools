@@ -255,7 +255,7 @@
 (defun ts-b3-mo-lai () (setq *ts-b3-chuyen* t *ts-b3-tiep* t) (ts-goi "SD-PUT-BUFFER" "ts_bom3d"))
 (defun ts-b3-dong-lai ()         ; hop thoai dong: chi giu bang khi dang chuyen sang hop thoai kia
   (setq *ts-b3-dang* nil)
-  (unless *ts-b3-chuyen* (ts-b3-an) (setq *ts-b3-tiep* nil))
+  (unless *ts-b3-chuyen* (ts-b3-an) (setq *ts-b3-tiep* nil) (when (fboundp 'ts-cay-xa) (funcall 'ts-cay-xa)))
   (setq *ts-b3-chuyen* nil))
 
 ;; ---- chon muc

@@ -432,6 +432,6 @@
      (let ((x (ts-kb-tim-ma)))
        (when x (setq *ts-kb-cho* (list (first x) :MA (second x))) (setq k_kq (format nil "~A ~A" (ts-vn "Lấy lại mã từ bản vẽ:") (second x))) (ts-goi "SD-PUT-BUFFER" ":nhan_k \"1\""))))
   :prompt-variable 'ct_k
-  :cleanup-action '(setq *ts-kb-mo* nil *ts-kb-ds* nil)
+  :cleanup-action '(progn (setq *ts-kb-mo* nil *ts-kb-ds* nil) (ts-cay-xa))
   :ok-action '(progn t))
 (push :khai *ts-them*)

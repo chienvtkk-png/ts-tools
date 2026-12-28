@@ -499,6 +499,12 @@
 
 ;; sau khi gan, xoa: ve lai cot neu dang hien
 ;; KHONG goi lenh ve cay o day: dang trong lenh ghi model, cac nut cua cay da cu, ep ve lai la Creo sap (gbrowser.dll).
-;; Creo tu dung lai cay khi model doi, o day chi bo so lieu nho de cot tinh lai
-(defun ts-cay-moi () (when (boundp '*ts-kb-luc*) (set '*ts-kb-luc* nil)) nil)
+;; o day chi danh dau, dong hop thoai xong moi ve lai mot lan (ts-cay-xa)
+(defvar *ts-cay-cho* nil)
+(defun ts-cay-moi () (setq *ts-cay-cho* t) (when (boundp '*ts-kb-luc*) (set '*ts-kb-luc* nil)) nil)
+(defun ts-cay-xa ()              ; goi o cleanup-action cua hop thoai
+  (when (and *ts-cay-cho* (ts-cay-ranh-p))
+    (setq *ts-cay-cho* nil)
+    (when (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P") (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :refresh-tree)))
+  nil)
 (push :cay *ts-them*)
