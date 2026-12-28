@@ -215,7 +215,7 @@
     (setq *ts-b3-cu* ds *ts-b3-cu-no* (mapcar #'first hs))
     (unless (ts-goi "SD-DISPLAY-TABLE-P" *ts-b3-dt*)
       (ts-goi "SD-CREATE-DISPLAY-TABLE" *ts-b3-dt* :logicalTable *ts-b3-lt* :tableTitle (ts-vn "TKC BOM 3D (bảng)")
-              :columns *ts-b3-cot* :columnSortUI t :displayWidth '(900 1440) :displayHeight '(200 300) :selectionMode :single-cell
+              :columns *ts-b3-cot* :columnSortUI t :displayWidth '(900 1440) :displayHeight '(200 255) :selectionMode :single-cell
               :applyAction nil :bottomLine nil :selectionAction 'ts-b3-bam))))
 ;; Hien bang duoi hop thoai. Creo khong cho biet vi tri khung nhin nen goi phan mem (chay ngam) dat lai cho chinh xac
 (defun ts-b3-hien ()
