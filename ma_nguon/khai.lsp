@@ -263,7 +263,7 @@
   (some #'(lambda (k) (and (not (sd-inq-part-p k)) (or (ts-kb-goc-p k) (ts-cay-chua-goc-p k)))) (ts-con o)))
 (defun ts-cay-nen-mo-p (o)
   (cond ((sd-inq-part-p o) nil)
-        ((not (sd-inq-assembly-p o)) t)
+        ((not (sd-inq-assembly-p o)) (if (sd-inq-container-p o) t nil))
         ((ts-kb-goc-p o) t)
         ((equal (ts-bom-kb o :BO) "1") nil)
         ((ts-cay-chua-goc-p o) t)
@@ -271,7 +271,7 @@
         ((ts-kb-voi (ts-bom-trong-suot-p o)) t)
         (t (ts-bom-xo-p o))))
 (defun ts-cay-mo-nut (node cap)
-  (let* ((d (ts-kb-duong node)) (gia (ts-goi "SD-IS-PSEUDO-FOLDER-NODE-P" node)) (o (if gia nil (if (stringp d) (sd-pathname-to-obj d) d)))
+  (let* ((d (ts-kb-duong node)) (gia (ts-goi "SD-IS-PSEUDO-FOLDER-NODE-P" (ts-goi "BROWSERNODE-NODEID" node))) (o (if gia nil (if (stringp d) (sd-pathname-to-obj d) d)))
          (mo (cond ((= cap 0) t) (gia nil) ((null o) nil) (t (ts-cay-nen-mo-p o)))))
     (when (or (= cap 0) (and o (not (sd-inq-part-p o))) gia)
       (setq *ts-cay-mo-dem* (+ 1 *ts-cay-mo-dem*))
@@ -283,9 +283,9 @@
     (setq *ts-cay-mo* t *ts-cay-mo-dem* 0)
     (ts-kb-dem)
     (if (null r) (ts-bao (ts-vn "Creo này không cho mở cây bằng lệnh."))
-      (progn (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display t)
-             (ts-cay-mo-nut r 0)
-             (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display nil)))))
+      (unwind-protect
+        (progn (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display t) (ts-cay-mo-nut r 0))
+        (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display nil)))))
 (defun ts-cay-mo-lai () (when *ts-cay-mo* (ts-cay-mo-bom)))
 
 ;; ---- hop thoai Khai bao: bam dong tren cay hoac tren 3D (nhieu cai, ca cum), chon tu danh sach
