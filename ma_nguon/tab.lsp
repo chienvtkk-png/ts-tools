@@ -335,6 +335,9 @@
          (when (member :cay3 *ts-them*)
            (list "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
                (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t))
+         (when (member :bom3 *ts-them*)
+           (list "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
+               (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t))
          (when (member :cum *ts-them*)
            (list "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
                (ts-vn "Bấm vào từng cụm để chọn lắp ráp, chỉ hàn hay hàn rồi gia công") nil))
@@ -491,7 +494,9 @@
 (let ((co (not (ts-tab-can "TKC_TAB" nil))))
   (unless co (ts-tab-tao))
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
+  (when (probe-file "@DIR@/ts_bom.lsp") (load "@DIR@/ts_bom.lsp"))
   (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp"))
+  (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
             (unless (ts-tab-can "TKC_TAB_2D" t)
               (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))

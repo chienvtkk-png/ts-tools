@@ -867,143 +867,6 @@
     (if (numberp n) n 0)))
 (defun ts-bom-an () (when (ts-goi "SD-DISPLAY-TABLE-P" "AM-BOM-DATA-DTAB") (ts-goi "SD-HIDE-DISPLAY-TABLE" "AM-BOM-DATA-DTAB")))
 
-;; ---- gia tri cac cot
-(defun ts-bom-chuoi (s n)        ; cat cho vua o
-  (if (> (length s) n) (concatenate 'string (string-right-trim " " (subseq s 0 (- n 2))) "..") s))
-(defun ts-bom-bo-duoi (s)        ; bo .prt .stp .asm va phan sau no
-  (let ((u (string-upcase s)) (p nil) (q nil))
-    (dolist (x '(".PRT" ".STP" ".STEP" ".ASM" ".SLDPRT" ".SLDASM" ".IGS" ".X_T"))
-      (setq q (search x u))
-      (when (and q (> q 0) (or (null p) (< q p))) (setq p q)))
-    (if p (subseq s 0 p) s)))
-(defun ts-bom-duoi-so (o)        ; duoi so theo so da luu trong 3D: "-01-02", nil neu chua danh so
-  (let* ((s (ts-tkc-doc o "TKC_SO" :SO)) (n (ts-dk-so s)))
-    (cond ((and (= (length s) 7) (>= n 1000000) (< n 1900000))
-           (let ((a (mod (floor n 10000) 100)) (b (mod (floor n 100) 100)) (c (mod n 100)))
-             (format nil "-~2,'0D~A~A" a (if (= (+ b c) 0) "" (format nil "-~2,'0D" b)) (if (= c 0) "" (format nil "-~2,'0D" c)))))
-          (t nil))))
-;; Ma cua mot dong. Uu tien so da luu trong 3D; khong co thi tim ban ve da mo truoc day (so_ban_ve.txt)
-(defvar *ts-bom-day* nil)        ; ma-3D cum tong cua ban ve nay
-(defvar *ts-bom-so* "")          ; so ban ve cua cum dang lap BOM
-(defvar *ts-bom-cu* nil)         ; bang: ma-3D -> (ban-ve to) da ve o ban ve khac
-(defvar *ts-bom-sl* nil)         ; bang: ma-3D -> so luong
-(defvar *ts-bom-dem* 0)          ; so lan Creo hoi ten khi quet: biet chac vua quet that, khong lay nham BOM cu
-(defun ts-bom-duoi (s)           ; "1010200" -> "-01-02", nil neu khong phai so ban ve
-  (let ((n (ts-dk-so s)))
-    (if (and (= (length s) 7) (>= n 1000000) (< n 1900000))
-        (let ((a (mod (floor n 10000) 100)) (b (mod (floor n 100) 100)) (c (mod n 100)))
-          (cond ((and (= b 0) (= c 0)) (format nil "-~2,'0D" a)) ((= b 0) (format nil "-~2,'0D(BTH)" a))
-                ((= c 0) (format nil "-~2,'0D-~2,'0D" a b)) (t (format nil "-~2,'0D-~2,'0D-~2,'0D" a b c))))
-      nil)))
-(defun ts-bom-co (v) (if (and (stringp v) (not (equal v ""))) v nil))
-(defun ts-bom-rieng-p (s)        ; so nay thuoc dung cum dang lap BOM
-  (let ((c *ts-bom-so*))
-    (cond ((not (= (length c) 7)) (or (equal (cadr *ts-bom-cua0*) :het) (equal (subseq s 3) "0000")))
-          ((equal (subseq c 3) "0000") (and (equal (subseq s 0 3) (subseq c 0 3)) (or (equal (cadr *ts-bom-cua0*) :het) (equal (subseq s 5) "00"))))
-          (t (equal (subseq s 0 5) (subseq c 0 5))))))
-(defvar *ts-bom-cua0* nil)       ; (ma-3D kieu) dang quet
-(defun ts-bom-tin (o)            ; (duoi ma ten dung-chung to), duoi nil: chua co ban ve
-  (let* ((s (ts-tkc-doc o "TKC_SO" :SO)) (gid (ts-tkc-doc o "TKC_SO" :GOC)) (d (ts-bom-duoi s))
-         (g (gethash gid *ts-bom-goc*)) (minh (or (equal gid *ts-bom-day*) (equal gid ""))) (cu nil))
-    (cond ((and d minh) (list d *ts-bom-ma* *ts-bom-ten*
-                              (if (ts-bom-rieng-p s) nil
-                                (if (= (length d) 3) (ts-vn "Cụm tổng")
-                                  (format nil "~A ~A" (ts-vn "Cụm") (subseq d 1 (or (position #\- d :from-end t) 3)))))
-                              s))
-          ((and d g) (list d (ts-bom-co (first g)) (ts-bom-co (second g)) (or (ts-bom-co (second g)) (ts-bom-co (first g)) (ts-vn "Cụm khác")) nil))
-          ((setq cu (gethash (sd-inq-obj-contents-sysid o) *ts-bom-cu*))
-           (let ((ma (ts-kt-co (gethash (list (first cu) "*" "MACHUNG") *ts-kt-tay*))) (ten (ts-kt-co (gethash (list (first cu) "*" "TENCUM") *ts-kt-tay*))))
-             (list (or (ts-bom-duoi (second cu)) (if (equal (second cu) "1") "" (concatenate 'string "-" (second cu)))) ma ten (or ten (first cu)) nil)))
-          (t (list nil nil nil nil nil)))))
-(defun ts-bom-c-ten (o)
-  (setq *ts-bom-dem* (+ 1 *ts-bom-dem*))
-  (let ((x (ts-bom-tin o)))
-    (ts-bom-chuoi (if (and (first x) (third x)) (concatenate 'string (third x) (ts-kt-duoi-ten (first x)))
-                    (ts-bom-bo-duoi (sd-inq-obj-basename o)))
-                  30)))
-(defun ts-bom-c-so (o)
-  (let* ((x (ts-bom-tin o)) (sh (if (fifth x) (ts-dk-to2 (fifth x)) nil)) (r (if sh (ts-kt-gia sh 5) nil)))
-    (if (and (first x) (second x))
-        (ts-bom-chuoi (concatenate 'string (second x) (first x) (if (or (null (ts-bom-co r)) (equal r "R0") (equal r "-")) "" (concatenate 'string "-" r))) 26)
-      "")))
-;; ---- mot muc cua BOM: #(khoa ma-3D doi-tuong loai so-luong cac-cum cac-ban-dat ten). loai: :gc gia cong, :cum cum han, :mua hang mua, :la chua phan loai
-(defvar *ts-bom-muc* nil)        ; muc dang tinh, de cac cot lay so luong, dung chung
-(defvar *ts-bom-la-tong* t)
-(defun ts-bom-c-sl (o) (if *ts-bom-muc* (format nil "~2,'0D" (aref *ts-bom-muc* 4)) ""))
-(defun ts-bom-c-vl (o) (if (and (sd-inq-part-p o) (not (and *ts-bom-muc* (eq (aref *ts-bom-muc* 3) :mua)))) (ts-bom-chuoi (or (ts-bom-co (ts-mat o)) "") 13) ""))
-(defun ts-bom-noi (l)            ; ("01" "03") -> "Cum 01, 03"
-  (let ((r "") (d nil)) (dolist (x (sort (copy-list l) #'string<)) (setq r (if d (concatenate 'string r ", " x) x) d t)) (concatenate 'string (ts-vn "Cụm") " " r)))
-(defun ts-bom-c-chung (o)        ; bang tong: cac cum cung dung chi tiet nay. Bang cum con: cum da co ma
-  (let ((x (ts-bom-tin o)) (m *ts-bom-muc*))
-    (ts-bom-chuoi (cond ((or (null m) (not (member (aref m 3) '(:gc :cum)))) "")
-                        ((and (fourth x) (null (fifth x))) (fourth x))
-                        ((not *ts-bom-la-tong*) (or (fourth x) ""))
-                        ((cdr (aref m 5)) (ts-bom-noi (aref m 5)))
-                        (t ""))
-                  19)))
-(defun ts-bom-c-note (o)
-  (let ((k (if *ts-bom-muc* (aref *ts-bom-muc* 3) nil)) (a nil) (b nil))
-    (ts-bom-chuoi (cond ((eq k :mua) (ts-vn "Mua ngoài"))
-                        ((eq k :cum) (ts-vn "Cụm hàn"))
-                        ((not (sd-inq-part-p o)) "")
-                        (t (setq a (ts-bom-co (ts-xl o :NHIET)) b (ts-bom-co (ts-xl o :BEMAT)))
-                           (cond ((and a b) (concatenate 'string a ", " b)) (a a) (b b) ((eq k :la) (ts-vn "Chưa phân loại")) (t ""))))
-                  14)))
-
-;; ---- lay danh sach thang tu 3D
-(defun ts-bom-file-p (ten) (not (equal (ts-bom-bo-duoi ten) ten)))
-(defun ts-bom-goc-ten (ten)      ; ten hang mua: bo .stp .prt va .1 .2 o cuoi
-  (let* ((s (ts-bom-bo-duoi ten)) (n (length s)))
-    (loop
-      (when (or (< n 3) (not (digit-char-p (char s (- n 1))))) (return))
-      (setq n (- n 1))
-      (loop (when (or (< n 2) (not (digit-char-p (char s (- n 1))))) (return)) (setq n (- n 1)))
-      (if (and (> n 2) (eql (char s (- n 1)) #\.)) (setq n (- n 1) s (subseq s 0 n)) (return)))
-    s))
-(defvar *ts-bom-coso* nil)       ; nho: ma-3D cum -> co chi tiet da danh so ben trong khong
-(defun ts-bom-coso-p (o)
-  (if (sd-inq-part-p o) (if (ts-bom-duoi-so o) t nil)
-    (let* ((id (sd-inq-obj-contents-sysid o)) (v (gethash id *ts-bom-coso*)))
-      (if v (eq v :co)
-        (let ((c (or (ts-bom-duoi-so o) (some #'ts-bom-coso-p (ts-con o))))) (setf (gethash id *ts-bom-coso*) (if c :co :khong)) (if c t nil))))))
-(defun ts-bom-xep (o)            ; loai mot chi tiet
-  (let ((m (gethash (sd-inq-obj-contents-sysid o) *ts-bom-mua*)))
-    (cond ((ts-bom-duoi-so o) :gc)
-          ((null m) (if (ts-bom-file-p (sd-inq-obj-basename o)) :mua :la))
-          ((equal (second m) "GC") :gc)
-          ((equal (first m) "1") :mua)
-          (t :gc))))
-(defvar *ts-bom-le* 0)           ; so chi tiet dung thanh dong
-(defvar *ts-bom-nuot* 0)         ; so chi tiet nam ben trong hang mua, khong tach dong
-(defun ts-bom-dem-ct (o) (if (sd-inq-part-p o) 1 (let ((n 0)) (dolist (k (ts-con o)) (setq n (+ n (ts-bom-dem-ct k)))) n)))
-(defun ts-bom-gom (tu)           ; cac muc trong cum tu, chua xep thu tu
-  (let ((h (make-hash-table :test #'equal)) (l nil))
-    (labels ((them (o loai cum)
-               (let* ((id (sd-inq-obj-contents-sysid o)) (ten (ts-bom-goc-ten (sd-inq-obj-basename o)))
-                      (k (if (eq loai :mua) (concatenate 'string "M|" (string-upcase ten)) id)) (m (gethash k h)))
-                 (unless m
-                   (setq m (vector k id o loai 0 nil nil ten))
-                   (setf (gethash k h) m)
-                   (push m l))
-                 (setf (aref m 4) (+ 1 (aref m 4)))
-                 (setf (aref m 5) (adjoin cum (aref m 5) :test #'equal))
-                 (setf (aref m 6) (adjoin (or (ts-goi "SD-INQ-OBJ-SYSID" o) "") (aref m 6) :test #'equal))))
-             (di (o cum)
-               (dolist (k (ts-con o))
-                 (cond ((sd-inq-part-p k) (setq *ts-bom-le* (+ 1 *ts-bom-le*)) (them k (ts-bom-xep k) cum))
-                       ((not (sd-inq-assembly-p k)) (di k cum))
-                       ((and (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k))) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
-                       (t
-                        (when (member (ts-cum-loai k) '("H" "G") :test #'equal) (them k :cum cum))
-                        (di k (let ((d (ts-bom-duoi-so k))) (if d (subseq d 1) cum))))))))
-      (di tu (let ((d (ts-bom-duoi-so tu))) (if d (subseq d 1) (ts-vn "tổng")))))
-    l))
-(defun ts-bom-truoc-p (a b)      ; thu tu dong: theo so ban ve, roi chi tiet chua co so, cuoi la hang mua xep theo ten
-  (flet ((hang (m) (let* ((o (aref m 2)) (s (if (ts-bom-duoi-so o) (ts-dk-so (ts-tkc-doc o "TKC_SO" :SO)) nil)) (g (ts-tkc-doc o "TKC_SO" :GOC)))
-                     (cond ((eq (aref m 3) :mua) 9000000) ((null s) 8000000) ((or (equal g "") (equal g *ts-bom-day*)) s) (t (+ s 3000000))))))
-    (let ((x (hang a)) (y (hang b)))
-      (or (< x y) (and (= x y) (if (string< (string-upcase (aref a 7)) (string-upcase (aref b 7))) t nil))))))
-
 (defun ts-bom-doc-cu ()          ; cac chi tiet da co ban ve o ban ve khac tren may nay
   (setq *ts-bom-cu* (make-hash-table :test #'equal))
   (when (probe-file "@DIR@/so_ban_ve.txt")
@@ -1040,13 +903,6 @@
           (o (list nil t))
           (t (list (ts-bom-tim (if (and (= n 7) (equal (subseq s 3) "0001")) (concatenate 'string (subseq s 0 3) "0000") s)
                                (sd-pathname-to-obj "/")) nil)))))
-(defun ts-bom-gom-goc (o)        ; ma, ten cum tong da luu trong 3D
-  (unless (sd-inq-part-p o)
-    (when (and (sd-inq-assembly-p o) (sd-inq-item-attribute o "TKC_GOC" :values :attachment :contents))
-      (setf (gethash (sd-inq-obj-contents-sysid o) *ts-bom-goc*)
-            (list (ts-tkc-doc o "TKC_GOC" :MA) (ts-tkc-doc o "TKC_GOC" :TEN))))
-    (dolist (k (ts-con o)) (ts-bom-gom-goc k))))
-
 ;; ---- nap danh sach cua minh vao bang BOM cua Creo, bang chinh cac macro BOM co san cua Creo (am_bomif.m, sdam_bom.m)
 (defvar *ts-bom-ds* nil)         ; cac muc cua BOM tong, dung thu tu so vi tri
 (defvar *ts-bom-vt* nil)         ; bang: khoa muc -> so vi tri
@@ -1068,7 +924,7 @@
              (or r o)))))
 
 (defun ts-bom-chuan (r sh)       ; chuan bi so lieu de tinh cac cot cua cum tong r
-  (setq *ts-bom-mua* (ts-mua-ngoai) *ts-bom-goc* (make-hash-table :test #'equal)
+  (setq *ts-bom-2d* t *ts-bom-tay* *ts-kt-tay* *ts-bom-mua* (ts-mua-ngoai) *ts-bom-goc* (make-hash-table :test #'equal)
         *ts-bom-coso* (make-hash-table :test #'equal) *ts-bom-day* (sd-inq-obj-contents-sysid r) *ts-bom-so* "" *ts-bom-cua0* (list nil :het)
         *ts-bom-ma* (ts-kt-chung sh "MACHUNG") *ts-bom-ten* (ts-kt-chung sh "TENCUM") *ts-bom-muc* nil *ts-bom-nuot* 0 *ts-bom-le* 0)
   (ts-bom-gom-goc (sd-pathname-to-obj "/"))
@@ -1099,7 +955,7 @@
       (setq *ts-bom-muc* m id (ts-bom-q (aref m 1)) n (+ n 1) l nil)
       (dolist (c *ts-bom-cot*)
         (push (format nil "Docu_add_bom_comp_ltab_val ~A \"~A\" ~A" id (first c)
-                      (ts-bom-q (if (and (equal (first c) "TKC_B_TEN") (eq (aref m 3) :mua)) (ts-bom-chuoi (aref m 7) 30) (funcall (third c) (aref m 2))))) l))
+                      (ts-bom-q (if (and (equal (first c) "TKC_B_TEN") (eq (aref m 3) :mua)) (ts-bom-ten-mua m) (funcall (third c) (aref m 2))))) l))
       (push (format nil "Docu_add_bom_comp_ltab_val ~A \"PART_NAME\" ~A" id (ts-bom-q (aref m 7))) l)
       (apply #'ts-bom-gui "Docu_add_bom_comp_ltab_key_val" id (nreverse l))
       (dolist (i (aref m 6))
@@ -1213,7 +1069,7 @@
 (defvar *ts-bom-hang* nil)       ; cac dong vua nap: (so-vi-tri khoa ten sl ma vl chung ghi-chu)
 (defun ts-bom-hang (m vt)
   (setq *ts-bom-muc* m)
-  (let* ((o (aref m 2)) (l (list vt (aref m 0) (if (eq (aref m 3) :mua) (ts-bom-chuoi (aref m 7) 30) (ts-bom-c-ten o))
+  (let* ((o (aref m 2)) (l (list vt (aref m 0) (if (eq (aref m 3) :mua) (ts-bom-ten-mua m) (ts-bom-c-ten o))
                                  (ts-bom-c-sl o) (ts-bom-c-so o) (ts-bom-c-vl o) (ts-bom-c-chung o) (ts-bom-c-note o))))
     (setq *ts-bom-muc* nil)
     l))
@@ -1245,6 +1101,7 @@
       (dolist (m ds)
         (setq n (+ n 1))
         (format s "BM~{~A~A~}~A~A~A~A~%" (mapcan #'(lambda (c) (list tab c)) (ts-bom-hang m n)) tab (aref m 3) tab (or (ts-goi "SD-INQ-OBJ-PATHNAME" (aref m 2)) "")))
+      (dolist (m *ts-bom-bo*) (format s "BX~A~A~A~2,'0D~A~A~%" tab (aref m 7) tab (aref m 4) tab (or (ts-goi "SD-INQ-OBJ-PATHNAME" (aref m 2)) "")))
       (dolist (x (ts-bom-luu-doc))
         (when (and (equal (first x) bv) (equal (second x) so)) (format s "BL~{~A~A~}~%" (mapcan #'(lambda (c) (list tab c)) (cddr x)))))
       (dolist (x (sd-am-inq-all-sheets))

@@ -1,4 +1,3 @@
-1.37
-7e512789f69680cd4fc68d804c159e6f40a39235e055c46a3ad1e472c7115822
-Các nút trong Cài đặt nằm thẳng trên tab TKC, chia theo 3D và 2D.
-Tắt Creo mở lại một lần để tab xếp gọn, không còn nút Cài đặt cũ.
+1.38
+5e165de0f171e297719f85c100fe73d8d7f50493b82076f2787146e4b8843e38
+BOM 3D: bảng BOM ngay trong Creo 3D. Bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ, 2D cập nhật theo.
