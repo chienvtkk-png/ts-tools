@@ -177,7 +177,6 @@
   (let ((ok 0) (hong 0))
     (dolist (o os) (if (ts-bom-xo-ghi o xo) (setq ok (+ ok 1)) (setq hong (+ hong 1))))
     (ts-b3-tinh) (ts-b3-bo-chon)
-    (when (fboundp 'ts-cay-mo-lai) (funcall 'ts-cay-mo-lai))
     (format nil "~A ~D ~A~A" (if xo (ts-vn "Đã xổ ra") (ts-vn "Đã để gọn")) ok (ts-vn "cụm")
             (if (> hong 0) (format nil ", ~D ~A" hong (ts-vn "cụm chỉ đọc không đổi được")) ""))))
 (defun ts-b3-xo-het (xo) (if *ts-b3-r* (ts-b3-xo (ts-bom-cac-cum *ts-b3-r*) xo) ""))

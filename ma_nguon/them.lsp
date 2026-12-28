@@ -486,15 +486,19 @@
 (defvar *ts-cay-im* nil)         ; t: dang ghi nhieu cai, chua ve lai
 (defun ts-cay-hien () nil)
 ;; bam lan 1: hien cot, bam lan 2: an cot
+;; khong hop thoai nao cua TKC dang mo. (SD-CALL-ACTION-ACTIVE-P khong dung duoc: hop thoai dang mo no van bao ranh, da thu tren Creo that)
+(defun ts-cay-ranh-p ()
+  (not (or (ts-goi "SD-CALL-ACTION-ACTIVE-P") (some #'(lambda (x) (and (boundp x) (symbol-value x))) '(*ts-kb-mo* *ts-b3-dang*)))))
 (defun ts-cay-doi ()
-  (cond ((and *ts-cay-bat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
+  (cond ((not (ts-cay-ranh-p)) (ts-bao (ts-vn "Hãy đóng hộp thoại đang mở rồi bấm lại.")))
+        ((and *ts-cay-bat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
          (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" nil)
          (setq *ts-cay-bat* nil))
         ((ts-cay-hien) (setq *ts-cay-bat* t))
         (t (ts-bao (ts-vn "Creo này không cho thêm cột vào cây cấu trúc.")))))
 
 ;; sau khi gan, xoa: ve lai cot neu dang hien
-(defun ts-cay-moi ()
-  (when (and *ts-cay-bat* (not *ts-cay-im*) (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
-    (ts-cay-hien)))
+;; KHONG goi lenh ve cay o day: dang trong lenh ghi model, cac nut cua cay da cu, ep ve lai la Creo sap (gbrowser.dll).
+;; Creo tu dung lai cay khi model doi, o day chi bo so lieu nho de cot tinh lai
+(defun ts-cay-moi () (when (boundp '*ts-kb-luc*) (set '*ts-kb-luc* nil)) nil)
 (push :cay *ts-them*)

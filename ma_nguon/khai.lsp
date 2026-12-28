@@ -213,23 +213,30 @@
   :ok-action '(let ((s (ts-kb-ghi-cho))) (when (search (ts-vn "KHÔNG") s) (ts-bao s))))
 
 ;; ---- kieu hien cua cay. Ten cot, kieu theo ban: cap nhat khi Creo dang mo van dung cot moi
-(defun ts-kb-khoa (s) (intern (format nil "TKC-~A-@BAN@" s) "KEYWORD"))
+(defun ts-kb-khoa (s) (intern (format nil "TKC-~A-K3" s) "KEYWORD"))
 (defun ts-cay-khai ()
-  (unless (equal *ts-cay-co* "TKC @BAN@")
+  (unless (equal *ts-cay-co* "TKC KB3")
     (dolist (x (list (list "LOAI" (ts-vn "Loại") 'ts-kb-c-loai 'ts-kb-s-loai 70) (list "TEN" "Part Name" 'ts-kb-c-ten 'ts-kb-s-ten 170)
                      (list "SO" "Draw No" 'ts-kb-c-so 'ts-kb-s-so 130) (list "SL" "Q.ty" 'ts-kb-c-sl nil 60)
                      (list "VL" "Material" 'ts-kb-c-vl 'ts-kb-s-vl 80) (list "TRE" "Treatment" 'ts-kb-c-nhiet 'ts-kb-s-nhiet 100)
                      (list "FIN" "Finish" 'ts-kb-c-be 'ts-kb-s-be 100) (list "NOTE" "Note" 'ts-kb-c-note 'ts-kb-s-note 120)))
       (apply #'ts-goi "SD-CREATE-COLUMN-DEFINITION" (ts-kb-khoa (first x)) :title (second x) :initial-width (fifth x) :display-fnc (third x)
              (if (fourth x) (list :edit-fnc (fourth x)) nil)))
-    (when (ts-goi "SD-CREATE-BROWSER-VIEW" "TKC @BAN@" :title (ts-vn "TKC Khai báo") :tree-config '(:instance-name)
+    (when (ts-goi "SD-CREATE-BROWSER-VIEW" "TKC KB3" :title (ts-vn "TKC Khai báo") :tree-config '(:instance-name)
                   :detail-config (mapcar #'ts-kb-khoa '("LOAI" "TEN" "SO" "SL" "VL" "TRE" "FIN" "NOTE"))
                   :activate-detail-configuration t)
-      (setq *ts-cay-co* "TKC @BAN@")))
-  (equal *ts-cay-co* "TKC @BAN@"))
-(defun ts-cay-hien ()
-  (and (ts-cay-khai) (ts-goi "SD-SET-CURRENT-BROWSER-VIEW" "TKC @BAN@")
-       (progn (ts-cay-to) (unless (equal *ts-cay-cu* (list "TKC @BAN@")) (ts-cay-don)) (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" t) t)))
+      (setq *ts-cay-co* "TKC KB3")))
+  (equal *ts-cay-co* "TKC KB3"))
+(defvar *ts-cay-dat* nil)        ; da chon kieu TKC cho cay trong phien nay
+(defun ts-cay-hien ()            ; chi goi khi khong co lenh nao dang chay. Dang hien roi thi khong dong den cay
+  (cond ((and *ts-cay-dat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P")) t)
+        ((not (ts-cay-ranh-p)) nil)
+        ((and (ts-cay-khai) (ts-goi "SD-SET-CURRENT-BROWSER-VIEW" "TKC KB3"))
+         (ts-cay-to) (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" t)
+         (setq *ts-cay-dat* t))))
+(defun ts-kb-mo ()               ; nut 1. Khai bao: hien cot truoc, luc cay dang yen, roi moi mo hop thoai
+  (setq *ts-cay-bat* (ts-cay-hien))
+  (ts-goi "SD-PUT-BUFFER" "ts_khai_bao"))
 
 ;; ---- to nen tung dong tren cay theo loai (Creo chi to duoc ca dong). Khong dung mau do vi do la mau NG
 (defvar *ts-cay-mau* nil)
@@ -245,19 +252,12 @@
   (when (and *ts-cay-nen* (not *ts-cay-to*))
     (ts-goi "SD-BROWSER-SET-BORDER-MODE" "parcel-gbrowser" :mode :filled)
     (setq *ts-cay-to* (ts-goi "SD-BROWSER-ADD-INTERROGATOR" "parcel-gbrowser" :interrogator-type :border-color :interrogator-func 'ts-cay-mau))))
-(defun ts-cay-bat-nen (bat)
+(defun ts-cay-bat-nen (bat)      ; cay to mau o lan ve sau, khong ep ve lai giua hop thoai
   (setq *ts-cay-nen* bat)
   (with-open-file (s "@DIR@/mau_cay.txt" :direction :output :if-exists :supersede :if-does-not-exist :create) (format s "~A~%" (if bat "1" "0")))
-  (ts-cay-to)
-  (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :refresh-tree))
-;; cap nhat khi Creo dang mo: bo cac muc TKC Khai bao cua ban truoc trong danh sach kieu hien
-(defvar *ts-cay-cu* '("TKC 1.45" "TKC 1.46" "TKC 1.47" "TKC 1.48"))
-(defun ts-cay-don ()
-  (dolist (x *ts-cay-cu*) (unless (equal x "TKC @BAN@") (ts-goi "SD-DELETE-BROWSER-VIEW" x)))
-  (setq *ts-cay-cu* (list "TKC @BAN@")))
+  (ts-cay-to))
 
 ;; ---- mo cay theo BOM: chi mo cum tong, nhom, va cum con dang xo ra. Hang mua va cum de gon thi dong lai
-(defvar *ts-cay-mo* nil)         ; da bam Mo theo BOM trong phien nay: doi gon, xo ra thi cay doi theo
 (defvar *ts-cay-mo-dem* 0)
 (defun ts-cay-chua-goc-p (o)     ; ben trong co cum tong
   (some #'(lambda (k) (and (not (sd-inq-part-p k)) (or (ts-kb-goc-p k) (ts-cay-chua-goc-p k)))) (ts-con o)))
@@ -279,14 +279,13 @@
         (dolist (c (ts-goi "SD-QUERY-BROWSER" "parcel-gbrowser" :get-children node)) (ts-cay-mo-nut c (+ cap 1))))
       (unless mo (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :set-object-expansion node nil)))))
 (defun ts-cay-mo-bom ()
-  (let ((r (ts-goi "SD-QUERY-BROWSER" "parcel-gbrowser" :get-graphics-root)))
-    (setq *ts-cay-mo* t *ts-cay-mo-dem* 0)
-    (ts-kb-dem)
-    (if (null r) (ts-bao (ts-vn "Creo này không cho mở cây bằng lệnh."))
-      (unwind-protect
-        (progn (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display t) (ts-cay-mo-nut r 0))
-        (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display nil)))))
-(defun ts-cay-mo-lai () (when *ts-cay-mo* (ts-cay-mo-bom)))
+  (if (not (ts-cay-ranh-p)) (ts-bao (ts-vn "Hãy đóng hộp thoại đang mở rồi bấm lại."))
+    (let ((r nil))
+      (ts-cay-to)
+      (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :display-tree) ; dung lai cay truoc, de moi nut deu con song
+      (setq r (ts-goi "SD-QUERY-BROWSER" "parcel-gbrowser" :get-graphics-root) *ts-cay-mo-dem* 0)
+      (ts-kb-dem)
+      (if (null r) (ts-bao (ts-vn "Creo này không cho mở cây bằng lệnh.")) (ts-cay-mo-nut r 0)))))
 
 ;; ---- hop thoai Khai bao: bam dong tren cay hoac tren 3D (nhieu cai, ca cum), chon tu danh sach
 (defvar *ts-kb-ds* nil)          ; cac thu dang chon
@@ -345,8 +344,7 @@
 (defun ts-kb-xo-doi (v)
   (let ((ok 0) (l (ts-kb-xo-ds)))
     (when (and l (member v '("G" "X") :test #'equal))
-      (dolist (o l) (when (ts-bom-xo-ghi o (equal v "X")) (setq ok (+ ok 1))))
-      (ts-cay-mo-lai))
+      (dolist (o l) (when (ts-bom-xo-ghi o (equal v "X")) (setq ok (+ ok 1)))))
     (if (and l (= ok (length l))) (format nil "~A ~D." (ts-vn "Đã ghi") ok) (ts-vn "KHÔNG ghi được: cụm chỉ đọc"))))
 (defvar *ts-kb-dat* nil)
 (setq *ts-kb-dat*
@@ -428,9 +426,9 @@
   `(progn
      (ts-bv-nap)
      (setq *ts-kb-mo* t *ts-kb-ds* (ts-kb-tu-cay) *ts-kb-luc* nil *ts-cay-im* nil)
-     (setq *ts-cay-bat* (ts-cay-hien) k_mau *ts-cay-nen*)
+     (setq k_mau *ts-cay-nen*)
      ,@*ts-kb-dat*
-     (setq k_kq (if *ts-cay-bat* "" (ts-vn "Creo này không cho thêm cột vào cây, vẫn khai báo được ở đây")))
+     (setq k_kq "")
      (let ((x (ts-kb-tim-ma)))
        (when x (setq *ts-kb-cho* (list (first x) :MA (second x))) (setq k_kq (format nil "~A ~A" (ts-vn "Lấy lại mã từ bản vẽ:") (second x))) (ts-goi "SD-PUT-BUFFER" ":nhan_k \"1\""))))
   :prompt-variable 'ct_k

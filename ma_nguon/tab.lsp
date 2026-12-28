@@ -359,7 +359,7 @@
    (remove nil
     (list "TKC_VL" (ts-vn "Làm trên 3D")
          (when (member :khai *ts-them*)
-           (list "KhaiBao" (ts-vn "1. Khai báo") "ts_khai_bao" "SolidDesigner/View/structure_browser"
+           (list "KhaiBao" (ts-vn "1. Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
                (ts-vn "Khai báo ngay trên cây 3D: loại, tên, vật liệu, xử lý. Bản vẽ 2D lấy từ đây") t))
          (when (and (member :tt *ts-them*) (not (member :khai *ts-them*)))
            (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
