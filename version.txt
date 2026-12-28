@@ -1,3 +1,3 @@
-1.59
-acf6a4ab34697125cd8eeb2bff6e405ac69d9d6cca7e6ad38b3dd8318dcc767c
-Tạo bản vẽ mới là tính mới từ đầu, không so với bản vẽ cũ. Chỉ báo khi trong cùng một bản vẽ có 2 tờ của cùng một chi tiết.
+1.60
+156b66f1b65f227276fb065e8316303afd4be6cf1c436480cadf5356aea65ef6
+Tờ vẽ hàng mua không còn chiếm số của chi tiết gia công: để ở cuối bản vẽ, không có Draw No.

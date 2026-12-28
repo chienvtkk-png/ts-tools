@@ -212,11 +212,15 @@
       (ts-kt-co (cond ((= i 3) (ts-mat owner)) ((= i 7) (ts-xl owner :NHIET)) (t (ts-xl owner :BEMAT))))
     nil))
 
+(defun ts-kt-cuoi-p (sheet)      ; to 19xxxxx: hang mua, to de cuoi, khong nam trong day so ban ve
+  (let ((n (ts-kt-num sheet))) (and (>= n 1900000) (< n 2000000))))
 (defun ts-kt-auto (sheet i)      ; nil neu khong co
   (let ((owner (ts-kt-owner sheet)) (ma (ts-kt-chung sheet "MACHUNG")) (cum (ts-kt-chung sheet "TENCUM"))
         (rev (if (= i 5) nil (ts-kt-gia sheet 5))))
     (cond ((and (= i 1) owner (fboundp 'ts-bom-kb) (ts-kt-co (ts-bom-kb owner :TEN))) ; ten rieng khai bao trong 3D
            (concatenate 'string (ts-bom-kb owner :TEN) (if (search "(BTH)" (ts-kt-duoi sheet)) " (BTH)" "")))
+          ((and (member i '(1 6)) owner (ts-kt-cuoi-p sheet)) ; hang mua: ten cua chinh no, khong co Draw No
+           (if (= i 6) nil (if (fboundp 'ts-bom-bo-duoi) (funcall 'ts-bom-bo-duoi (sd-inq-obj-basename owner)) (sd-inq-obj-basename owner))))
           ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi-ten (ts-kt-duoi sheet))))
                          ((ts-kt-app-o sheet 1))
                          (owner (sd-inq-obj-basename owner))))

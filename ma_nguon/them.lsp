@@ -287,6 +287,7 @@
   (let ((id (sd-inq-obj-contents-sysid o)) (tab (code-char 9)) (ro (if (sd-inq-obj-contents-read-only-p o) 1 0)) (l nil))
     (unless (gethash id roi)
       (setf (gethash id roi) t)
+      (when (and (fboundp 'ts-bom-kb) (member (funcall 'ts-bom-kb o :LOAI) '("MN" "SP") :test #'equal)) (format s "M3~A~A~%" tab id)) ; da khai la hang mua
       (if (sd-inq-part-p o)
           (format s "P3~A~A~A~A~A~A~A~A~A~A~A~D~%" tab id tab (sd-inq-obj-basename o) tab (ts-mat o)
                   tab (ts-tkc-doc o "TKC_SO" :SO) tab (ts-tkc-doc o "TKC_SO" :GOC) tab ro)
