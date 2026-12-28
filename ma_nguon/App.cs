@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.35.0.0")]
-[assembly: AssemblyFileVersion("1.35.0.0")]
+[assembly: AssemblyVersion("1.36.0.0")]
+[assembly: AssemblyFileVersion("1.36.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -551,7 +551,7 @@ public class Wizard : Form {
   void Xong(){
     if(!An||IsDisposed) return; if(File.Exists(P("yeu_cau.txt"))){ Poll(); if(dangLam!="") return; }
     var u=moi; moi=null; try{ if(u!=null&&!(File.Exists(P("bo_qua.txt"))&&File.ReadAllText(P("bo_qua.txt")).Trim()==V(u.Ver))){ File.WriteAllText(P("bo_qua.txt"),V(u.Ver)); Checked(u,null,false); } }catch(Exception e){ lastError=e.Message; } if(!IsDisposed) Close(); }
-  string giuTok=""; static readonly string[] NhuLenh={"CAY3D","CAY2D","INPDF","XUAT","XUAT2D","KHUNG","DANHSO","MAUIN"}; // dong duoc khi chuyen lenh; cua so sua du lieu (thu vien...) thi khong
+  string giuTok=""; static readonly string[] NhuLenh={"CAY3D","CAY2D","INPDF","KTBOM","XUAT","XUAT2D","KHUNG","DANHSO","MAUIN"}; // dong duoc khi chuyen lenh; cua so sua du lieu (thu vien...) thi khong
   void Hien(Form f){ if(An&&!Application.OpenForms.Cast<Form>().Any(o=>o!=this&&o.Modal)) new GiuLenh(f,Dir,giuTok,Array.IndexOf(NhuLenh,dangLam)>=0); if(An) f.Shown+=delegate{ f.Activate(); }; f.ShowDialog(Application.OpenForms.Cast<Form>().LastOrDefault(o=>o!=this&&o.Modal)??(Form)this); }
   bool YeuCau(){
     string f=P("yeu_cau.txt"); if(!Visible||!File.Exists(f)) return false; var x=DocYeuCau(); if(x==null&&HetFile(f)==null) return false;
@@ -585,12 +585,12 @@ public class Wizard : Form {
   void InPdfMo(){ string e, th=inTin.May==""?null:DuCua(new[]{inTin.May},"PDF",out e); using(var f=new InPdfForm(Dir,inTin,th,ycTho)){ f.SuaMau=()=>{ using(var q=new MauInForm(Dir)) Hien(q); }; if(ThuIn!=null) f.Shown+=delegate{ ThuIn(f); }; Hien(f); } }
   void Lam(string[] x,Session s){ chiPhien=s!=null&&x[0]!="MO"; try{ Lam2(x,s); } finally{ chiPhien=false; } }
   void Lam2(string[] x,Session s){
-    if((x[0]=="XUAT2D"||x[0]=="INPDF"||x[0]=="DANHSO"||x[0]=="CAY2D")&&coVe==0){ Say("Chưa mở bản vẽ nào trong Annotation.",Color.Firebrick); return; }
+    if((x[0]=="XUAT2D"||x[0]=="INPDF"||x[0]=="DANHSO"||x[0]=="CAY2D"||x[0]=="KTBOM")&&coVe==0){ Say("Chưa mở bản vẽ nào trong Annotation.",Color.Firebrick); return; }
     if(s!=null){ if(Step!=3) Go(3); if(x[0]!="EXCEL"&&x[0]!="DUAN"&&x[0]!="CAIDAT"){ var nut=tree.Nodes.Cast<TreeNode>().FirstOrDefault(t=>(string)t.Tag==s.Root.Key); if(nut!=null&&!nut.Checked&&!Each(nut.Nodes).Any(t=>t.Checked)){ busy=true; nut.Checked=true; Cascade(nut,true); busy=false; Fill(); } } }
     if(s!=null&&coVe==1&&(x[0]=="KHUNG"||x[0]=="XUAT2D")) LoaiTheoVe(s);
     switch(x[0]){
       case "CAIDAT": CaiDat(x,s); break;
-      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditLib(1); break; case "MAUIN": using(var q=new MauInForm(Dir)) Hien(q); break; case "INPDF": InPdfMo(); break; case "CAY3D": case "CAY2D": CayMo(x[0]=="CAY3D",s); break; case "DANHSO": using(var q=new DanhSoForm(Dir,ycTho)){ if(ThuSo!=null) q.Shown+=delegate{ ThuSo(q); }; Hien(q); } break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
+      case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditLib(1); break; case "MAUIN": using(var q=new MauInForm(Dir)) Hien(q); break; case "INPDF": InPdfMo(); break; case "KTBOM": using(var q=new KiemBomForm(ycTho)) Hien(q); break; case "CAY3D": case "CAY2D": CayMo(x[0]=="CAY3D",s); break; case "DANHSO": using(var q=new DanhSoForm(Dir,ycTho)){ if(ThuSo!=null) q.Shown+=delegate{ ThuSo(q); }; Hien(q); } break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
       case "DUAN": NoiLuu(TopCua(s),null,true); break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;

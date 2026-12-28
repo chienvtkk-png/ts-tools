@@ -973,6 +973,9 @@
           ((equal (second m) "GC") :gc)
           ((equal (first m) "1") :mua)
           (t :gc))))
+(defvar *ts-bom-le* 0)           ; so chi tiet dung thanh dong
+(defvar *ts-bom-nuot* 0)         ; so chi tiet nam ben trong hang mua, khong tach dong
+(defun ts-bom-dem-ct (o) (if (sd-inq-part-p o) 1 (let ((n 0)) (dolist (k (ts-con o)) (setq n (+ n (ts-bom-dem-ct k)))) n)))
 (defun ts-bom-gom (tu)           ; cac muc trong cum tu, chua xep thu tu
   (let ((h (make-hash-table :test #'equal)) (l nil))
     (labels ((them (o loai cum)
@@ -987,9 +990,9 @@
                  (setf (aref m 6) (adjoin (or (ts-goi "SD-INQ-OBJ-SYSID" o) "") (aref m 6) :test #'equal))))
              (di (o cum)
                (dolist (k (ts-con o))
-                 (cond ((sd-inq-part-p k) (them k (ts-bom-xep k) cum))
+                 (cond ((sd-inq-part-p k) (setq *ts-bom-le* (+ 1 *ts-bom-le*)) (them k (ts-bom-xep k) cum))
                        ((not (sd-inq-assembly-p k)) (di k cum))
-                       ((and (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k))) (them k :mua cum))
+                       ((and (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k))) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
                        (t
                         (when (member (ts-cum-loai k) '("H" "G") :test #'equal) (them k :cum cum))
                         (di k (let ((d (ts-bom-duoi-so k))) (if d (subseq d 1) cum))))))))
@@ -1064,16 +1067,19 @@
                (setq r (tim (sd-pathname-to-obj "/"))))
              (or r o)))))
 
-(defun ts-bom-quet (r sh)        ; quet cum tong va lap danh sach. nil neu duoc, chuoi neu loi
-  (ts-kt-read)
-  (ts-bom-san)
-  (setq *ts-bom-r-id* nil *ts-bom-cua* nil *ts-bom-o* r *ts-bom-mua* (ts-mua-ngoai) *ts-bom-goc* (make-hash-table :test #'equal)
+(defun ts-bom-chuan (r sh)       ; chuan bi so lieu de tinh cac cot cua cum tong r
+  (setq *ts-bom-mua* (ts-mua-ngoai) *ts-bom-goc* (make-hash-table :test #'equal)
         *ts-bom-coso* (make-hash-table :test #'equal) *ts-bom-day* (sd-inq-obj-contents-sysid r) *ts-bom-so* "" *ts-bom-cua0* (list nil :het)
-        *ts-bom-ma* (ts-kt-chung sh "MACHUNG") *ts-bom-ten* (ts-kt-chung sh "TENCUM") *ts-bom-muc* nil *ts-bom-dem* 0)
+        *ts-bom-ma* (ts-kt-chung sh "MACHUNG") *ts-bom-ten* (ts-kt-chung sh "TENCUM") *ts-bom-muc* nil *ts-bom-nuot* 0 *ts-bom-le* 0)
   (ts-bom-gom-goc (sd-pathname-to-obj "/"))
   (let ((g (gethash *ts-bom-day* *ts-bom-goc*))) ; khung ten chua dien ma, ten thi lay cai da luu trong 3D
     (setq *ts-bom-ma* (or *ts-bom-ma* (ts-bom-co (first g))) *ts-bom-ten* (or *ts-bom-ten* (ts-bom-co (second g)))))
-  (ts-bom-doc-cu)
+  (ts-bom-doc-cu))
+(defun ts-bom-quet (r sh)        ; quet cum tong va lap danh sach. nil neu duoc, chuoi neu loi
+  (ts-kt-read)
+  (ts-bom-san)
+  (setq *ts-bom-r-id* nil *ts-bom-cua* nil *ts-bom-o* r *ts-bom-dem* 0)
+  (ts-bom-chuan r sh)
   (ts-bom-lenh "AM_BOM_SCAN3D" #'(lambda () (and (> (ts-bom-dong) 0) (> *ts-bom-dem* 0))) '(:assy *ts-bom-o* :all_levels :complete) '(:assy *ts-bom-o* :all_levels))
   (ts-bom-an)
   (if (or (= (ts-bom-dong) 0) (= *ts-bom-dem* 0)) (ts-vn "Creo không quét được cụm này. Hãy bấm Tôi gặp lỗi trong Cài đặt.")
@@ -1098,7 +1104,7 @@
       (apply #'ts-bom-gui "Docu_add_bom_comp_ltab_key_val" id (nreverse l))
       (dolist (i (aref m 6))
         (unless (equal i "") (ts-bom-gui "Docu_addto_ic_sysid_ltab" (ts-bom-q i) id (ts-bom-q (aref m 7))))))
-    (setq *ts-bom-muc* nil)
+    (setq *ts-bom-hang* (mapcar #'(lambda (m) (ts-bom-hang m (gethash (aref m 0) *ts-bom-vt* 0))) ds) *ts-bom-muc* nil)
     (ts-bom-gui "Docu_activate_new_sd_bom" (ts-bom-q *ts-bom-r-id*))
     (dolist (m ds)
       (ts-bom-gui "Docu_bom_chg_entry_pos_no" (ts-bom-q (aref m 1)) (format nil "\"~D\"" (gethash (aref m 0) *ts-bom-vt* 0))))
@@ -1189,6 +1195,7 @@
                 (progn (setq *ts-bom-p* cho n (length (ts-bom-cac-bang sh)))
                        (ts-bom-lenh "AM_BOM_DRAW" #'(lambda () (or *ts-bom-r* (> (length (ts-bom-cac-bang sh)) n)))
                                     '(:bom_layout "TKC PART LIST" :draw_bom *ts-bom-p*) '(:update_buttons :bom_layout "TKC PART LIST" :draw_bom *ts-bom-p*))))
+           (ts-bom-luu sh)
            (ts-bom-ghi "ve tai" (ts-k2-so cho) "bang" (mapcar #'(lambda (k) (format nil "~A" (sd-am-inq-name k))) (ts-goi "SD-AM-INQ-ALL-SKETCHES" sh)))
            (unless *ts-bom-im*
              (let ((g 0) (q 0) (la 0) (tran (> (* 4 *ts-bom-n*) (- (gpnt2d_y (second (ts-k2-goc sh))) (gpnt2d_y cho) 43))))
@@ -1199,8 +1206,51 @@
                                (cond (tran (format nil "~%~A" (ts-vn "Bảng dài quá khung, hãy dùng Đặt bảng chỗ khác hoặc khung lớn hơn.")))
                                      (w (format nil "~%~A" (ts-vn "Hình trên tờ này đã mất liên kết 3D nên chưa gắn được số vị trí.")))
                                      (t "")))))))
-          (t (ts-bom-ghi "de nguoi dung dat bang") (ts-goi "SD-PUT-BUFFER" "am_bom_draw :draw_bom")))
+          (t (ts-bom-ghi "de nguoi dung dat bang") (ts-bom-luu sh) (ts-goi "SD-PUT-BUFFER" "am_bom_draw :draw_bom")))
     (ts-bom-an)))
+
+;; ---- nho lai bang da ve, de sau nay so voi 3D
+(defvar *ts-bom-hang* nil)       ; cac dong vua nap: (so-vi-tri khoa ten sl ma vl chung ghi-chu)
+(defun ts-bom-hang (m vt)
+  (setq *ts-bom-muc* m)
+  (let* ((o (aref m 2)) (l (list vt (aref m 0) (if (eq (aref m 3) :mua) (ts-bom-chuoi (aref m 7) 30) (ts-bom-c-ten o))
+                                 (ts-bom-c-sl o) (ts-bom-c-so o) (ts-bom-c-vl o) (ts-bom-c-chung o) (ts-bom-c-note o))))
+    (setq *ts-bom-muc* nil)
+    l))
+(defun ts-bom-luu-doc ()         ; cac dong trong bom_luu.txt
+  (let ((r nil) (l nil))
+    (when (probe-file "@DIR@/bom_luu.txt")
+      (with-open-file (s "@DIR@/bom_luu.txt" :direction :input :external-format :utf-8)
+        (loop (setq l (read-line s nil nil)) (when (null l) (return)) (push (ts-kt-split l) r))))
+    (nreverse r)))
+(defun ts-bom-luu (sh)
+  (let* ((bv (ts-kt-bv)) (so (format nil "~A" (sd-am-inq-name sh))) (tab (string (code-char 9)))
+         (cu (remove-if #'(lambda (x) (and (equal (first x) bv) (equal (second x) so))) (ts-bom-luu-doc))))
+    (with-open-file (s "@DIR@/bom_luu.txt" :direction :output :if-exists :supersede :if-does-not-exist :create :external-format :utf-8)
+      (dolist (x (append cu (mapcar #'(lambda (h) (append (list bv so) h)) *ts-bom-hang*)))
+        (let ((d nil)) (dolist (c x) (when d (princ tab s)) (format s "~A" c) (setq d t)))
+        (terpri s)))))
+
+;; ---- so lieu cho cua so Kiem tra BOM: bang da ve, 3D luc nay, khung ten cac to. Khong doi gi trong ban ve
+(defun ts-bom-kiem (s)
+  (let* ((tab (code-char 9)) (nay (sd-am-inq-curr-sheet)) (sh (or (ts-dk-to2 "1") nay)) (o (if sh (first (ts-bom-to-cum sh)) nil))
+         (r nil) (bv (ts-kt-bv)) (ds nil) (n 0) (nuot 0) (so nil) (*ts-kt-nho* (ts-kt-bang)))
+    (when (null o) (setq sh nay o (if nay (first (ts-bom-to-cum nay)) nil)))
+    (when o
+      (setq r (ts-bom-goc-cua o) so (format nil "~A" (sd-am-inq-name sh)))
+      (ts-kt-read)
+      (ts-bom-chuan r sh)
+      (setq *ts-bom-la-tong* t ds (sort (ts-bom-gom r) #'ts-bom-truoc-p) nuot *ts-bom-nuot*)
+      (format s "BK~A~A~A~A~A~A~A~D~A~D~A~D~%" tab so tab (sd-inq-obj-basename r) tab (if (ts-bom-cac-bang sh) 1 0) tab (ts-bom-dem-ct r) tab nuot tab *ts-bom-le*)
+      (dolist (m ds)
+        (setq n (+ n 1))
+        (format s "BM~{~A~A~}~A~A~A~A~%" (mapcan #'(lambda (c) (list tab c)) (ts-bom-hang m n)) tab (aref m 3) tab (or (ts-goi "SD-INQ-OBJ-PATHNAME" (aref m 2)) "")))
+      (dolist (x (ts-bom-luu-doc))
+        (when (and (equal (first x) bv) (equal (second x) so)) (format s "BL~{~A~A~}~%" (mapcan #'(lambda (c) (list tab c)) (cddr x)))))
+      (dolist (x (sd-am-inq-all-sheets))
+        (let ((w (ts-kt-owner x)))
+          (format s "BS~{~A~A~}~%" (mapcan #'(lambda (c) (list tab (or c "")))
+                                           (list (sd-am-inq-name x) (if w (sd-inq-obj-contents-sysid w) "") (ts-kt-gia x 1) (ts-kt-gia x 4) (ts-kt-gia x 6) (ts-kt-gia x 3)))))))))
 
 (defun ts-bom-lam (viec)
   (let ((e nil))

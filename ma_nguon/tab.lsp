@@ -279,6 +279,7 @@
                      (format s "S~A~A~A~A~A~A~A~A~%" tab (first x) tab (second x) tab (third x) tab (fourth x))))
                  (when (and (equal viec "INPDF") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s) (funcall 'ts-in-cum s))
                  (when (and (equal viec "CAY2D") to (fboundp 'ts-in-tin)) (funcall 'ts-in-tin s) (funcall 'ts-cay-tin s nil))
+                 (when (and (equal viec "KTBOM") to (fboundp 'ts-bom-kiem)) (funcall 'ts-bom-kiem s))
                  (when (and (equal viec "CAY3D") (fboundp 'ts-cay-tin)) (funcall 'ts-cay-tin s t))
                  (when (and (equal viec "DANHSO") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s) (funcall 'ts-in-cum s))
                  (format s "HET~%"))
@@ -374,6 +375,8 @@
           (list "TKC_BOM2" "BOM"
                 (list "BomLap" (ts-vn "Lập BOM") "ts_bom_lap complete" "SolidDesigner/Bom/am_bom_table"
                       (ts-vn "Lấy hết chi tiết gia công và hàng mua từ 3D vào một bảng. Bấm lại khi 3D đổi để làm mới") t)
+                (list "BomKt" (ts-vn "Kiểm tra BOM") '(ts-tools::ts-tab-mo "KTBOM" nil nil t) "SolidDesigner/Bom/bom_update"
+                      (ts-vn "So bảng BOM với 3D và khung tên các tờ, chỉ xem, không sửa gì") nil)
                 (list "BomGan" (ts-vn "Gắn số") "ts_bom_gan complete" "SolidDesigner/Bom/create_posflag"
                       (ts-vn "Bấm vào chi tiết trên hình, rồi bấm chỗ đặt số. Số tự lấy theo bảng BOM") t)
                 (list "BomDoi" (ts-vn "Dời số") "ts_bom_doi complete" "SolidDesigner/Bom/move_posflag"

@@ -1,4 +1,3 @@
-1.35
-4fec3a5897a1aad85bcd92e8e28c1d410d5cdf082673f44521aac3be2d4b663b
-BOM tổng: một bảng gồm hết chi tiết gia công và hàng mua lấy từ 3D. Số vị trí trên mọi tờ theo bảng này.
-Cập nhật từ 3D làm mới luôn bảng BOM.
+1.36
+c7c2784b5b7e21cf6e791a1cfc4cb18e7ff9fe50d3a0b2f89e50955f2650eccc
+Thêm nút Kiểm tra BOM: so bảng với 3D và khung tên các tờ, chỉ ra chỗ lệch.
