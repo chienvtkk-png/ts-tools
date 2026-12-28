@@ -13,8 +13,13 @@
 (defvar *ts-b3-boqua* 0)         ; so dong mua ngoai nam trong cum da bam, khong chon
 (defvar *ts-b3-tam* nil)         ; bang: ma-3D -> (day) neu dang tam, :khong neu khong phai
 (defvar *ts-b3-v* nil)           ; gia tri dua len hop thoai
-(defvar *ts-b3-lt* "TKC-BOM3D-3-LTAB")
-(defvar *ts-b3-dt* "TKC-BOM3D-3-DTAB")
+(defvar *ts-b3-lt* nil) (defvar *ts-b3-dt* nil) (defvar *ts-b3-cu* nil)
+;; Nap lai khi Creo dang mo (vua cap nhat): bang cua ban truoc co the khac so cot. Bo het bang cu, ten bang theo ban nen khong bao gio dung lai
+(dolist (x (list *ts-b3-dt* "TKC-BOM3D-DTAB" "TKC-BOM3D-2-DTAB" "TKC-BOM3D-3-DTAB"))
+  (when (and x (ts-goi "SD-DISPLAY-TABLE-P" x)) (ts-goi "SD-HIDE-DISPLAY-TABLE" x :ignorePin t) (ts-goi "SD-DESTROY-DISPLAY-TABLE" x)))
+(dolist (x (list *ts-b3-lt* "TKC-BOM3D-LTAB" "TKC-BOM3D-2-LTAB" "TKC-BOM3D-3-LTAB"))
+  (when (and x (ts-goi "SD-LOGICAL-TABLE-P" x)) (ts-goi "SD-DESTROY-LOGICAL-TABLE" x)))
+(setq *ts-b3-lt* "TKC-BOM3D-@BAN@-LTAB" *ts-b3-dt* "TKC-BOM3D-@BAN@-DTAB" *ts-b3-cu* nil)
 
 ;; ---- cum tong: cum da dat ma (Danh so 3D), khong co thi cac cum ngoai cung
 (defun ts-b3-tim-goc ()
@@ -156,7 +161,8 @@
 (defun ts-b3-vat-nhom (nhom) (let ((l nil)) (dolist (h (ts-b3-loc nhom)) (setq l (append (ts-b3-vat (second h)) l))) l))
 
 ;; ---- bang cua Creo
-(defvar *ts-b3-cot* '(:chon :no :goc :ten :ma :sl :vl :nhiet :bemat :chung :note :tt :sua))
+(defvar *ts-b3-cot* nil)
+(setq *ts-b3-cot* '(:chon :no :goc :ten :ma :sl :vl :nhiet :bemat :chung :note :tt :sua))
 (defvar *ts-b3-nhom* "TAT")      ; nhom dang hien tren bang
 (defvar *ts-b3-cu* nil)          ; noi dung dang hien
 (defvar *ts-b3-cu-no* nil)       ; so dong cua tung hang dang hien

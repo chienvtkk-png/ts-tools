@@ -1,3 +1,3 @@
-1.41
-4141a9cd1c3194ce7e9f7856592719d40c7c4d898c0bef18fc2e988cba426544
-Thêm loại Sản phẩm (có sẵn): có trong BOM nhưng không đòi vật liệu, bản vẽ, không tính vào hàng mua hay gia công.
+1.42
+09c67601f3cb73718c75fd2c1a82c7cab2dc18fe084500608df25a224f29a8f8
+Sửa bảng BOM 3D bị lệch cột khi cập nhật lúc Creo đang mở. Thêm loại Sản phẩm (có sẵn): có trong BOM nhưng không đòi vật liệu, bản vẽ, không tính vào hàng mua hay gia công.
