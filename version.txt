@@ -1,3 +1,3 @@
-1.51
-116cca851d51e6132bc5ac59c1e7e6e2927ca4909bef138913455747b809eb8d
-Sửa lỗi nút Mở cây theo BOM
+1.52
+cf764d4e4fbe1fc2de278e0a75320c64146e031f09c3f85c3645073c3ce2aecb
+BOM 3D: nhãn nút Xổ hết, Gọn hết; số đếm nhóm cập nhật theo
