@@ -1,3 +1,3 @@
-1.48
-4b809633ed881cc1cfbf8b033bfa81dd10e4b4d6055928bcfe6de983aeba25c1
-Thư viện nhôm định hình ngay trong 3D: chọn mẫu, gõ chiều dài là có thanh; tự thêm mẫu từ thanh có sẵn
+1.49
+eaa3b26951084e76f57a1bf73959bc899d4672df14eddd41af4050eae15a8597
+Tab 3D gọn hơn: Bảng chi tiết, Gán thuộc tính, Loại cụm, Phân loại gộp vào 1. Khai báo; hết mục TKC Khai báo bị trùng; tô nền cây theo loại (tuỳ chọn)

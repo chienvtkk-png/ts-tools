@@ -361,11 +361,11 @@
          (when (member :khai *ts-them*)
            (list "KhaiBao" (ts-vn "1. Khai báo") "ts_khai_bao" "SolidDesigner/View/structure_browser"
                (ts-vn "Khai báo ngay trên cây 3D: loại, tên, vật liệu, xử lý. Bản vẽ 2D lấy từ đây") t))
-         (when (member :tt *ts-them*)
+         (when (and (member :tt *ts-them*) (not (member :khai *ts-them*)))
            (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
                (ts-vn "Bấm vào chi tiết để xem và sửa loại, vật liệu, xử lý, xem đã có bản vẽ chưa") t))
-         (list "GanVatLieu" (ts-vn "Gán thuộc tính") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
-               (ts-vn "Chọn nhiều chi tiết hoặc cả cụm rồi gán loại, vật liệu, xử lý một lần") t)
+         (unless (member :khai *ts-them*) (list "GanVatLieu" (ts-vn "Gán thuộc tính") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
+               (ts-vn "Chọn nhiều chi tiết hoặc cả cụm rồi gán loại, vật liệu, xử lý một lần") t))
          (when (member :cay3 *ts-them*)
            (list "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
                (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t))
@@ -378,7 +378,7 @@
          (when (member :nhom *ts-them*)
            (list "NhomThem" (ts-vn "Thêm mẫu nhôm") "ts_nhom_them" "SolidDesigner/Create_2d/cross_section"
                (ts-vn "Bấm một thanh nhôm có sẵn trên 3D để lưu biên dạng vào thư viện") nil))
-         (when (member :cum *ts-them*)
+         (when (and (member :cum *ts-them*) (not (member :khai *ts-them*)))
            (list "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
                (ts-vn "Bấm vào từng cụm để chọn lắp ráp, chỉ hàn hay hàn rồi gia công") nil))
          (when (member :tim *ts-them*)
@@ -389,8 +389,8 @@
                (ts-vn "Hiện hoặc ẩn các cột khai báo trong cây cấu trúc của Creo") nil))
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
                (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
-         (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
-               (ts-vn "Xếp chi tiết hoặc cả cụm vào Gia công, Kết cấu hoặc Mua ngoài") nil)
+         (unless (member :khai *ts-them*) (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
+               (ts-vn "Xếp chi tiết hoặc cả cụm vào Gia công, Kết cấu hoặc Mua ngoài") nil))
          (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/Bom/bom_settings"
                (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil)))
    (list "TKC_DS" (ts-vn "Xuất file")
@@ -447,6 +447,7 @@
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac lenh da khai bao: (ung-dung ma)
+(defvar *ts-tab-gon* nil)        ; tab dang hien da bo cac nut trung voi Khai bao
 (defvar *ts-tab-so* nil)         ; phan them dang co nut tren tab
 
 (defun ts-tab-lam (tab app anno ds)
@@ -486,7 +487,7 @@
 
 (defun ts-tab-tao ()
   (when (ts-tab-can "TKC_TAB" nil)
-    (setq *ts-tab-so* *ts-them*)
+    (setq *ts-tab-so* *ts-them* *ts-tab-gon* (if (member :khai *ts-them*) t nil))
     (ts-tab-lam "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds)))
   ;; phong khi am_customize khong nap duoc tab 2D
   (when (and (fboundp 'ts-tab-tao-2d) (ts-goi "SD-MODULE-ACTIVE-P" "ANNOTATION")) (ts-tab-tao-2d)))
@@ -539,7 +540,9 @@
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
   (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
-  (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
+  (cond (co (if (or *ts-tab-gon* (not (member :khai *ts-them*))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
+              ;; tab cu con nut trung voi Khai bao: dung lai tab mot lan
+              (progn (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal)) (ts-tab-tao)))
             (unless (ts-tab-can "TKC_TAB_2D" t)
               (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))
               (ts-2d-san)))

@@ -226,7 +226,32 @@
   (equal *ts-cay-co* "TKC @BAN@"))
 (defun ts-cay-hien ()
   (and (ts-cay-khai) (ts-goi "SD-SET-CURRENT-BROWSER-VIEW" "TKC @BAN@")
-       (progn (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" t) t)))
+       (progn (ts-cay-to) (unless (equal *ts-cay-cu* (list "TKC @BAN@")) (ts-cay-don)) (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" t) t)))
+
+;; ---- to nen tung dong tren cay theo loai (Creo chi to duoc ca dong). Khong dung mau do vi do la mau NG
+(defvar *ts-cay-mau* nil)
+(setq *ts-cay-mau* '(("GC" "#cfe2ff") ("KC" "#ffdca8") ("MN" "#cdeeee") ("SP" "#e6d9f7") ("L" "#cdeccd") ("H" "#fff3a6") ("G" "#dbe59a") ("K" "#e6e6e6")))
+(defvar *ts-cay-nen* nil)
+(setq *ts-cay-nen* (if (probe-file "@DIR@/mau_cay.txt") (with-open-file (s "@DIR@/mau_cay.txt" :direction :input) (equal (string-trim " " (string-right-trim (list (code-char 13)) (or (read-line s nil nil) ""))) "1")) nil))
+(defvar *ts-cay-to* nil)         ; da gan ham to nen cho cay trong phien nay
+(defun ts-cay-mau (node ten)
+  (declare (ignore ten))
+  (let ((o (if (and *ts-cay-nen* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P")) (ts-kb-vat node) nil)))
+    (if o (second (assoc (first (ts-kb-loai o)) *ts-cay-mau* :test #'equal)) nil)))
+(defun ts-cay-to ()              ; chi gan khi nguoi dung bat
+  (when (and *ts-cay-nen* (not *ts-cay-to*))
+    (ts-goi "SD-BROWSER-SET-BORDER-MODE" "parcel-gbrowser" :mode :filled)
+    (setq *ts-cay-to* (ts-goi "SD-BROWSER-ADD-INTERROGATOR" "parcel-gbrowser" :interrogator-type :border-color :interrogator-func 'ts-cay-mau))))
+(defun ts-cay-bat-nen (bat)
+  (setq *ts-cay-nen* bat)
+  (with-open-file (s "@DIR@/mau_cay.txt" :direction :output :if-exists :supersede :if-does-not-exist :create) (format s "~A~%" (if bat "1" "0")))
+  (ts-cay-to)
+  (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :refresh-tree))
+;; cap nhat khi Creo dang mo: bo cac muc TKC Khai bao cua ban truoc trong danh sach kieu hien
+(defvar *ts-cay-cu* '("TKC 1.45" "TKC 1.46" "TKC 1.47" "TKC 1.48"))
+(defun ts-cay-don ()
+  (dolist (x *ts-cay-cu*) (unless (equal x "TKC @BAN@") (ts-goi "SD-DELETE-BROWSER-VIEW" x)))
+  (setq *ts-cay-cu* (list "TKC @BAN@")))
 
 ;; ---- hop thoai Khai bao: bam dong tren cay hoac tren 3D (nhieu cai, ca cum), chon tu danh sach
 (defvar *ts-kb-ds* nil)          ; cac thu dang chon
@@ -267,6 +292,15 @@
                 (ts-kb-ds-loai t lc) (ts-kb-ds-loai nil lt)
                 (cond ((null ds) (ts-vn "chưa chọn")) (cu (format nil "~D ~A" (length ct) (ts-vn "bên trong")))
                       (t (format nil "~D ~A" (length ds) (ts-vn "chi tiết"))))))))
+(defun ts-kb-can-bv (o)          ; chi tiet tu lam, hoac cum co danh so
+  (if (sd-inq-part-p o) (eq (ts-kb-voi (ts-bom-xep o)) :gc) (and (not (ts-kb-voi (ts-bom-cum-mua-p o))) (not (equal (ts-kb-voi (ts-kb-cum o)) "K")))))
+(defun ts-kb-bv ()               ; da co ban ve chua: mot cai thi ghi to nao, nhieu cai thi dem cai can ma chua co
+  (let ((l nil) (n 0))
+    (cond ((null *ts-kb-ds*) "") ((not (hash-table-p *ts-bv-bang*)) "")
+          ((null (rest *ts-kb-ds*)) (if (ts-kb-can-bv (first *ts-kb-ds*)) (ts-bv-cua (first *ts-kb-ds*)) (ts-vn "Không cần")))
+          (t (setq l (remove-if-not #'ts-kb-can-bv (remove-duplicates *ts-kb-ds* :key #'sd-inq-obj-contents-sysid :test #'equal))
+                   n (count-if-not #'(lambda (o) (gethash (sd-inq-obj-contents-sysid o) *ts-bv-bang*)) l))
+             (cond ((null l) (ts-vn "Không cần")) ((= n 0) (ts-vn "Đủ")) (t (format nil "~A ~D/~D" (ts-vn "Chưa có") n (length l))))))))
 (defvar *ts-kb-dat* nil)
 (setq *ts-kb-dat*
       '((ts-kb-lay)
@@ -277,7 +311,7 @@
           (sd-set-range 'k_be (ts-b3-ds-chon (ts-tt-xl-ds "B" :BEMAT nil) (mapcar #'(lambda (o) (ts-xl o :BEMAT)) c))))
         (setq k_3d (nth 0 *ts-kb-v*)) (setq k_ten (nth 1 *ts-kb-v*)) (setq k_so (nth 2 *ts-kb-v*)) (setq k_sl (nth 3 *ts-kb-v*))
         (setq k_lc (nth 4 *ts-kb-v*)) (setq k_lt (nth 5 *ts-kb-v*)) (setq k_vl (nth 6 *ts-kb-v*)) (setq k_nh (nth 7 *ts-kb-v*)) (setq k_be (nth 8 *ts-kb-v*))
-        (setq k_note (nth 9 *ts-kb-v*)) (setq k_bom (nth 10 *ts-kb-v*)) (setq k_tt (nth 13 *ts-kb-v*))))
+        (setq k_bv (ts-kb-bv)) (setq k_note (nth 9 *ts-kb-v*)) (setq k_bom (nth 10 *ts-kb-v*)) (setq k_tt (nth 13 *ts-kb-v*))))
 (defun ts-kb-doi (l muc v)       ; tu hop thoai
   (cond ((null *ts-kb-ds*) (ts-vn "Hãy bấm chọn trên cây trước"))
         ((null l) (ts-vn "Phần đang chọn không có mục này"))
@@ -316,6 +350,7 @@
     (K_3D :value-type :display-only :initial-value "" :title ,(ts-vn "Tên 3D"))
     (K_SL :value-type :display-only :initial-value "" :title "Q.ty")
     (K_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Đang chọn"))
+    (K_BV :value-type :display-only :initial-value "" :title ,(ts-vn "Bản vẽ"))
     ("-")
     (K_LC :range (("-" :label "-")) :initial-value "-" :title ,(ts-vn "Loại cụm")
           :after-input (let ((s (ts-kb-doi (ts-kb-cum-chon) :LOAI k_lc))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
@@ -335,14 +370,16 @@
             :after-input (let ((s (ts-kb-doi *ts-kb-ds* :NOTE k_note))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_BOM :value-type :boolean :initial-value t :title ,(ts-vn "Vào BOM")
            :after-input (let ((s (ts-kb-doi *ts-kb-ds* :BO (if k_bom "" "1")))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
+    (K_MAU :value-type :boolean :initial-value nil :title ,(ts-vn "Tô nền theo loại") :after-input (ts-cay-bat-nen k_mau))
     ("-")
     (NHAN_K :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Sửa trên cây")
             :after-input (let ((s (ts-kb-ghi-cho))) ,@*ts-kb-dat* (setq nhan_k "") (setq k_kq (ts-kb-loi s))))
     (K_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả")))
   :after-initialization
   `(progn
+     (ts-bv-nap)
      (setq *ts-kb-mo* t *ts-kb-ds* (ts-kb-tu-cay) *ts-kb-luc* nil *ts-cay-im* nil)
-     (setq *ts-cay-bat* (ts-cay-hien))
+     (setq *ts-cay-bat* (ts-cay-hien) k_mau *ts-cay-nen*)
      ,@*ts-kb-dat*
      (setq k_kq (if *ts-cay-bat* "" (ts-vn "Creo này không cho thêm cột vào cây, vẫn khai báo được ở đây")))
      (let ((x (ts-kb-tim-ma)))
