@@ -358,6 +358,9 @@
    ;; nut cua phan them chi co khi phan do da nap duoc
    (remove nil
     (list "TKC_VL" (ts-vn "Làm trên 3D")
+         (when (member :khai *ts-them*)
+           (list "KhaiBao" (ts-vn "1. Khai báo") "ts_khai_bao" "SolidDesigner/View/structure_browser"
+               (ts-vn "Khai báo ngay trên cây 3D: loại, tên, vật liệu, xử lý. Bản vẽ 2D lấy từ đây") t))
          (when (member :tt *ts-them*)
            (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
                (ts-vn "Bấm vào chi tiết để xem và sửa loại, vật liệu, xử lý, xem đã có bản vẽ chưa") t))
@@ -376,8 +379,8 @@
            (list "TimVatLieu" (ts-vn "Tìm vật liệu") "ts_tim_vl" "SolidDesigner/Drawlist/drawlist_browser_draw_only"
                (ts-vn "Làm nổi trên 3D các chi tiết cùng vật liệu, cùng xử lý hoặc chưa gán") nil))
          (when (member :cay *ts-them*)
-           (list "CayVatLieu" (ts-vn "Vật liệu trên cây") '(ts-tools::ts-cay-doi) "SolidDesigner/View/structure_browser"
-               (ts-vn "Hiện hoặc ẩn cột vật liệu trong cây cấu trúc của Creo") nil))
+           (list "CayVatLieu" (ts-vn "Cột trên cây") '(ts-tools::ts-cay-doi) "SolidDesigner/View/structure_browser"
+               (ts-vn "Hiện hoặc ẩn các cột khai báo trong cây cấu trúc của Creo") nil))
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
                (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
          (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
@@ -528,6 +531,7 @@
   (when (probe-file "@DIR@/ts_bom.lsp") (load "@DIR@/ts_bom.lsp"))
   (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp"))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
+  (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
   (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
             (unless (ts-tab-can "TKC_TAB_2D" t)
               (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))

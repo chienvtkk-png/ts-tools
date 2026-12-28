@@ -304,16 +304,29 @@
 (defun ts-dk-ds (loai so i)
   (ts-tt-ds (if (equal loai "V") (ts-vl-ten) (cddr (ts-xl-ds loai))) (ts-dk-xem so i)))
 
+;; ma, ten cum dien o 2D cho moi to: ghi lai vao cum tong trong 3D
+(defun ts-dk-goc (so)
+  (let* ((sh (ts-dk-to so)) (o (if sh (first (ts-bom-to-cum sh)) nil)) (o (or o (if sh (ts-kt-owner sh) nil))) (r (if o (ts-bom-goc-cua o) nil))
+         (ma (if sh (ts-kt-chung sh "MACHUNG") nil)) (ten (if sh (ts-kt-chung sh "TENCUM") nil)))
+    (when (and r (ts-kt-co ma) (sd-inq-item-attribute r "TKC_GOC" :values :attachment :contents) (not (sd-inq-obj-contents-read-only-p r))
+               (not (and (equal ma (ts-tkc-doc r "TKC_GOC" :MA)) (equal (or ten "") (ts-tkc-doc r "TKC_GOC" :TEN)))))
+      (ts-tkc-ghi r "TKC_GOC" :MA ma :TEN (or ten (ts-tkc-doc r "TKC_GOC" :TEN))))))
 ;; Vat lieu, xu ly chon o day: chi tiet da nap 3D thi ghi vao model de BOM va ban ve giong nhau
 (defun ts-dk-co-vl ()            ; co to nao dien tay vat lieu, xu ly khong
   (let ((co nil))
-    (maphash #'(lambda (k v) (when (and v (member (third k) '("VL" "TRE" "FIN") :test #'equal)) (setq co t)))
+    (maphash #'(lambda (k v) (when (and v (member (third k) '("TEN" "VL" "TRE" "FIN") :test #'equal)) (setq co t)))
              *ts-kt-tay*)
     co))
 (defun ts-dk-model ()
   (let ((n 0) (o nil) (v nil) (k nil))
     (dolist (sh (if (ts-dk-co-vl) (sd-am-inq-all-sheets) nil))
       (setq o (ts-kt-owner sh))
+      ;; ten dien o 2D: ghi vao 3D lam ten rieng. To (BTH) va cum tong thi khong
+      (setq v (if o (ts-kt-tay (ts-kt-to-khoa sh) "TEN") nil))
+      (when (and v (not (search "(BTH)" (ts-kt-duoi sh))) (> (ts-kt-num sh) 1) (not (sd-inq-obj-contents-read-only-p o)))
+        (when (ts-tkc-ghi o "TKC_BOMG" :NOTE (ts-bom-kb o :NOTE) :TEN v)
+          (setq n (+ n 1))
+          (when (equal (ts-kt-auto sh 1) v) (remhash (list (ts-kt-bv) (ts-kt-to-khoa sh) "TEN") *ts-kt-tay*))))
       (when (and o (sd-inq-part-p o) (not (sd-inq-obj-contents-read-only-p o)))
         (dolist (x '((3 :vl) (7 :nhiet) (8 :bemat)))
           (setq v (ts-kt-tay (ts-kt-to-khoa sh) (nth (first x) *ts-kt-muc*)))
@@ -342,6 +355,7 @@
              (ts-bao (ts-vn "Chưa áp dụng gì. Bấm lại Điền khung tên, nội dung vừa điền vẫn còn.")))
             (t
              (setq n (ts-dk-model))
+             (when (and het (ts-dk-goc so)) (setq n (+ n 1)))
              (ts-kt-tay-ghi)
              (ts-kt-san)
              (ts-dk-ghi-sua so)
@@ -350,7 +364,7 @@
              (ts-kt-viec ds so
                #'(lambda (m)
                    (ts-bao (format nil "~A ~D ~A~A" (ts-vn "Đã điền khung tên cho") m (ts-vn "tờ.")
-                                   (if (> n 0) (ts-vn " Vật liệu, xử lý đã ghi vào 3D, hãy lưu cả model.") "")))))
+                                   (if (> n 0) (ts-vn " Phần sửa cũng đã ghi vào 3D, hãy lưu cả model.") "")))))
              (ts-viec-chay))))))
 
 (defun ts-dk-dau ()              ; mo bang: doc lai file, tru khi vua chon Khong

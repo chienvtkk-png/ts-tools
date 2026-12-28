@@ -63,8 +63,9 @@
 (defun ts-bom-c-ten (o)
   (setq *ts-bom-dem* (+ 1 *ts-bom-dem*))
   (let ((x (ts-bom-tin o)))
-    (ts-bom-chuoi (if (and (first x) (third x)) (concatenate 'string (third x) (ts-bom-duoi-ten (first x)))
-                    (or (ts-bom-co (ts-bom-kb o :TEN)) (ts-bom-bo-duoi (sd-inq-obj-basename o))))
+    (ts-bom-chuoi (cond ((ts-bom-co (ts-bom-kb o :TEN))) ; ten rieng da khai bao thi luon dung
+                        ((and (first x) (third x)) (concatenate 'string (third x) (ts-bom-duoi-ten (first x))))
+                        (t (ts-bom-bo-duoi (sd-inq-obj-basename o))))
                   30)))
 (defun ts-bom-c-so (o)
   (let* ((x (ts-bom-tin o)) (sh (if (and (fifth x) *ts-bom-2d*) (funcall 'ts-dk-to2 (fifth x)) nil)) (r (if sh (funcall 'ts-kt-gia sh 5) nil)))
@@ -142,6 +143,12 @@
 (defun ts-bom-sp-p (m)
   (let* ((o (aref m 2)) (kb (ts-bom-kb o :LOAI)))
     (and (eq (aref m 3) :mua) (if (ts-bom-co kb) (equal kb "SP") (equal (second (gethash (sd-inq-obj-contents-sysid o) *ts-bom-mua*)) "SP")) t)))
+;; cum mua ngoai nguyen cum: khai bao MN, SP; hoac ten file nhap vao, cum rong, ma ben trong khong co gi da danh so
+(defun ts-bom-cum-mua-p (k)
+  (let ((kb (ts-bom-kb k :LOAI)))
+    (cond ((member kb '("MN" "SP") :test #'equal) t)
+          ((member kb '("GC" "KC") :test #'equal) nil)
+          (t (and (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k)))))))
 (defvar *ts-bom-bo* nil)         ; cac muc da khai bao bo khoi BOM
 (defvar *ts-bom-le* 0)           ; so chi tiet dung thanh dong
 (defvar *ts-bom-nuot* 0)         ; so chi tiet nam ben trong hang mua, khong tach dong
@@ -167,8 +174,7 @@
                        ((not (sd-inq-assembly-p k)) (di k cum))
                        ;; bo ca cum khoi BOM: khong dem gi ben trong
                        ((equal (ts-bom-kb k :BO) "1") (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :cum cum))
-                       ((or (member (ts-bom-kb k :LOAI) '("MN" "SP") :test #'equal)
-                            (and (not (member (ts-bom-kb k :LOAI) '("GC" "KC") :test #'equal)) (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k)))) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
+                       ((ts-bom-cum-mua-p k) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
                        (t
                         (when (member (ts-cum-loai k) '("H" "G") :test #'equal) (them k :cum cum))
                         (di k (let ((d (ts-bom-duoi-so k))) (if d (subseq d 1) cum))))))))

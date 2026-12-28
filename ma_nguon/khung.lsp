@@ -215,7 +215,9 @@
 (defun ts-kt-auto (sheet i)      ; nil neu khong co
   (let ((owner (ts-kt-owner sheet)) (ma (ts-kt-chung sheet "MACHUNG")) (cum (ts-kt-chung sheet "TENCUM"))
         (rev (if (= i 5) nil (ts-kt-gia sheet 5))))
-    (cond ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi-ten (ts-kt-duoi sheet))))
+    (cond ((and (= i 1) owner (fboundp 'ts-bom-kb) (ts-kt-co (ts-bom-kb owner :TEN))) ; ten rieng khai bao trong 3D
+           (concatenate 'string (ts-bom-kb owner :TEN) (if (search "(BTH)" (ts-kt-duoi sheet)) " (BTH)" "")))
+          ((= i 1) (cond (cum (concatenate 'string cum (ts-kt-duoi-ten (ts-kt-duoi sheet))))
                          ((ts-kt-app-o sheet 1))
                          (owner (sd-inq-obj-basename owner))))
           ((= i 3) (or (ts-kt-3d owner 3) (ts-kt-app-o sheet 3)))

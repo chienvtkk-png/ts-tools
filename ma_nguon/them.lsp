@@ -480,33 +480,11 @@
   '(ts-tim-chay thay khi))
 (push :tim *ts-them*)
 
-;; ---- cot vat lieu canh ten chi tiet trong cay cau truc
-(defun ts-cay-o (node viec)
-  (let* ((d (ts-goi "BROWSERNODE-OBJPATH" node)) (p (if d (sd-pathname-to-obj d) nil)))
-    (if (and p (sd-inq-part-p p)) (funcall viec p) "")))
-(defun ts-cay-vl (node) (ts-cay-o node #'ts-mat))
-(defun ts-cay-nhiet (node) (ts-cay-o node #'(lambda (p) (ts-xl p :NHIET))))
-(defun ts-cay-bemat (node) (ts-cay-o node #'(lambda (p) (ts-xl p :BEMAT))))
-
-(defvar *ts-cay-co* nil)         ; da khai bao kieu hien thi TKC
-(defvar *ts-cay-bat* nil)        ; dang hien cot vat lieu
-
-(defun ts-cay-khai ()
-  (unless *ts-cay-co*
-    (ts-goi "SD-CREATE-COLUMN-DEFINITION" :tkc-vat-lieu :title (ts-vn "Vật liệu") :display-fnc 'ts-cay-vl)
-    (ts-goi "SD-CREATE-COLUMN-DEFINITION" :tkc-xu-ly :title (ts-vn "Xử lý vật liệu") :display-fnc 'ts-cay-nhiet)
-    (ts-goi "SD-CREATE-COLUMN-DEFINITION" :tkc-be-mat :title (ts-vn "Xử lý bề mặt") :display-fnc 'ts-cay-bemat)
-    (setq *ts-cay-co*
-          (ts-goi "SD-CREATE-BROWSER-VIEW" "TKC" :title (ts-vn "TKC Vật liệu") :tree-config '(:instance-name)
-                  :detail-config '(:tkc-vat-lieu :tkc-xu-ly :tkc-be-mat)
-                  :activate-detail-configuration t)))
-  *ts-cay-co*)
-
-(defun ts-cay-hien ()
-  (and (ts-cay-khai)
-       (ts-goi "SD-SET-CURRENT-BROWSER-VIEW" "TKC")
-       (progn (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" t) t)))
-
+;; ---- cot khai bao canh ten chi tiet trong cay cau truc: noi dung cot o ts_khai.lsp
+(defvar *ts-cay-co* nil)         ; kieu hien thi TKC da khai bao
+(defvar *ts-cay-bat* nil)        ; dang hien cot
+(defvar *ts-cay-im* nil)         ; t: dang ghi nhieu cai, chua ve lai
+(defun ts-cay-hien () nil)
 ;; bam lan 1: hien cot, bam lan 2: an cot
 (defun ts-cay-doi ()
   (cond ((and *ts-cay-bat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
@@ -517,6 +495,6 @@
 
 ;; sau khi gan, xoa: ve lai cot neu dang hien
 (defun ts-cay-moi ()
-  (when (and *ts-cay-bat* (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
+  (when (and *ts-cay-bat* (not *ts-cay-im*) (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P"))
     (ts-cay-hien)))
 (push :cay *ts-them*)

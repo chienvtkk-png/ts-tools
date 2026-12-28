@@ -342,7 +342,6 @@
     (cond ((null ms) (ts-vn "Hãy chọn dòng trước"))
           ((equal v "*") "")
           ((and (eq muc :TEN) (rest ms)) (ts-vn "Tên chỉ đặt được cho từng dòng một"))
-          ((and (eq muc :TEN) (ts-bom-duoi-so (aref (first ms) 2))) (ts-vn "Chi tiết đã đánh số thì tên theo số bản vẽ, không đặt riêng"))
           ((and cums (or (and (eq muc :LOAI) (member v '("MN" "SP") :test #'equal)) (and (eq muc :BO) (equal v "1"))) (some #'ts-b3-goc-p cums))
            (ts-vn "Đây là cụm tổng, không thể xếp mua ngoài, sản phẩm hay bỏ cả cụm tổng"))
           (t
