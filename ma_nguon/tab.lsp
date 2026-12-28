@@ -104,7 +104,7 @@
   (let ((out nil) (mua (if (fboundp 'ts-mua-ngoai) (funcall 'ts-mua-ngoai) (make-hash-table :test #'equal))))
     (setq *ts-mo-bo* 0)
     (labels ((mua-p (p) (let ((kb (ts-tkc-doc p "TKC_BOM" :LOAI)) (x (gethash (sd-inq-obj-contents-sysid p) mua)))
-                          (cond ((equal kb "MN") t) ((not (equal kb "")) nil) (t (equal (first x) "1")))))
+                          (cond ((member kb '("MN" "SP") :test #'equal) t) ((not (equal kb "")) nil) (t (equal (first x) "1")))))
              (di (o) (dolist (k (sd-inq-obj-children o))
                        (cond ((sd-inq-part-p k) (if (mua-p k) (setq *ts-mo-bo* (+ 1 *ts-mo-bo*)) (push k out)))
                              ((or (sd-inq-assembly-p k) (sd-inq-container-p k)) (di k))))))
@@ -153,7 +153,7 @@
            :initial-value nil
            :title ,(ts-vn "Chi tiết, cụm")
            :prompt-text ,(ts-vn "Chọn nhiều chi tiết hoặc cả cụm, trên 3D hoặc trong cây cấu trúc"))
-    (LOAI_G :range (("=" :label ,(ts-vn "(giữ nguyên)")) ("GC" :label ,(ts-vn "Gia công")) ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)")) ("MN" :label ,(ts-vn "Mua ngoài")) ("TU" :label ,(ts-vn "Tự động theo tên")))
+    (LOAI_G :range (("=" :label ,(ts-vn "(giữ nguyên)")) ("GC" :label ,(ts-vn "Gia công")) ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)")) ("MN" :label ,(ts-vn "Mua ngoài")) ("SP" :label ,(ts-vn "Sản phẩm (có sẵn)")) ("TU" :label ,(ts-vn "Tự động theo tên")))
             :initial-value "=" :title ,(ts-vn "Loại"))
     (VAT_LIEU :range ,(ts-vl-chon)
               :title ,(ts-vn "Vật liệu"))
@@ -230,7 +230,7 @@
            :prompt-text ,(ts-vn "Chọn nhiều chi tiết hoặc cả cụm cần xếp loại"))
     (LOAI :range (("GC" :label ,(ts-vn "Gia công"))
                   ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)"))
-                  ("MN" :label ,(ts-vn "Mua ngoài"))
+                  ("MN" :label ,(ts-vn "Mua ngoài")) ("SP" :label ,(ts-vn "Sản phẩm (có sẵn)"))
                   ("TU" :label ,(ts-vn "Tự động theo tên")))
           :title ,(ts-vn "Loại")))
   :ok-action

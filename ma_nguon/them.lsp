@@ -67,7 +67,7 @@
   (let* ((id (sd-inq-obj-contents-sysid p)) (kb (ts-tkc-doc p "TKC_BOM" :LOAI))
          (m (if (equal kb "") (assoc id *ts-tt-loai* :test #'equal) (list id kb)))
          (b (if m nil (second (gethash id *ts-tt-bang*)))))
-    (cond (m (second m)) ((or (equal b "GC") (equal b "KC") (equal b "MN")) b) (t "TU"))))
+    (cond (m (second m)) ((or (equal b "GC") (equal b "KC") (equal b "MN") (equal b "SP")) b) (t "TU"))))
 
 ;; ghi 1 muc roi doc lai de chac la da vao model. Tra ve cau bao
 (defun ts-tt-ghi (p muc gia-tri ty)
@@ -146,7 +146,7 @@
     (TT_SL :value-type :display-only :initial-value "" :title ,(ts-vn "Số lượng"))
     (TT_BV :value-type :display-only :initial-value "" :title ,(ts-vn "Bản vẽ đã có"))
     ("-")
-    (LOAI_CT :range (("GC" :label ,(ts-vn "Gia công")) ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)")) ("MN" :label ,(ts-vn "Mua ngoài"))
+    (LOAI_CT :range (("GC" :label ,(ts-vn "Gia công")) ("KC" :label ,(ts-vn "Kết cấu (kim loại tấm)")) ("MN" :label ,(ts-vn "Mua ngoài")) ("SP" :label ,(ts-vn "Sản phẩm (có sẵn)"))
                      ("TU" :label ,(ts-vn "Tự động theo tên")))
              :initial-value "TU"
              :title ,(ts-vn "Loại")

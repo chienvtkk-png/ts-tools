@@ -1054,10 +1054,10 @@
            (ts-bom-luu sh)
            (ts-bom-ghi "ve tai" (ts-k2-so cho) "bang" (mapcar #'(lambda (k) (format nil "~A" (sd-am-inq-name k))) (ts-goi "SD-AM-INQ-ALL-SKETCHES" sh)))
            (unless *ts-bom-im*
-             (let ((g 0) (q 0) (la 0) (tran (> (* 4 *ts-bom-n*) (- (gpnt2d_y (second (ts-k2-goc sh))) (gpnt2d_y cho) 43))))
-               (dolist (m *ts-bom-ds*) (case (aref m 3) (:mua (setq q (+ q 1))) (:la (setq la (+ la 1))) (t (setq g (+ g 1)))))
+             (let ((g 0) (q 0) (sp 0) (la 0) (tran (> (* 4 *ts-bom-n*) (- (gpnt2d_y (second (ts-k2-goc sh))) (gpnt2d_y cho) 43))))
+               (dolist (m *ts-bom-ds*) (case (aref m 3) (:mua (if (ts-bom-sp-p m) (setq sp (+ sp 1)) (setq q (+ q 1)))) (:la (setq la (+ la 1))) (t (setq g (+ g 1)))))
                (ts-bao (format nil "~A ~D ~A~A~A~A" (ts-vn "Đã lập BOM") *ts-bom-n* (ts-vn "dòng")
-                               (if *ts-bom-la-tong* (format nil ": ~D ~A, ~D ~A." g (ts-vn "gia công") q (ts-vn "mua ngoài")) (ts-vn ", số vị trí theo BOM tổng."))
+                               (if *ts-bom-la-tong* (format nil ": ~D ~A, ~D ~A~A." g (ts-vn "gia công") q (ts-vn "mua ngoài") (if (> sp 0) (format nil ", ~D ~A" sp (ts-vn "sản phẩm")) "")) (ts-vn ", số vị trí theo BOM tổng."))
                                (if (> la 0) (format nil "~%~D ~A" la (ts-vn "chi tiết chưa phân loại gia công hay mua ngoài.")) "")
                                (cond (tran (format nil "~%~A" (ts-vn "Bảng dài quá khung, hãy dùng Đặt bảng chỗ khác hoặc khung lớn hơn.")))
                                      (w (format nil "~%~A" (ts-vn "Hình trên tờ này đã mất liên kết 3D nên chưa gắn được số vị trí.")))

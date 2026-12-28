@@ -68,7 +68,7 @@
                   30)))
 (defun ts-bom-c-so (o)
   (let* ((x (ts-bom-tin o)) (sh (if (and (fifth x) *ts-bom-2d*) (funcall 'ts-dk-to2 (fifth x)) nil)) (r (if sh (funcall 'ts-kt-gia sh 5) nil)))
-    (if (and (first x) (second x))
+    (if (and (first x) (second x) (not (and *ts-bom-muc* (eq (aref *ts-bom-muc* 3) :mua))))
         (ts-bom-chuoi (concatenate 'string (second x) (first x) (if (or (null (ts-bom-co r)) (equal r "R0") (equal r "-")) "" (concatenate 'string "-" r))) 26)
       "")))
 ;; ---- mot muc cua BOM: #(khoa ma-3D doi-tuong loai so-luong cac-cum cac-ban-dat ten). loai: :gc gia cong, :cum cum han, :mua hang mua, :la chua phan loai
@@ -89,6 +89,7 @@
 (defun ts-bom-c-note (o)
   (let ((k (if *ts-bom-muc* (aref *ts-bom-muc* 3) nil)) (a nil) (b nil))
     (ts-bom-chuoi (cond ((ts-bom-co (ts-bom-kb o :NOTE)))
+                        ((and *ts-bom-muc* (ts-bom-sp-p *ts-bom-muc*)) (ts-vn "Sản phẩm"))
                         ((eq k :mua) (ts-vn "Mua ngoài"))
                         ((and (eq k :cum) (member (ts-cum-loai o) '("H" "G") :test #'equal)) (ts-vn "Cụm hàn"))
                         ((not (sd-inq-part-p o)) "")
@@ -117,7 +118,7 @@
 (defun ts-bom-xep (o)            ; loai mot chi tiet
   (let ((m (gethash (sd-inq-obj-contents-sysid o) *ts-bom-mua*)) (kb (ts-bom-kb o :LOAI)))
     (cond ((member kb '("GC" "KC") :test #'equal) :gc)
-          ((equal kb "MN") :mua)
+          ((member kb '("MN" "SP") :test #'equal) :mua)
           ((ts-bom-duoi-so o) :gc)
           ((null m) (if (ts-bom-file-p (sd-inq-obj-basename o)) :mua :la))
           ((equal (second m) "GC") :gc)
@@ -137,6 +138,10 @@
                                     (t (setq khac t)))))
                (di o))
              (and co (not khac))))))
+;; san pham co san (khay, hang chay tren may): khong mua, khong gia cong, khong can vat lieu hay ban ve. Xep cuoi BOM
+(defun ts-bom-sp-p (m)
+  (let* ((o (aref m 2)) (kb (ts-bom-kb o :LOAI)))
+    (and (eq (aref m 3) :mua) (if (ts-bom-co kb) (equal kb "SP") (equal (second (gethash (sd-inq-obj-contents-sysid o) *ts-bom-mua*)) "SP")) t)))
 (defvar *ts-bom-bo* nil)         ; cac muc da khai bao bo khoi BOM
 (defvar *ts-bom-le* 0)           ; so chi tiet dung thanh dong
 (defvar *ts-bom-nuot* 0)         ; so chi tiet nam ben trong hang mua, khong tach dong
@@ -147,7 +152,7 @@
     (labels ((them (o loai cum)
                (let* ((id (sd-inq-obj-contents-sysid o)) (ten (ts-bom-goc-ten (sd-inq-obj-basename o)))
                       (bo (equal (ts-bom-kb o :BO) "1"))
-                      (k (concatenate 'string (if bo "B|" "") (if (eq loai :mua) (concatenate 'string "M|" (string-upcase ten)) id))) (m (gethash k h)))
+                      (k (concatenate 'string (if bo "B|" "") (if (eq loai :mua) (concatenate 'string (if (ts-bom-sp-p (vector nil nil o :mua)) "P|" "M|") (string-upcase ten)) id))) (m (gethash k h)))
                  (unless m
                    (setq m (vector k id o loai 0 nil nil ten nil))
                    (setf (gethash k h) m)
@@ -162,7 +167,7 @@
                        ((not (sd-inq-assembly-p k)) (di k cum))
                        ;; bo ca cum khoi BOM: khong dem gi ben trong
                        ((equal (ts-bom-kb k :BO) "1") (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :cum cum))
-                       ((or (equal (ts-bom-kb k :LOAI) "MN")
+                       ((or (member (ts-bom-kb k :LOAI) '("MN" "SP") :test #'equal)
                             (and (not (member (ts-bom-kb k :LOAI) '("GC" "KC") :test #'equal)) (or (ts-bom-file-p (sd-inq-obj-basename k)) (null (ts-con k))) (not (ts-bom-coso-p k)))) (setq *ts-bom-nuot* (+ *ts-bom-nuot* (ts-bom-dem-ct k))) (them k :mua cum))
                        (t
                         (when (member (ts-cum-loai k) '("H" "G") :test #'equal) (them k :cum cum))
@@ -171,7 +176,7 @@
     l))
 (defun ts-bom-truoc-p (a b)      ; thu tu dong: theo so ban ve, roi chi tiet chua co so, cuoi la hang mua xep theo ten
   (flet ((hang (m) (let* ((o (aref m 2)) (s (if (ts-bom-duoi-so o) (ts-bom-nguyen (ts-tkc-doc o "TKC_SO" :SO)) nil)) (g (ts-tkc-doc o "TKC_SO" :GOC)))
-                     (cond ((eq (aref m 3) :mua) 9000000) ((null s) 8000000) ((or (equal g "") (equal g *ts-bom-day*)) s) (t (+ s 3000000))))))
+                     (cond ((ts-bom-sp-p m) 9500000) ((eq (aref m 3) :mua) 9000000) ((null s) 8000000) ((or (equal g "") (equal g *ts-bom-day*)) s) (t (+ s 3000000))))))
     (let ((x (hang a)) (y (hang b)))
       (or (< x y) (and (= x y) (if (string< (string-upcase (aref a 7)) (string-upcase (aref b 7))) t nil))))))
 
