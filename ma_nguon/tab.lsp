@@ -372,6 +372,12 @@
          (when (member :bom3 *ts-them*)
            (list "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
                (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t))
+         (when (member :nhom *ts-them*)
+           (list "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
+               (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy") t))
+         (when (member :nhom *ts-them*)
+           (list "NhomThem" (ts-vn "Thêm mẫu nhôm") "ts_nhom_them" "SolidDesigner/Create_2d/cross_section"
+               (ts-vn "Bấm một thanh nhôm có sẵn trên 3D để lưu biên dạng vào thư viện") nil))
          (when (member :cum *ts-them*)
            (list "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
                (ts-vn "Bấm vào từng cụm để chọn lắp ráp, chỉ hàn hay hàn rồi gia công") nil))
@@ -532,6 +538,7 @@
   (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp"))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
+  (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
   (cond (co (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
             (unless (ts-tab-can "TKC_TAB_2D" t)
               (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))
