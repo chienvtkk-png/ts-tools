@@ -1,3 +1,4 @@
-1.32
-c8885d23ce6c1b0804e499e89e0dd831842413f21edb441a0c611d4decf8118f
-Tab 2D có nhóm BOM: Lập BOM vào ô PART LIST, Gắn số, Dời số, Đổi số cho tờ tổng cụm và tổng hàn.
+1.33
+55699c214bbf12714e53086ad833115f39f980eaaf87057fddfbe71708053536
+BOM 7 cột: tên, số lượng, mã, vật liệu, dùng chung, ghi chú. Chữ và số vị trí theo kiểu bảng bạn tự kẻ.
+Bảng tự đặt ngay trên khung tên.
