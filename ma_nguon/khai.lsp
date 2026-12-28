@@ -33,7 +33,7 @@
       (setf (gethash dk *ts-kb-tong*) (+ 1 (gethash dk *ts-kb-tong* 0)))
       (unless (gethash (list :xong (sd-inq-obj-contents-sysid o)) *ts-kb-cha*) (setf (gethash ck *ts-kb-cha*) (+ 1 (gethash ck *ts-kb-cha* 0))))
       (unless mua (setf (gethash (sd-inq-obj-contents-sysid k) *ts-kb-lam*) t))
-      (unless (or (sd-inq-part-p k) (and (sd-inq-assembly-p k) (ts-bom-cum-mua-p k))) (ts-kb-dem1 k dinh nil)) ; trong cum mua thi khong dem))
+      (unless (or (sd-inq-part-p k) (and (sd-inq-assembly-p k) (ts-bom-cum-mua-p k))) (ts-kb-dem1 k dinh nil))))
   (setf (gethash (list :xong (sd-inq-obj-contents-sysid o)) *ts-kb-cha*) t))
 (defun ts-kb-dem ()
   (let ((t0 (ts-kb-gio)))
