@@ -53,7 +53,8 @@ public static class DanhSo {
   // Thu tu doi so sao cho khong luc nao hai to trung so: {cu, moi, 1 = so cuoi cung}
   public static List<string[]> Buoc(List<ToSo> l){ var r=new List<string[]>(); var co=new HashSet<string>(l.Select(x=>x.So)); var con=l.Where(x=>x.So!=x.Moi).Select(x=>new[]{x.So,x.Moi}).ToList(); int t=Tam; while(con.Count>0){ var x=con.FirstOrDefault(y=>!co.Contains(y[1])); if(x!=null){ r.Add(new[]{x[0],x[1],"1"}); co.Remove(x[0]); co.Add(x[1]); con.Remove(x); } else { x=con[0]; while(co.Contains(""+t)) t++; r.Add(new[]{x[0],""+t,"0"}); co.Remove(x[0]); co.Add(""+t); x[0]=""+t; } } return r; }
 }
-public class DanhSoForm : Form {
+public class DanhSoForm : Form, IBan {
+  public bool Ban{ get{ return chay||Kt!=null&&Kt.DangSo; } }
   public List<ToSo> L; Dictionary<string,string[]> cay; List<CumIn> cum; string dir,token,dang,id=""; DataGridView g=new DataGridView(); Label tt=new Label(),chu=new Label(); public ComboBox Lo=new ComboBox(); public TextBox Ma=new TextBox(),Ten=new TextBox(); public CheckBox Giu=new CheckBox(); Btn ok; System.Windows.Forms.Timer t=new System.Windows.Forms.Timer(); public Func<string,int> Gui=s=>Noi.GuiNgay(s,9000); public Func<string,bool> Hoi; int gui=-2,keo=-1; bool chay,dong,im; public KiemTrung Kt; DateTime bd; string loi; string ma0,ten0;
   public string Bao{ get{ return tt.Text; } } public bool Chay{ get{ return chay; } } string P(string f){ return Path.Combine(dir,f); }
   public DanhSoForm(string d,string yc){

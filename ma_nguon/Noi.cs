@@ -17,7 +17,9 @@ public static class Noi {
   static readonly Goi cbk=(t,f,c,a,b,d,x,y)=>IntPtr.Zero; public static string LoiCuoi="";
   static bool Mot(uint inst,IntPtr conv,byte[] d){ uint r; if(DdeClientTransaction(d,(uint)d.Length,conv,IntPtr.Zero,0,0x4050,8000,out r)!=IntPtr.Zero) return true; uint e=DdeGetLastError(inst); LoiCuoi="DDE "+e.ToString("X"); return e==0x4005; } // 4005: Creo da nhan va dang chay lenh lau
   // Tra ve so Creo da nhan lenh. Chay trong luong rieng.
-  static int Gui(string lenh){
+  public static DateTime Cuoi=DateTime.MinValue; // luc gui lenh lam viec gan nhat, khong ke lenh giu cua so
+  public static volatile bool DangGiu;
+  static int Gui(string lenh){ if(lenh.EndsWith(" ; giu")) lenh=lenh.Substring(0,lenh.Length-6); else { Cuoi=DateTime.UtcNow; if(DangGiu){ DangGiu=false; lenh="cancel "+lenh; } } // bo lenh giu truoc, khong thi Creo coi viec gui toi la du lieu cua lenh do
     uint inst=0; uint k=DdeInitializeA(ref inst,cbk,0x10,0); if(k!=0){ LoiCuoi="DDE khởi tạo "+k.ToString("X"); return 0; } int n=0; IntPtr s=IntPtr.Zero,t=IntPtr.Zero;
     try{ s=DdeCreateStringHandleA(inst,"PESD",1004); t=DdeCreateStringHandleA(inst,"GENERAL",1004); var d=Encoding.ASCII.GetBytes(lenh+"\0"); IntPtr l=DdeConnectList(inst,s,t,IntPtr.Zero,IntPtr.Zero); int thay=0;
       if(l!=IntPtr.Zero){ var cs=new List<IntPtr>(); for(IntPtr c=DdeQueryNextServer(l,IntPtr.Zero);c!=IntPtr.Zero;c=DdeQueryNextServer(l,c)) cs.Add(c); thay=cs.Count; foreach(var c in cs) if(Mot(inst,c,d)) n++; DdeDisconnectList(l); }

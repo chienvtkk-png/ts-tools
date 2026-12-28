@@ -14,7 +14,8 @@ public static class InPdf {
   public static List<ToIn> TheoSo(IEnumerable<ToIn> l){ return l.OrderBy(x=>Khoa(x.So)).ThenBy(x=>x.So,StringComparer.OrdinalIgnoreCase).ToList(); }
   public static bool Du(string f){ try{ using(var s=new FileStream(f,FileMode.Open,FileAccess.Read,FileShare.Read)){ int n=(int)Math.Min(1024,s.Length); if(n<20) return false; s.Seek(-n,SeekOrigin.End); var b=new byte[n]; s.Read(b,0,n); return Encoding.ASCII.GetString(b).Contains("%%EOF"); } }catch(IOException){ return false; }catch(UnauthorizedAccessException){ return false; } }
 }
-public class InPdfForm : Form {
+public class InPdfForm : Form, IBan {
+  public bool Ban{ get{ return chay||Kt!=null&&Kt.DangSo; } }
   public InTin T; public List<ToIn> L; string dir,tam="",id=""; DataGridView g=new DataGridView(); Label dem=new Label(),tt=new Label(); public RadioButton Mau=new RadioButton(),Den=new RadioButton(),Gop=new RadioButton(),Rieng=new RadioButton(); public ComboBox Kho=new ComboBox(); public TextBox Thu=new TextBox(),Ten=new TextBox(); public CheckBox Mo=new CheckBox();
   Btn ok,xem; System.Windows.Forms.Timer t=new System.Windows.Forms.Timer(); public Func<string,int> Gui=s=>Noi.GuiNgay(s,9000); public Action SuaMau; public Action<string> MoFile=f=>Process.Start(f); int gui=-2,neo=-1,keo=-1; bool chay,dong; DateTime bd,tien,hetLuc; int daCo; List<ToIn> viec; public List<string> Ra=new List<string>(); string[] kq; Dictionary<string,string> nho=new Dictionary<string,string>();
   public string Bao{ get{ return tt.Text; } } public bool Chay{ get{ return chay; } } string P(string f){ return Path.Combine(dir,f); }

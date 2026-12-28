@@ -34,7 +34,7 @@ public static class Xuat {
       catch(TraiLoi e){ x.Warn=e.Nang; x.Cut=e.Message+(e.Message.StartsWith("chưa có hệ số K")?": "+(x.R.Mat==""?"chưa gán vật liệu":x.R.Mat):""); }
       if(cu!=""&&cu!=x.CF) try{ File.Delete(Path.Combine(dir,cu)); }catch(IOException){ } } }
 }
-public class XuatForm : Form {
+public class XuatForm : Form, IBan { public bool Ban{ get{ return job!=null&&t.Enabled; } }
   class Item { public KMay M; public KCum C; public override string ToString(){ return C.Label; } }
   ComboBox cum=new ComboBox(); DataGridView g=new DataGridView(); Label info=new Label(); System.Windows.Forms.Timer t=new System.Windows.Forms.Timer(); Func<KMay,KCum,List<XRow>> load; Item cur; public List<XRow> Rows=new List<XRow>(); XJob job; string last;
   public CheckBox CStep=new CheckBox(), CDxf=new CheckBox(), CMore=new CheckBox(), CCat=new CheckBox(), CUon=new CheckBox(); public TextBox Day=new TextBox(); XJob xong; Func<XJob,string> tam; public TextBox Dest=new TextBox(); Btn open; static readonly Color Amber=Color.FromArgb(176,96,0);

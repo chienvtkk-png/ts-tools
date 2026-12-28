@@ -229,6 +229,34 @@
 
 
 ;; cay = t: phai co model; cay = :neu-co: co thi gui, khong co cung mo. ve = t: gui kem cac to ban ve dang mo
+;; Cua so cua phan mem di kem lenh nay. Creo chuyen lenh khac thi lenh nay bi ngat, phan mem thay va tu dong cua so.
+(defvar *ts-giu-tok* nil)        ; ma cua lan bam nut trong Creo nay
+(defvar *ts-giu-so* nil)
+(defvar *ts-giu-cho* nil)
+(defvar *ts-giu-on* nil)
+(defun ts-giu-ghi (v)
+  (when (or (equal v "BAT") *ts-giu-on*)
+    (setq *ts-giu-on* (equal v "BAT"))
+    (when *ts-giu-on* (setq *ts-giu-cho* nil))
+    (with-open-file (s "@DIR@/giu.txt" :direction :output :if-exists :supersede :if-does-not-exist :create)
+      (format s "~A~A~A~%" *ts-giu-so* (code-char 9) v))))
+(defun ts-giu-goi ()             ; phan mem goi: bat hoac bo lenh giu, chi trong Creo da bam nut
+  (let* ((l (ts-doc-dong "@DIR@/giu_viec.txt")) (v (if l (ts-tach l) nil)))
+    (when (and v *ts-giu-tok* (equal (first v) *ts-giu-tok*))
+      (cond ((equal (third v) "BAT")
+             (setq *ts-giu-so* (second v) *ts-giu-on* nil *ts-giu-cho* t)
+             (ts-goi "SD-PUT-BUFFER" "ts_giu"))
+            (*ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))))
+    nil))
+(sd-defdialog 'ts_giu
+  :dialog-title (ts-vn "TKC đang mở")
+  :toolbox-button nil
+  :variables
+  `((INFO :title ,(ts-vn "Bấm lệnh khác để đóng cửa sổ TKC")))
+  :after-initialization '(if *ts-giu-cho* (ts-giu-ghi "BAT") (ts-goi "SD-PUT-BUFFER" "cancel"))
+  :cleanup-action '(ts-giu-ghi "DONG")
+  :ok-action '(progn t))
+
 (defun ts-tab-mo (viec &optional (cay t) (cum nil) (ve nil))
   (let ((exe (ts-doc-dong "@DIR@/tkc_exe.txt")) (tab (code-char 9)))
     (cond ((or (null exe) (equal exe "") (null (probe-file exe)))
@@ -241,6 +269,9 @@
                (with-open-file (s "@DIR@/yeu_cau.txt" :direction :output :if-exists :supersede
                                   :if-does-not-exist :create :external-format :utf-8)
                  (format s "~A~A~A~%" viec tab (if (and cay (ts-roots)) *ts-id* "0"))
+                 (when *ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))
+                 (setq *ts-giu-tok* (format nil "G~D-~D" (get-universal-time) (mod (get-internal-real-time) 100000)))
+                 (format s "GIU~A~A~%" tab *ts-giu-tok*)
                  (dolist (c cum) (format s "C~A~A~%" tab (sd-inq-obj-contents-sysid c)))
                  (when ve
                    (format s "V~A~A~%" tab (if to "1" "0"))

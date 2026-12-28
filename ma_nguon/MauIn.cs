@@ -32,7 +32,7 @@ public static class MauIn {
   public static int GhiFile(List<Net> l){ int n=0; foreach(var d in ThuMuc()){ string q=Path.Combine(d,"Default_Settings"); Directory.CreateDirectory(q); File.WriteAllText(Path.Combine(q,"am_Plot_PensTrafoStyle_TKC_MAU.lsp"),Kieu(PT,"TKC In mau","\"Pens\" "+But(l)+TC,"")+"\r\n",Encoding.Unicode); File.WriteAllText(Path.Combine(q,"am_Plot_TKC_MAU.lsp"),Kieu(PL,"TKC In mau PDF",PG,"")+"\r\n",Encoding.Unicode); n++; } return n; }
   public static Func<List<string>> ThuMuc=()=>{ var r=new List<string>(); string g=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"PTC"); if(Directory.Exists(g)) foreach(var a in Directory.GetDirectories(g,"Creo Elements*Direct Modeling*")) foreach(var b in Directory.GetDirectories(a)){ string x=Path.Combine(b,"ANNOTATION"); if(Directory.Exists(x)) r.Add(x); } return r; };
 }
-public class MauInForm : Form {
+public class MauInForm : Form, IBan { public bool Ban{ get{ return t.Enabled; } }
   public List<Net> L; string dir, ma=""; DataGridView g=new DataGridView(); Panel xem=new Panel(); Label tt=new Label(); System.Windows.Forms.Timer t=new System.Windows.Forms.Timer(); DateTime bd; public Func<string,int> Gui=s=>Noi.GuiNgay(s,9000); int gui=-2; bool den;
   public string Bao{ get{ return tt.Text; } }
   public MauInForm(string d){

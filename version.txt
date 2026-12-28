@@ -1,4 +1,4 @@
-1.29
-f76fe5b1e03ed2f600e19b97f8e06d0438e89764dcfd0fd3a20f14d8df109395
-Lấy 3D làm gốc: nút Đánh số 3D lưu số, loại cụm, mã cụm vào model.
-Bên 2D chỉ còn một nút Cập nhật từ 3D. Gọn lại các nút trên hai tab TKC.
+1.30
+ff359dc31677d5482d4f61dea7733f1660a4864c94c80ee0cbbfd4e255301d43
+Cửa sổ TKC cư xử như lệnh của Creo: bấm lệnh khác là tự đóng, luôn nằm trên Creo.
+Sửa lỗi tờ bản vẽ tổng có thể bị đổi nhầm thành số 1900000.
