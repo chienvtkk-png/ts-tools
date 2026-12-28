@@ -1,3 +1,3 @@
-1.44
-c73b037327ee84ba74cb6b1adc2b47e458524f927a86f2066c2e8eaabe3f65c1
-1. Khai báo: khai báo ngay trên cây 3D, có cột Loại, Part Name, Draw No, Q.ty, Material, Treatment, Finish, Note. Sửa tên, mã cụm bên 2D cũng ghi ngược về 3D.
+1.45
+f004f2612acfd90a22537db4eed3b84e86e67f58d5fd494081f32545172f8369
+Khai báo trên cây: tên loại ngắn gọn, bỏ dấu ?, sửa chữ NIL, tự lấy lại mã cụm tổng từ bản vẽ khi model bị thiếu mã.
