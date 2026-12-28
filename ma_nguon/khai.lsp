@@ -79,6 +79,9 @@
              (setf (gethash id *ts-kb-nho*)
                    (cond ((and (not (ts-kb-goc-p o)) (not (ts-bom-duoi-so o)) (null (rest (ts-kb-con2 o)))) "K")
                          ((equal (ts-cum-goi o *ts-kb-mua*) "H") "H") (t "L")))))))
+(defun ts-kb-kieu (o)            ; loai cum dang hieu luc, dung cho BOM
+  (unless (hash-table-p *ts-kb-nho*) (ts-kb-dem))
+  (ts-kb-voi (ts-kb-cum o)))
 (defun ts-kb-loai (o)            ; ma loai dang hieu luc, va t neu la tu nhan biet
   (ts-kb-voi
     (let ((kb (ts-bom-kb o :LOAI)))
@@ -253,6 +256,38 @@
   (dolist (x *ts-cay-cu*) (unless (equal x "TKC @BAN@") (ts-goi "SD-DELETE-BROWSER-VIEW" x)))
   (setq *ts-cay-cu* (list "TKC @BAN@")))
 
+;; ---- mo cay theo BOM: chi mo cum tong, nhom, va cum con dang xo ra. Hang mua va cum de gon thi dong lai
+(defvar *ts-cay-mo* nil)         ; da bam Mo theo BOM trong phien nay: doi gon, xo ra thi cay doi theo
+(defvar *ts-cay-mo-dem* 0)
+(defun ts-cay-chua-goc-p (o)     ; ben trong co cum tong
+  (some #'(lambda (k) (and (not (sd-inq-part-p k)) (or (ts-kb-goc-p k) (ts-cay-chua-goc-p k)))) (ts-con o)))
+(defun ts-cay-nen-mo-p (o)
+  (cond ((sd-inq-part-p o) nil)
+        ((not (sd-inq-assembly-p o)) t)
+        ((ts-kb-goc-p o) t)
+        ((equal (ts-bom-kb o :BO) "1") nil)
+        ((ts-cay-chua-goc-p o) t)
+        ((ts-kb-voi (ts-bom-cum-mua-p o)) nil)
+        ((ts-kb-voi (ts-bom-trong-suot-p o)) t)
+        (t (ts-bom-xo-p o))))
+(defun ts-cay-mo-nut (node cap)
+  (let* ((d (ts-kb-duong node)) (gia (ts-goi "SD-IS-PSEUDO-FOLDER-NODE-P" node)) (o (if gia nil (if (stringp d) (sd-pathname-to-obj d) d)))
+         (mo (cond ((= cap 0) t) (gia nil) ((null o) nil) (t (ts-cay-nen-mo-p o)))))
+    (when (or (= cap 0) (and o (not (sd-inq-part-p o))) gia)
+      (setq *ts-cay-mo-dem* (+ 1 *ts-cay-mo-dem*))
+      (when mo (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :set-object-expansion node t)
+        (dolist (c (ts-goi "SD-QUERY-BROWSER" "parcel-gbrowser" :get-children node)) (ts-cay-mo-nut c (+ cap 1))))
+      (unless mo (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :set-object-expansion node nil)))))
+(defun ts-cay-mo-bom ()
+  (let ((r (ts-goi "SD-QUERY-BROWSER" "parcel-gbrowser" :get-graphics-root)))
+    (setq *ts-cay-mo* t *ts-cay-mo-dem* 0)
+    (ts-kb-dem)
+    (if (null r) (ts-bao (ts-vn "Creo này không cho mở cây bằng lệnh."))
+      (progn (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display t)
+             (ts-cay-mo-nut r 0)
+             (ts-goi "SD-BROWSER-EXEC-CMD" "parcel-gbrowser" :buffer-display nil)))))
+(defun ts-cay-mo-lai () (when *ts-cay-mo* (ts-cay-mo-bom)))
+
 ;; ---- hop thoai Khai bao: bam dong tren cay hoac tren 3D (nhieu cai, ca cum), chon tu danh sach
 (defvar *ts-kb-ds* nil)          ; cac thu dang chon
 (defvar *ts-kb-v* nil)
@@ -301,6 +336,18 @@
           (t (setq l (remove-if-not #'ts-kb-can-bv (remove-duplicates *ts-kb-ds* :key #'sd-inq-obj-contents-sysid :test #'equal))
                    n (count-if-not #'(lambda (o) (gethash (sd-inq-obj-contents-sysid o) *ts-bv-bang*)) l))
              (cond ((null l) (ts-vn "Không cần")) ((= n 0) (ts-vn "Đủ")) (t (format nil "~A ~D/~D" (ts-vn "Chưa có") n (length l))))))))
+;; cum con trong BOM cua cum cha: gon hay xo ra
+(defun ts-kb-xo-ds () (remove-if #'(lambda (o) (or (ts-kb-goc-p o) (ts-kb-mua-p o) (ts-kb-voi (ts-bom-trong-suot-p o)))) (ts-kb-cum-chon)))
+(defun ts-kb-xo-tr () (let ((l (ts-kb-xo-ds))) (if l (ts-b3-chung (mapcar #'(lambda (o) (if (ts-bom-xo-p o) "X" "G")) l)) "-")))
+(defun ts-kb-xo-range ()
+  (let ((v (ts-kb-xo-tr)) (r (list (list "G" :label (ts-vn "Gọn 1 dòng")) (list "X" :label (ts-vn "Xổ ra 6.1, 6.2")))))
+    (cond ((equal v "-") (list (list "-" :label "-"))) ((equal v "*") (cons (list "*" :label (ts-vn "(đang khác nhau)")) r)) (t r))))
+(defun ts-kb-xo-doi (v)
+  (let ((ok 0) (l (ts-kb-xo-ds)))
+    (when (and l (member v '("G" "X") :test #'equal))
+      (dolist (o l) (when (ts-bom-xo-ghi o (equal v "X")) (setq ok (+ ok 1))))
+      (ts-cay-mo-lai))
+    (if (and l (= ok (length l))) (format nil "~A ~D." (ts-vn "Đã ghi") ok) (ts-vn "KHÔNG ghi được: cụm chỉ đọc"))))
 (defvar *ts-kb-dat* nil)
 (setq *ts-kb-dat*
       '((ts-kb-lay)
@@ -311,7 +358,7 @@
           (sd-set-range 'k_be (ts-b3-ds-chon (ts-tt-xl-ds "B" :BEMAT nil) (mapcar #'(lambda (o) (ts-xl o :BEMAT)) c))))
         (setq k_3d (nth 0 *ts-kb-v*)) (setq k_ten (nth 1 *ts-kb-v*)) (setq k_so (nth 2 *ts-kb-v*)) (setq k_sl (nth 3 *ts-kb-v*))
         (setq k_lc (nth 4 *ts-kb-v*)) (setq k_lt (nth 5 *ts-kb-v*)) (setq k_vl (nth 6 *ts-kb-v*)) (setq k_nh (nth 7 *ts-kb-v*)) (setq k_be (nth 8 *ts-kb-v*))
-        (setq k_bv (ts-kb-bv)) (setq k_note (nth 9 *ts-kb-v*)) (setq k_bom (nth 10 *ts-kb-v*)) (setq k_tt (nth 13 *ts-kb-v*))))
+        (setq k_bv (ts-kb-bv)) (sd-set-range 'k_xo (ts-kb-xo-range)) (setq k_xo (ts-kb-xo-tr)) (setq k_note (nth 9 *ts-kb-v*)) (setq k_bom (nth 10 *ts-kb-v*)) (setq k_tt (nth 13 *ts-kb-v*))))
 (defun ts-kb-doi (l muc v)       ; tu hop thoai
   (cond ((null *ts-kb-ds*) (ts-vn "Hãy bấm chọn trên cây trước"))
         ((null l) (ts-vn "Phần đang chọn không có mục này"))
@@ -354,6 +401,8 @@
     ("-")
     (K_LC :range (("-" :label "-")) :initial-value "-" :title ,(ts-vn "Loại cụm")
           :after-input (let ((s (ts-kb-doi (ts-kb-cum-chon) :LOAI k_lc))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
+    (K_XO :range (("-" :label "-")) :initial-value "-" :title ,(ts-vn "Trong BOM cụm cha")
+          :after-input (let ((s (ts-kb-xo-doi k_xo))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_LT :range (("-" :label "-")) :initial-value "-" :title ,(ts-vn "Loại chi tiết")
           :after-input (let ((s (ts-kb-doi (ts-kb-ct-chon) :LOAI k_lt))) ,@*ts-kb-dat* (setq k_kq (ts-kb-loi s))))
     (K_TEN :value-type :string :initial-value "" :initial-optional t :title "Part Name"

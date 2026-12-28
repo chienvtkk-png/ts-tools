@@ -1,3 +1,3 @@
-1.49
-eaa3b26951084e76f57a1bf73959bc899d4672df14eddd41af4050eae15a8597
-Tab 3D gọn hơn: Bảng chi tiết, Gán thuộc tính, Loại cụm, Phân loại gộp vào 1. Khai báo; hết mục TKC Khai báo bị trùng; tô nền cây theo loại (tuỳ chọn)
+1.50
+59f15e10759e6d181218e97758716fce21db089d99e0a8a598aa5f9a8251f0cd
+BOM nhiều cấp: mỗi cụm con chọn Gọn hoặc Xổ ra (6.1, 6.2), Partlist riêng cho bản vẽ cụm con, mở cây 3D theo BOM, ruột thiết bị mua không bao giờ xổ ra

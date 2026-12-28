@@ -387,6 +387,9 @@
          (when (member :cay *ts-them*)
            (list "CayVatLieu" (ts-vn "Cột trên cây") '(ts-tools::ts-cay-doi) "SolidDesigner/View/structure_browser"
                (ts-vn "Hiện hoặc ẩn các cột khai báo trong cây cấu trúc của Creo") nil))
+         (when (member :khai *ts-them*)
+           (list "MoBom" (ts-vn "Mở cây theo BOM") '(ts-tools::ts-cay-mo-bom) "SolidDesigner/Drawlist/drawlist_browser_draw_only"
+               (ts-vn "Cây 3D chỉ mở những dòng sẽ vào BOM trên bản vẽ. Thiết bị mua và cụm để gọn thì đóng lại") nil))
          (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
                (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
          (unless (member :khai *ts-them*) (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"

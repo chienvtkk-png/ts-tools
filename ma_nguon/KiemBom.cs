@@ -4,7 +4,7 @@ public class KiemBom {
   public class Dong { public string Vt="",Khoa="",Ten="",Sl="",Ma="",Vl="",Chung="",Note="",Loai="",Duong=""; }
   public class To { public string So="",Id="",Ten="",Sl="",Ma="",Vl=""; }
   public class Loi { public int Muc; public string Ten="",Gi="",Bang="",Ba="",Sua=""; } // 0 lech, 1 nen xem, 2 khop
-  public string So="",Cum=""; public bool CoTin,CoBang; public int TongCt,Nuot; public List<Dong> Ba=new List<Dong>(),Bang=new List<Dong>(); public List<string[]> Bo=new List<string[]>(); public List<To> Tos=new List<To>(); public List<Loi> L=new List<Loi>();
+  public string So="",Cum=""; public bool CoTin,CoBang; public int TongCt,Nuot; public List<Dong> Ba=new List<Dong>(),Bang=new List<Dong>(),Het=new List<Dong>(); public List<string[]> Bo=new List<string[]>(); public List<To> Tos=new List<To>(); public List<Loi> L=new List<Loi>();
   static string O(string[] a,int i){ return i<a.Length?a[i].Trim():""; } static int I(string s){ int n; int.TryParse(s,out n); return n; }
   static Dong D(string[] a){ return new Dong{Vt=O(a,1),Khoa=O(a,2),Ten=O(a,3),Sl=O(a,4),Ma=O(a,5),Vl=O(a,6),Chung=O(a,7),Note=O(a,8),Loai=O(a,9).ToUpper(),Duong=O(a,10)}; }
   static string T(Dong d){ return (d.Vt==""?"":d.Vt+". ")+d.Ten; }
@@ -13,8 +13,8 @@ public class KiemBom {
   public int Lech{ get{ return L.Count(x=>x.Muc==0); } } public int Xem{ get{ return L.Count(x=>x.Muc==1); } }
   public int TrongDong;
   public KiemBom(string yc){
-    foreach(var x in (yc??"").Split('\n')){ var a=x.TrimEnd('\r').Split('\t'); if(a[0]=="BK"){ CoTin=true; So=O(a,1); Cum=O(a,2); CoBang=O(a,3)=="1"; TongCt=I(O(a,4)); Nuot=I(O(a,5)); TrongDong=I(O(a,6)); } else if(a[0]=="BM") Ba.Add(D(a)); else if(a[0]=="BL") Bang.Add(D(a)); else if(a[0]=="BX") Bo.Add(new[]{O(a,1),O(a,2),O(a,3)}); else if(a[0]=="BS") Tos.Add(new To{So=O(a,1),Id=O(a,2),Ten=O(a,3),Sl=O(a,4),Ma=O(a,5),Vl=O(a,6)}); }
-    if(!CoTin) return; string lap="Bấm Cập nhật từ 3D";
+    foreach(var x in (yc??"").Split('\n')){ var a=x.TrimEnd('\r').Split('\t'); if(a[0]=="BK"){ CoTin=true; So=O(a,1); Cum=O(a,2); CoBang=O(a,3)=="1"; TongCt=I(O(a,4)); Nuot=I(O(a,5)); TrongDong=I(O(a,6)); } else if(a[0]=="BM") Ba.Add(D(a)); else if(a[0]=="BT") Het.Add(D(a)); else if(a[0]=="BL") Bang.Add(D(a)); else if(a[0]=="BX") Bo.Add(new[]{O(a,1),O(a,2),O(a,3)}); else if(a[0]=="BS") Tos.Add(new To{So=O(a,1),Id=O(a,2),Ten=O(a,3),Sl=O(a,4),Ma=O(a,5),Vl=O(a,6)}); }
+    if(!CoTin) return; if(Het.Count==0) Het=Ba; string lap="Bấm Cập nhật từ 3D";
     if(CoBang&&Bang.Count>0){
       var cu=new Dictionary<string,Dong>(); foreach(var d in Bang) cu[d.Khoa]=d; var moi=new HashSet<string>(Ba.Select(x=>x.Khoa));
       foreach(var d in Ba){ Dong c; if(!cu.TryGetValue(d.Khoa,out c)){ Them(0,d.Ten,"Có trong 3D, thiếu trên bảng","",d.Sl+" cái",lap); continue; } bool ok=true;
@@ -25,20 +25,20 @@ public class KiemBom {
       foreach(var d in Bang.Where(x=>!moi.Contains(x.Khoa))) Them(0,T(d),"Có trên bảng, không còn trong 3D",d.Sl+" cái","",lap);
     }
     // khung ten cac to so voi 3D
-    foreach(var t in Tos.Where(x=>x.Id!="")){ var d=Ba.FirstOrDefault(x=>x.Khoa==t.Id); if(d==null) continue; string n="Tờ "+t.So+" ("+T(d)+")";
-      Action<string,string,string> s=(k,p,q)=>{ if(p!=q&&!(q.EndsWith("...")&&p.StartsWith(q.Substring(0,q.Length-3)))) Them(0,n,"Khung tên: "+k+" khác bảng",p==""?"(trống)":p,q==""?"(trống)":q,"Ô này có thể đã sửa tay, xem trong Điền khung tên"); };
+    foreach(var t in Tos.Where(x=>x.Id!="")){ var d=Het.FirstOrDefault(x=>x.Khoa==t.Id); if(d==null) continue; string n="Tờ "+t.So+" ("+T(d)+")";
+      Action<string,string,string> s=(k,p,q)=>{ if(p!=q&&!(q.EndsWith("...")&&p.StartsWith(q.Substring(0,q.Length-3)))) Them(0,n,"Khung tên: "+k+" khác 3D",p==""?"(trống)":p,q==""?"(trống)":q,"Ô này có thể đã sửa tay, xem trong Điền khung tên"); };
       s("số lượng",t.Sl,d.Sl); s("mã",t.Ma,d.Ma); s("tên",t.Ten,d.Ten); if(d.Loai!="CUM") s("vật liệu",t.Vl=="-"?"":t.Vl,d.Vl); }
     int tr=TrongDong+Nuot; if(tr!=TongCt) Them(0,"Tổng số chi tiết","Đếm không khớp",""+tr,""+TongCt,"Bấm Tôi gặp lỗi");
     // khai bao con thieu
-    var co=new HashSet<string>(Tos.Select(x=>x.Id)); foreach(var d in Ba.Where(x=>x.Loai!="MUA")){ string o3=d.Duong==""?"":Goc(d.Duong);
+    var co=new HashSet<string>(Tos.Select(x=>x.Id)); foreach(var d in Het.Where(x=>x.Loai!="MUA")){ string o3=d.Duong==""?"":Goc(d.Duong);
       if(d.Loai=="LA") Them(1,T(d),"Chưa phân loại","",o3,"Bấm 1. Khai báo bên 3D"); else if(!co.Contains(d.Khoa)) Them(1,T(d),d.Loai=="CUM"?"Cụm hàn chưa có bản vẽ":"Gia công nhưng chưa có bản vẽ","",o3,d.Loai=="CUM"?"Vẽ thêm tờ tổng hàn":"Vẽ thêm tờ, hoặc đổi thành mua");
       if(d.Vl==""&&d.Loai!="CUM") Them(1,T(d),"Chưa gán vật liệu","",o3,"Bấm 1. Khai báo bên 3D"); }
     foreach(var b in Bo) Them(1,b[0],"Đã bỏ khỏi BOM","",b[1]+" cái","Đưa lại trong BOM 3D nếu cần");
-    foreach(var g in Ba.Where(x=>x.Loai=="GC"&&x.Duong!="").GroupBy(x=>Goc(x.Duong).ToUpper()).Where(g=>g.Count()>1)) Them(1,Goc(g.First().Duong),"Trùng tên 3D nhưng là "+g.Count()+" chi tiết khác nhau","dòng "+string.Join(", ",g.Select(x=>x.Vt).ToArray()),"","Nếu là một chi tiết thì cho dùng chung bên 3D");
+    foreach(var g in Het.Where(x=>x.Loai=="GC"&&x.Duong!="").GroupBy(x=>Goc(x.Duong).ToUpper()).Where(g=>g.Count()>1)) Them(1,Goc(g.First().Duong),"Trùng tên 3D nhưng là "+g.Count()+" chi tiết khác nhau","dòng "+string.Join(", ",g.Select(x=>x.Vt==""?"-":x.Vt).ToArray()),"","Nếu là một chi tiết thì cho dùng chung bên 3D");
     L=L.Select((x,i)=>new{x,i}).OrderBy(z=>z.x.Muc).ThenBy(z=>z.i).Select(z=>z.x).ToList(); }
   public string Ket(){ if(!CoTin) return "Không tìm thấy cụm 3D của bản vẽ này. Hãy nạp 3D rồi bấm lại."; if(!CoBang) return "Tờ "+So+" chưa có bảng BOM. Hãy bấm Lập BOM trước."; if(Bang.Count==0) return "Bảng này vẽ bằng bản phần mềm cũ nên chưa so được. Hãy bấm Lập BOM một lần rồi kiểm tra lại.";
     return Lech==0?"Bảng BOM khớp với 3D: đủ "+Ba.Count+" dòng.":"Có "+Lech+" chỗ lệch giữa bảng BOM, 3D và khung tên."; }
-  public string Dem(){ return !CoTin?"":"3D có "+TongCt+" chi tiết: "+TrongDong+" chiếc nằm trong các dòng, "+Nuot+" chiếc nằm bên trong hàng mua nên không tách dòng."+(TrongDong+Nuot==TongCt?" Đủ.":" KHÔNG ĐỦ."); }
+  public string Dem(){ return !CoTin?"":"3D có "+TongCt+" chi tiết: "+TrongDong+" chiếc nằm trong các dòng, "+Nuot+" chiếc nằm bên trong hàng mua hoặc cụm để gọn."+(TrongDong+Nuot==TongCt?" Đủ.":" KHÔNG ĐỦ."); }
 }
 public class KiemBomForm : Form {
   public KiemBom K; public DataGridView G=new DataGridView(); public CheckBox Het=new CheckBox();
