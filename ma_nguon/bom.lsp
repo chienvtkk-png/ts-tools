@@ -198,7 +198,7 @@
 ;; ---- BOM nhieu cap. Cum con trong bang cua cum cha: gon (mot dong) hoac xo ra (mot dong, ben duoi la chi tiet cua no, so 6.1, 6.2)
 ;; Lua chon luu trong model o chinh cum con: TKC_XO :XO "1" la xo ra. Hang mua khong bao gio xo ruot. Nhom (K) khong phai cum that nen luon mo
 ;; Moi muc them: 9 so thu tu, 10 ma dong rieng trong bang cua Creo, 11 cac muc con
-(defun ts-bom-xo-p (o) (equal (ts-tkc-doc o "TKC_XO" :XO) "1"))
+(defun ts-bom-xo-p (o) (if (equal (ts-tkc-doc o "TKC_XO" :XO) "1") t nil))
 (defun ts-bom-xo-ghi (o xo) (ts-tkc-ghi o "TKC_XO" :XO (if xo "1" "0") :V "1"))
 (defun ts-bom-kieu (o)           ; loai cum dang hieu luc: L H G K, giong cot Loai tren cay
   (if (fboundp 'ts-kb-kieu) (funcall 'ts-kb-kieu o) (let ((s (ts-cum-loai o))) (if (equal s "") (if (ts-bom-duoi-so o) "L" "K") s))))
