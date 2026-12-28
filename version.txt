@@ -1,3 +1,3 @@
-1.54
-724ebc710cb5234d0108e5fc3ea572cf07f299e5ede8fa21e75361d321922de0
-BOM 3D: bảng nằm gọn dưới hộp thoại, không che nhau
+1.55
+c39b87f951bf2cdc188829e0f4c65bee1c9438e9aa63d92e8d1a509f2f0e80a9
+BOM 3D: bảng không còn chồng lên hộp thoại
