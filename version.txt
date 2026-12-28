@@ -1,3 +1,3 @@
-1.42
-09c67601f3cb73718c75fd2c1a82c7cab2dc18fe084500608df25a224f29a8f8
-Sửa bảng BOM 3D bị lệch cột khi cập nhật lúc Creo đang mở. Thêm loại Sản phẩm (có sẵn): có trong BOM nhưng không đòi vật liệu, bản vẽ, không tính vào hàng mua hay gia công.
+1.43
+3efec52b11e167b0ed247b3ba5c227a7d973178c45b6cc4eb504a96f938e9cbe
+BOM 3D: bảng tự nằm ngay dưới hộp thoại, rộng hết khung nhìn 3D, không tràn khỏi màn hình.

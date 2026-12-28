@@ -192,12 +192,16 @@
                      :types (mapcar #'(lambda (c) c :string) *ts-b3-cot*) :contents ds)))
     (setq *ts-b3-cu* ds *ts-b3-cu-no* (mapcar #'first hs))
     (unless (ts-goi "SD-DISPLAY-TABLE-P" *ts-b3-dt*)
-      (ts-goi "SD-CREATE-DISPLAY-TABLE" *ts-b3-dt* :logicalTable *ts-b3-lt* :tableTitle "TKC BOM 3D"
-              :columns *ts-b3-cot* :columnSortUI t :displayWidth '(900 1500) :displayHeight '(200 500) :selectionMode :single-cell
+      (ts-goi "SD-CREATE-DISPLAY-TABLE" *ts-b3-dt* :logicalTable *ts-b3-lt* :tableTitle (ts-vn "TKC BOM 3D (bảng)")
+              :columns *ts-b3-cot* :columnSortUI t :displayWidth '(900 1440) :displayHeight '(200 320) :selectionMode :single-cell
               :applyAction nil :bottomLine nil :selectionAction 'ts-b3-bam))))
+;; Hien bang duoi hop thoai. Creo khong cho biet vi tri khung nhin nen goi phan mem (chay ngam) dat lai cho chinh xac
 (defun ts-b3-hien ()
-  (or (ts-goi "SD-SHOW-DISPLAY-TABLE" *ts-b3-dt* :position '(nil :mouse_relative 0 60))
-      (ts-goi "SD-SHOW-DISPLAY-TABLE" *ts-b3-dt*)))
+  (or (ts-goi "SD-SHOW-DISPLAY-TABLE" *ts-b3-dt* :position '(nil :mouse_relative 50 520))
+      (ts-goi "SD-SHOW-DISPLAY-TABLE" *ts-b3-dt*))
+  (let ((exe (ts-doc-dong "@DIR@/tkc_exe.txt")))
+    (when (and exe (not (equal exe "")) (probe-file exe))
+      (ts-goi "SD-SHELL-EXECUTE" "open" exe "xep_bom" nil 0))))
 (defun ts-b3-an () (when (ts-goi "SD-DISPLAY-TABLE-P" *ts-b3-dt*) (ts-goi "SD-HIDE-DISPLAY-TABLE" *ts-b3-dt* :ignorePin t)))
 (defvar *ts-b3-dang* nil)        ; hop thoai dang mo: :chinh, :sua
 (defvar *ts-b3-chuyen* nil)      ; t: dang chuyen giua hai hop thoai, giu bang lai

@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.42.0.0")]
-[assembly: AssemblyFileVersion("1.42.0.0")]
+[assembly: AssemblyVersion("1.43.0.0")]
+[assembly: AssemblyFileVersion("1.43.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -674,6 +674,7 @@ public static class Program {
   static bool HienBanCu(){ try{ var me=Process.GetCurrentProcess(); foreach(var p in Process.GetProcessesByName(me.ProcessName)) if(p.Id!=me.Id&&p.MainWindowHandle!=IntPtr.Zero&&p.MainWindowTitle.StartsWith(App.Name)){ var h=p.MainWindowHandle; if(IsIconic(h)) ShowWindow(h,9); SetForegroundWindow(GetLastActivePopup(h)); return true; } }catch(Exception){ } return false; }
   [STAThread] public static void Main(string[] a){
     if(a.Length>0&&a[0]=="tien_trinh"){ Application.EnableVisualStyles(); TienTrinh.Chay(Directory.Exists(@"C:\TS_Tools")?@"C:\TS_Tools":@"C:\Users\Public\TS_Tools"); return; }
+    if(a.Length>0&&a[0]=="xep_bom"){ XepBom.Chay(Directory.Exists(@"C:\TS_Tools")?@"C:\TS_Tools":@"C:\Users\Public\TS_Tools"); return; }
     string exe=Application.ExecutablePath, neu=Migrate(exe);
     if(neu!=null) try{ Process.Start(neu); return; }catch(Exception){ }
     ThreadPool.QueueUserWorkItem(delegate{ CleanOld(exe,20); });
