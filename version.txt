@@ -1,3 +1,3 @@
-1.57
-c061816c69f116e807ec1418cbe640d1ade2f242c7f0b26fef21064fa914c56d
-Khai báo xong, đóng hộp thoại thì cột trên cây tự cập nhật. Sửa lỗi Creo tự đóng khi cây tự vẽ lại.
+1.58
+1da8a6cacd1fb1c9f85bcdaf3fc45f6d8f8af66dd03bf0bdbb6df560b5d57720
+Không còn báo trùng khi vẽ lại bản tổng ở bản vẽ mới. Thêm nút Bản vẽ kia không dùng nữa.
