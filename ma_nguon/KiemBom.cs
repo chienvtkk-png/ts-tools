@@ -28,7 +28,7 @@ public class KiemBom {
     foreach(var t in Tos.Where(x=>x.Id!="")){ var d=Ba.FirstOrDefault(x=>x.Khoa==t.Id); if(d==null) continue; string n="Tờ "+t.So+" ("+T(d)+")";
       Action<string,string,string> s=(k,p,q)=>{ if(p!=q&&!(q.EndsWith("...")&&p.StartsWith(q.Substring(0,q.Length-3)))) Them(0,n,"Khung tên: "+k+" khác bảng",p==""?"(trống)":p,q==""?"(trống)":q,"Ô này có thể đã sửa tay, xem trong Điền khung tên"); };
       s("số lượng",t.Sl,d.Sl); s("mã",t.Ma,d.Ma); s("tên",t.Ten,d.Ten); if(d.Loai!="CUM") s("vật liệu",t.Vl=="-"?"":t.Vl,d.Vl); }
-    int tr=TrongDong+Nuot; if(tr!=TongCt) Them(0,"Tổng số chi tiết","Đếm không khớp",""+tr,""+TongCt,"Bấm Tôi gặp lỗi trong Cài đặt");
+    int tr=TrongDong+Nuot; if(tr!=TongCt) Them(0,"Tổng số chi tiết","Đếm không khớp",""+tr,""+TongCt,"Bấm Tôi gặp lỗi");
     // khai bao con thieu
     var co=new HashSet<string>(Tos.Select(x=>x.Id)); foreach(var d in Ba.Where(x=>x.Loai!="MUA")){ string o3=d.Duong==""?"":Goc(d.Duong);
       if(d.Loai=="LA") Them(1,T(d),"Chưa phân loại","",o3,"Bấm Phân loại bên 3D"); else if(!co.Contains(d.Khoa)) Them(1,T(d),d.Loai=="CUM"?"Cụm hàn chưa có bản vẽ":"Gia công nhưng chưa có bản vẽ","",o3,d.Loai=="CUM"?"Vẽ thêm tờ tổng hàn":"Vẽ thêm tờ, hoặc đổi thành mua");

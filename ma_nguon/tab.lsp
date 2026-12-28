@@ -312,11 +312,16 @@
 (defun ts-nut-thu-vien (ma)
   (list ma (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "THUVIEN" nil) "SheetAdvisor/material"
         (ts-vn "Tự thêm, sửa, bỏ bớt vật liệu, xử lý vật liệu, xử lý bề mặt, người ký") t))
-(defun ts-nut-cai-dat ()
-  (list "CaiDat" (ts-vn "Cài đặt") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co) "SheetAdvisor/settings"
-        (ts-vn "Thư mục dự án, thư viện vật liệu, quy tắc tên, hệ số K, bảng ren, cập nhật") t))
+(defun ts-nut-du-an ()
+  (list "DuAn" (ts-vn "Thư mục dự án") '(ts-tools::ts-tab-mo "DUAN" :neu-co) "SolidDesigner/Filing/load_sd"
+        (ts-vn "Chọn thư mục lưu Excel, STEP, DXF, PDF của model này") nil))
+(defun ts-nut-chung ()           ; hai nut cuoi, ben nao cung co
+  (list (list "CapNhat" (ts-vn "Cập nhật phần mềm") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/ModelManager/reload"
+              (ts-vn "Kiểm tra và cài bản mới") nil)
+        (list "BaoLoi" (ts-vn "Tôi gặp lỗi") '(ts-tools::ts-tab-mo "BAOLOI" nil) "SolidDesigner/Help/help"
+              (ts-vn "Sao chép thông tin để gửi hỗ trợ") nil)))
 
-;; 3D: viec lam tren model. 2D: viec lam tren ban ve. Thu it dung nam trong Cai dat
+;; 3D: viec lam tren model. 2D: viec lam tren ban ve. Cac thiet lap nam thang tren tab
 (defun ts-tab-3d-ds ()
   (list
    ;; nut cua phan them chi co khi phan do da nap duoc
@@ -350,7 +355,15 @@
          (ts-nut-xuat)
          (list "ExcelCum" (ts-vn "Excel theo cụm") "ts_bom_cum" "SolidDesigner/Bom/am_bom_draw"
                (ts-vn "Chọn cụm trên 3D rồi xuất danh sách ra Excel") nil))
-   (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-cai-dat))))
+   (append
+    (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-du-an)
+          (list "QuyTac" (ts-vn "Quy tắc phân loại") '(ts-tools::ts-tab-mo "QUYTAC" nil) "SolidDesigner/Settings/browser_settings"
+                (ts-vn "Tên nào là Gia công, tên nào là Mua ngoài") nil)
+          (list "HeSoK" (ts-vn "Hệ số K") '(ts-tools::ts-tab-mo "HESOK" nil) "SheetAdvisor/modify_bend"
+                (ts-vn "Hệ số K dùng khi trải tấm uốn") nil)
+          (list "BangRen" (ts-vn "Bảng ren") '(ts-tools::ts-tab-mo "BANGREN" nil) "Annotation/dimension/dim_set_thread"
+                (ts-vn "Đường kính khoan trước khi taro") nil))
+    (ts-nut-chung))))
 
 (defun ts-nho (n) (append (subseq n 0 5) (list nil)))
 (defun ts-tab-2d-ds ()
@@ -383,7 +396,11 @@
                       (ts-vn "Chuyển số vị trí sang chỗ khác") nil)
                 (list "BomDat" (ts-vn "Đặt bảng chỗ khác") "ts_bom_dat complete" "SolidDesigner/Bom/am_bom_draw"
                       (ts-vn "Vẽ lại bảng BOM ở chỗ bạn bấm") nil)))
-        (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-cai-dat)))))
+        (append
+         (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-du-an)
+               (list "MauIn" (ts-vn "Màu in bản vẽ") '(ts-tools::ts-tab-mo "MAUIN" nil) "Annotation/print/transform"
+                     (ts-vn "Màu và độ dày nét khi in PDF") nil))
+         (ts-nut-chung)))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac lenh da khai bao: (ung-dung ma)
@@ -398,7 +415,7 @@
           (push (ts-goi "SD-DEFINE-AVAILABLE-COMMAND" app "TKC" (first x)
                         :groupTitle "TKC" :commandTitle (second x) :action (third x)
                         :image (fourth x) :description (fifth x)
-                        :update-unknown-commands (equal (first x) "CaiDat"))
+                        :update-unknown-commands (equal (first x) "BaoLoi"))
                 kq))))
     (when (ts-goi "SD-FLUENTUI-RIBBON-TAB-EXIST-P" tab :annotationRibbon anno)
       (ts-goi "SD-FLUENTUI-DESTROY-RIBBON-TAB" tab :annotationRibbon anno))

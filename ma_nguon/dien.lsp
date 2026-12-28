@@ -1082,7 +1082,7 @@
   (ts-bom-chuan r sh)
   (ts-bom-lenh "AM_BOM_SCAN3D" #'(lambda () (and (> (ts-bom-dong) 0) (> *ts-bom-dem* 0))) '(:assy *ts-bom-o* :all_levels :complete) '(:assy *ts-bom-o* :all_levels))
   (ts-bom-an)
-  (if (or (= (ts-bom-dong) 0) (= *ts-bom-dem* 0)) (ts-vn "Creo không quét được cụm này. Hãy bấm Tôi gặp lỗi trong Cài đặt.")
+  (if (or (= (ts-bom-dong) 0) (= *ts-bom-dem* 0)) (ts-vn "Creo không quét được cụm này. Hãy bấm Tôi gặp lỗi.")
     (let ((n 0))
       (setq *ts-bom-ds* (sort (ts-bom-gom r) #'ts-bom-truoc-p) *ts-bom-vt* (make-hash-table :test #'equal) *ts-bom-r-id* *ts-bom-day*)
       (dolist (m *ts-bom-ds*) (setq n (+ n 1)) (setf (gethash (aref m 0) *ts-bom-vt*) n))
@@ -1137,13 +1137,13 @@
                         ds (sort (ts-bom-gom o) #'(lambda (a b) (< (gethash (aref a 0) *ts-bom-vt* 99999) (gethash (aref b 0) *ts-bom-vt* 99999)))))
                   ;; hang mua trung ten: dung ma cua muc trong BOM tong
                   (dolist (m ds) (let ((g (find (aref m 0) *ts-bom-ds* :key #'(lambda (z) (aref z 0)) :test #'equal))) (when g (setf (aref m 1) (aref g 1)))))
-                  (cond (e (ts-vn "Creo không nạp được danh sách BOM. Hãy bấm Tôi gặp lỗi trong Cài đặt."))
+                  (cond (e (ts-vn "Creo không nạp được danh sách BOM. Hãy bấm Tôi gặp lỗi."))
                         ((null ds) (ts-vn "Cụm này chưa có chi tiết nào trong 3D."))
                         ((ts-bom-nap-dong ds nil) nil)
-                        (t (ts-vn "Creo không nạp được danh sách BOM. Hãy bấm Tôi gặp lỗi trong Cài đặt."))))
+                        (t (ts-vn "Creo không nạp được danh sách BOM. Hãy bấm Tôi gặp lỗi."))))
                  ((and (not lai) (equal *ts-bom-cua* rid)) (ts-bom-an) nil)
                  ((ts-bom-nap-dong *ts-bom-ds* t) nil)
-                 (t (ts-vn "Creo không nạp được danh sách BOM. Hãy bấm Tôi gặp lỗi trong Cài đặt.")))))))
+                 (t (ts-vn "Creo không nạp được danh sách BOM. Hãy bấm Tôi gặp lỗi.")))))))
 
 ;; ---- bang tren to
 (defun ts-bom-cac-bang (sh)      ; cac bang BOM dang co tren to

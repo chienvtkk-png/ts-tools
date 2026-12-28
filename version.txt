@@ -1,3 +1,4 @@
-1.36
-c7c2784b5b7e21cf6e791a1cfc4cb18e7ff9fe50d3a0b2f89e50955f2650eccc
-Thêm nút Kiểm tra BOM: so bảng với 3D và khung tên các tờ, chỉ ra chỗ lệch.
+1.37
+7e512789f69680cd4fc68d804c159e6f40a39235e055c46a3ad1e472c7115822
+Các nút trong Cài đặt nằm thẳng trên tab TKC, chia theo 3D và 2D.
+Tắt Creo mở lại một lần để tab xếp gọn, không còn nút Cài đặt cũ.

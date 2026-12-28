@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.36.0.0")]
-[assembly: AssemblyFileVersion("1.36.0.0")]
+[assembly: AssemblyVersion("1.37.0.0")]
+[assembly: AssemblyFileVersion("1.37.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -558,10 +558,10 @@ public class Wizard : Form {
     var dang=Application.OpenForms.Cast<Form>().Where(o=>o!=this&&o.Modal).ToList(); if(An&&x!=null&&dang.Count>0&&Array.IndexOf(NhuLenh,dangLam)>=0&&!dang.Any(o=>o is IBan&&((IBan)o).Ban)){ GiuLenh.DongHet(null); return true; } // bam nut khac trong Creo: dong cua so dang mo roi lam nut moi
     Del(f); if(x==null||File.Exists(f)) return false;
     var con=Application.OpenForms.Cast<Form>().LastOrDefault(o=>o!=this&&o.Modal); if(!CanFocus||con!=null||dangLam!=""){ if(con!=null&&con.CanFocus&&dangLam!=x[0]) MessageBox.Show(con,con is IBan&&((IBan)con).Ban?"Creo đang làm dở việc của cửa sổ này. Hãy chờ xong rồi bấm lại nút.":"Hãy lưu hoặc đóng cửa sổ này trước, rồi bấm lại nút trong Creo.",App.Name); return true; }
-    bool cay=Array.IndexOf(new[]{"MO","KHUNG","XUAT","XUAT2D","EXCEL","DUAN","CAY3D","CAY2D"},x[0])>=0; Session s=null;
+    bool cay=Array.IndexOf(new[]{"MO","KHUNG","XUAT","XUAT2D","EXCEL","CAY3D","CAY2D"},x[0])>=0; Session s=null;
     if(cay){ uu="phien_"+x[1]; s=Sess.FirstOrDefault(q=>q.Id==uu); }
     if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
-    if(x[0]=="CAIDAT"){ uu="phien_"+x[1]; s=Sess.FirstOrDefault(q=>q.Id==uu); }
+    if(x[0]=="CAIDAT"||x[0]=="DUAN"){ uu="phien_"+x[1]; s=Sess.FirstOrDefault(q=>q.Id==uu); }
     dangLam=x[0]; BeginInvoke((MethodInvoker)delegate{ sai=null; try{ if(cay&&s==null) Say("Creo đã gửi yêu cầu nhưng phần mềm chưa đọc được dữ liệu. Hãy bấm lại nút trong Creo.",Color.Firebrick); else Lam(x,s); }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
       dangLam=""; if(An){ if(sai!=null){ TopMost=true; MessageBox.Show(this,sai,App.Name); } if(x[0]!="CAPNHAT") Xong(); } }); return true; }
   static List<string> TopCua(Session s){ return s==null?new List<string>():s.Root.Kids.Where(k=>!k.Part).Concat(s.Root.Kids).Select(k=>k.Name).Take(1).ToList(); }
@@ -594,13 +594,13 @@ public class Wizard : Form {
       case "DUAN": NoiLuu(TopCua(s),null,true); break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;
-      case "CAPNHAT": CheckUpdate(true); break; } }
+      case "CAPNHAT": if(An) TopMost=true; CheckUpdate(true); break; case "BAOLOI": if(An) TopMost=true; Report(); break; } }
   // Thu muc luu cho cac model: theo du an da gan; chua gan (hoac khong thay thu muc) thi hoi. null = nguoi dung huy
   public DuAn Du=new DuAn(); public static bool KhongHoi; public static Action<DuAnForm> Thu;
   string DuCua(IEnumerable<string> tops,string con,out string loi){ loi=null; Du.Load(P("du_an.txt")); var l=tops.Select(t=>Du.Cua(t)).ToList(); if(l.Count==0||l.Any(x=>x==null)||l.Select(x=>x[0]).Distinct().Count()!=1) return null; if(!Directory.Exists(l[0][1])){ loi="Không thấy thư mục "+l[0][1]+". Kiểm tra ổ mạng hoặc chọn lại."; return null; } return Path.Combine(l[0][1],con??""); }
   public string NoiLuu(List<string> tops,string con,bool hoi){
     if(KhongHoi) return Dir; string loi, d=DuCua(tops,con,out loi); if(d!=null&&!hoi) return d;
-    using(var f=new DuAnForm(Du,tops,con,loi)){ if(Thu!=null) f.Shown+=delegate{ Thu(f); }; Form cha=Application.OpenForms.Cast<Form>().LastOrDefault(o=>o.Modal)??this; if(An) f.Shown+=delegate{ f.Activate(); }; f.ShowDialog(cha); if(f.DialogResult!=DialogResult.OK) return null; Du.Save(P("du_an.txt")); return f.KetQua; } }
+    using(var f=new DuAnForm(Du,tops,con,loi)){ if(Thu!=null) f.Shown+=delegate{ Thu(f); }; Hien(f); if(f.DialogResult!=DialogResult.OK) return null; Du.Save(P("du_an.txt")); return f.KetQua; } }
   // cum rong: ca model. Nguoc lai: cac cum da chon tren 3D, moi lan chon tinh mot lan
   public string ExcelCreo(Session s,List<string> cum){
     Gom.Mark(Sess,Rule,auto.Checked); var on=new HashSet<string>(); var ten=new List<string>(); if(cum.Count==0){ Keys2(s.Root,on); ten.Add("Toàn bộ "+string.Join(", ",s.Root.Kids.Select(k=>k.Name).ToArray())); }
