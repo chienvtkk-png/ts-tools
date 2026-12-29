@@ -269,8 +269,10 @@
     (L_Y :value-type :number :initial-value ,(ts-dl-n 9) :title ,(ts-vn "Y từ gốc 0") :after-input ,*ts-dl-tinh*)
     (L_NX :value-type :number :initial-value ,(ts-dl-n 10) :title ,(ts-vn "Số lỗ X") :after-input ,*ts-dl-tinh*)
     (L_BX :value-type :number :initial-value ,(ts-dl-n 11) :title ,(ts-vn "Bước X") :after-input ,*ts-dl-tinh*)
+    (L_DAOX :push-action (progn (setq l_bx (- l_bx)) ,*ts-dl-tinh*) :title ,(ts-vn "Đảo X"))
     (L_NY :value-type :number :initial-value ,(ts-dl-n 12) :title ,(ts-vn "Số lỗ Y") :after-input ,*ts-dl-tinh*)
     (L_BY :value-type :number :initial-value ,(ts-dl-n 13) :title ,(ts-vn "Bước Y") :after-input ,*ts-dl-tinh*)
+    (L_DAOY :push-action (progn (setq l_by (- l_by)) ,*ts-dl-tinh*) :title ,(ts-vn "Đảo Y"))
     (L_DV :value-type :number :initial-value ,(ts-dl-n 14) :title ,(ts-vn "Ø vòng chia") :after-input ,*ts-dl-tinh*)
     (L_GA :value-type :number :initial-value ,(ts-dl-n 15) :title ,(ts-vn "Góc lỗ đầu") :after-input ,*ts-dl-tinh*)
     (L_DS :value-type :string :initial-value ,(ts-dl-n 16) :initial-optional t :title "X,Y; X,Y" :prompt-text ,(ts-vn "Gõ từng cặp X,Y cách nhau bằng dấu chấm phẩy: 20,20; 80,20") :after-input ,*ts-dl-tinh*)
@@ -278,10 +280,10 @@
   :local-functions
   '((l-hien (loai kieu)
       (sd-set-variable-status 'l_co :enable (if (not (equal loai "HAT")) t nil)) (sd-set-variable-status 'l_sau :enable (if (not (member loai '("BAC" "RENT") :test #'equal)) t nil)) (sd-set-variable-status 'l_d1 :enable (if (not (member loai '("RENT" "RENK") :test #'equal)) t nil)) (sd-set-variable-status 'l_d2 :enable (if (member loai '("BAC" "HAT") :test #'equal) t nil)) (sd-set-variable-status 'l_s2 :enable (if (equal loai "BAC") t nil)) (sd-set-variable-status 'l_doc :enable (if (equal loai "HAT") t nil)) (sd-set-variable-status 'l_luu :enable (if (equal loai "BAC") t nil))
-      (sd-set-variable-status 'l_x :enable (if (not (equal kieu "DS")) t nil)) (sd-set-variable-status 'l_y :enable (if (not (equal kieu "DS")) t nil)) (sd-set-variable-status 'l_nx :enable (if (member kieu '("LUOI" "VONG") :test #'equal) t nil)) (sd-set-variable-status 'l_bx :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_ny :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_by :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_dv :enable (if (equal kieu "VONG") t nil)) (sd-set-variable-status 'l_ga :enable (if (equal kieu "VONG") t nil)) (sd-set-variable-status 'l_ds :enable (if (equal kieu "DS") t nil)))
+      (sd-set-variable-status 'l_x :enable (if (not (equal kieu "DS")) t nil)) (sd-set-variable-status 'l_y :enable (if (not (equal kieu "DS")) t nil)) (sd-set-variable-status 'l_nx :enable (if (member kieu '("LUOI" "VONG") :test #'equal) t nil)) (sd-set-variable-status 'l_bx :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_ny :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_by :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_daox :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_daoy :enable (if (equal kieu "LUOI") t nil)) (sd-set-variable-status 'l_dv :enable (if (equal kieu "VONG") t nil)) (sd-set-variable-status 'l_ga :enable (if (equal kieu "VONG") t nil)) (sd-set-variable-status 'l_ds :enable (if (equal kieu "DS") t nil)))
     (l-lay () (let ((c (ts-dl-co l_co))) (cond ((equal l_loai "HAT") (when (<= l_d2 l_d1) (setq l_d2 (* 2 l_d1)))) (t (setq l_d1 (fifth c) l_d2 (sixth c) l_s2 (seventh c))))
                 (cond ((member l_loai '("BAC" "RENT") :test #'equal) (setq l_sau 0)) ((and (equal l_loai "RENK") (<= l_sau 0)) (setq l_sau (* 2 (second c)))) ((and (equal l_loai "MUI") (<= l_sau 0)) (setq l_sau (* 3 (second c))))))))
-  :after-initialization `(progn (setq ,@(let ((i -1)) (mapcan #'(lambda (b) (setq i (+ i 1)) (list b (list 'nth i '*ts-dl-nho*))) (rest *ts-dl-bien*)))) (l-hien l_loai l_kieu))
+  :after-initialization `(progn (setq ,@(let ((i -1)) (mapcan #'(lambda (b) (setq i (+ i 1)) (list b (list 'nth i '*ts-dl-nho*))) (rest *ts-dl-bien*)))) (setq l_bx (abs l_bx) l_by (abs l_by)) (l-hien l_loai l_kieu))
   :prompt-variable 'l_mat
   :cancel-action '(ts-dl-xoa-xem)
   :ok-action `(ts-dl-ok ,*ts-dl-bien*))
