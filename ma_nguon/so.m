@@ -25,6 +25,7 @@ DEFINE Tkc_so_tin
   LOCAL P
   LOCAL V
   LOCAL Vc
+  LOCAL Tn
   LOCAL Sh
   INQ_PART NO_UNIQUE_LIST '.'
   LET C (INQ 302)
@@ -61,7 +62,11 @@ DEFINE Tkc_so_tin
     IF ((DOCU_PARENT_PART_ID V) = Sh)
       IF ((POS Vc ("|" + V + "|")) = 0)
         LET Vc (Vc + V + "|")
-        WRITE_FILE 1 ("V|" + V + "|" + (STR (DOCU_PART_BOX_LL V)) + "|" + (STR (DOCU_PART_BOX_UR V)))
+        EDIT_PART V
+        INQ_PART NO_UNIQUE_LIST '.'
+        LET Tn (INQ 301)
+        EDIT_PART Sh
+        WRITE_FILE 1 ("V|" + V + "|" + (STR (DOCU_PART_BOX_LL V)) + "|" + (STR (DOCU_PART_BOX_UR V)) + "|" + (STR Tn))
       END_IF
       WRITE_FILE 1 ("P|" + P + "|" + V + "|" + (READ_LTAB Docu_current_bom_mepid_ltab R 6))
       Tkc_so_net P Sh

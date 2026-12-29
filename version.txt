@@ -1,3 +1,3 @@
-1.65
-ec52f28f424852a8892ba8e9bf2c1827ecfd19e758eb826576259f63232bcd6f
-Đánh số có 3 kiểu để chọn: bám viền theo hướng chiếu, bám viền toả ra, nằm ngang. Nét luôn hướng về tâm vòng tròn số.
+1.66
+8b4c3cd6dd96b5b177be5662bec2db373408332e0a809dbc3dbfe0ef8c466af1
+Đánh số tự động: chọn được hình chiếu để đánh số. Số nào không đánh được ở hình đó thì báo và gợi ý hình khác.
