@@ -372,6 +372,9 @@
          (when (member :bom3 *ts-them*)
            (list "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
                (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t))
+         (when (member :dl *ts-them*)
+           (list "DucLo" (ts-vn "Đục lỗ") "ts_duc_lo" "SolidDesigner/Machine/bore"
+               (ts-vn "Bấm mặt, chọn lỗ ren, hạ bậc bulong, lỗ trơn hoặc hạt đậu, đặt một lỗ, cả hàng, lưới, 4 góc, vòng tròn hoặc theo toạ độ") t))
          (when (member :nhom *ts-them*)
            (list "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
                (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy") t))
@@ -424,6 +427,12 @@
               (when (member :ve *ts-them*)
                 (list "TaoVe" (ts-vn "Tạo bản vẽ") "ts_tao_ve" "Annotation/Drawing/new_sheet"
                       (ts-vn "Bấm vào số trên bản tổng: tự tạo tờ, hình chiếu, khung tên và kích thước cơ bản") t))
+              (when (member :ve *ts-them*)
+                (list "GhiLo" (ts-vn "Ghi lỗ") "ts_ghi_lo" "Annotation/dimension/dim_diameter"
+                      (ts-vn "Bấm vào lỗ rồi bấm chỗ đặt chữ: ra đủ số lượng, đường kính, chiều sâu. Lỗ hạ bậc ghi chung một cụm") t))
+              (when (member :banglo *ts-them*)
+                (list "BangLo" (ts-vn "Bảng lỗ") "ts_bang_lo" "SolidDesigner/Bom/am_bom_table"
+                      (ts-vn "Bảng các loại lỗ của chi tiết trên tờ này, có ký hiệu A, B, C cạnh từng lỗ") t))
               (when (member :inpdf *ts-them*)
                 (list "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
                       (ts-vn "In cả bản vẽ, theo cụm hoặc tờ tuỳ chọn. Màu in cũng nằm ở đây") t))
@@ -546,7 +555,8 @@
   (when (probe-file "@DIR@/ts_bom.lsp") (load "@DIR@/ts_bom.lsp"))
   (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp")
     (when (probe-file "@DIR@/ts_so.lsp") (load "@DIR@/ts_so.lsp"))
-    (when (probe-file "@DIR@/ts_ve.lsp") (load "@DIR@/ts_ve.lsp")))
+    (when (probe-file "@DIR@/ts_ve.lsp") (load "@DIR@/ts_ve.lsp"))
+    (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp")))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
   (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
