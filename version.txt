@@ -1,3 +1,3 @@
-1.60
-156b66f1b65f227276fb065e8316303afd4be6cf1c436480cadf5356aea65ef6
-Tờ vẽ hàng mua không còn chiếm số của chi tiết gia công: để ở cuối bản vẽ, không có Draw No.
+1.61
+391667ae924742f4f3bd62697b8071964aa5729959899360325ee45d93b66e51
+Thêm Đánh số tự động, mũi tên nằm ngang. Gắn số tay cũng tự thẳng, và chi tiết đã có số thì không chọn lại được.

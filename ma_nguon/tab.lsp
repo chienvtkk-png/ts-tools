@@ -436,8 +436,10 @@
                       (ts-vn "Lấy hết chi tiết gia công và hàng mua từ 3D vào một bảng. Bấm lại khi 3D đổi để làm mới") t)
                 (list "BomKt" (ts-vn "Kiểm tra BOM") '(ts-tools::ts-tab-mo "KTBOM" nil nil t) "SolidDesigner/Bom/bom_update"
                       (ts-vn "So bảng BOM với 3D và khung tên các tờ, chỉ xem, không sửa gì") nil)
-                (list "BomGan" (ts-vn "Gắn số") "ts_bom_gan complete" "SolidDesigner/Bom/create_posflag"
-                      (ts-vn "Bấm vào chi tiết trên hình, rồi bấm chỗ đặt số. Số tự lấy theo bảng BOM") t)
+                (list "BomTuDong" (ts-vn "Đánh số tự động") "ts_so_tu_dong" "SolidDesigner/Bom/bom_numbers"
+                      (ts-vn "Đánh số mọi dòng BOM chưa có số, mũi tên nằm ngang") t)
+                (list "BomGan" (ts-vn "Gắn số") "ts_so_gan" "SolidDesigner/Bom/create_posflag"
+                      (ts-vn "Bấm vào chi tiết chưa có số, rồi bấm chỗ đặt bên trái hoặc bên phải. Chi tiết đã có số thì không chọn được") t)
                 (list "BomDoi" (ts-vn "Dời số") "ts_bom_doi complete" "SolidDesigner/Bom/move_posflag"
                       (ts-vn "Chuyển số vị trí sang chỗ khác") nil)
                 (list "BomDat" (ts-vn "Đặt bảng chỗ khác") "ts_bom_dat complete" "SolidDesigner/Bom/am_bom_draw"
@@ -539,7 +541,8 @@
   (unless co (ts-tab-tao))
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
   (when (probe-file "@DIR@/ts_bom.lsp") (load "@DIR@/ts_bom.lsp"))
-  (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp"))
+  (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp")
+    (when (probe-file "@DIR@/ts_so.lsp") (load "@DIR@/ts_so.lsp")))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
   (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
