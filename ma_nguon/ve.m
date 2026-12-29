@@ -30,3 +30,23 @@ DEFINE Tkc_ve_net
   CLOSE_FILE 1
   EDIT_PART C
 END_DEFINE
+
+{ doc cac kich thuoc duong kinh: gia tri, cho dat chu, hai dau tren vong tron }
+DEFINE Tkc_ve_ghi
+  PARAMETER Ten_file
+  LOCAL C
+  INQ_PART NO_UNIQUE_LIST '.'
+  LET C (INQ 302)
+  EDIT_PART (DOCU_SHEET_PART_ID Docu_current_sheet)
+  OPEN_OUTFILE 1 DEL_OLD Ten_file
+  INQ_SELECTED_ELEM SUBTREE DIMENSIONS ALL
+  WHILE ((INQ 14) > 0)
+    IF ((INQ 403) = DIM_DIAMETER)
+      WRITE_FILE 1 ("G|" + (STR (INQ 101)) + "|" + (STR (INQ 102)) + "|" + (STR (INQ 103)) + "|" + (STR (INQ 3)))
+    END_IF
+    INQ_NEXT_ELEM
+  END_WHILE
+  WRITE_FILE 1 "HET"
+  CLOSE_FILE 1
+  EDIT_PART C
+END_DEFINE

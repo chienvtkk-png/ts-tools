@@ -375,6 +375,9 @@
          (when (member :dl *ts-them*)
            (list "DucLo" (ts-vn "Đục lỗ") "ts_duc_lo" "SolidDesigner/Machine/bore"
                (ts-vn "Bấm mặt, chọn lỗ ren, hạ bậc bulong, lỗ trơn hoặc hạt đậu, đặt một lỗ, cả hàng, lưới, 4 góc, vòng tròn hoặc theo toạ độ") t))
+         (when (member :sl *ts-them*)
+           (list "SuaLo" (ts-vn "Sửa lỗ") "ts_sua_lo" "SolidDesigner/Machine/mill"
+               (ts-vn "Bấm một lỗ, đổi loại, cỡ hoặc chiều sâu. Mọi lỗ giống nó đổi theo") t))
          (when (member :nhom *ts-them*)
            (list "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
                (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy") t))
@@ -433,6 +436,9 @@
               (when (member :banglo *ts-them*)
                 (list "BangLo" (ts-vn "Bảng lỗ") "ts_bang_lo" "SolidDesigner/Bom/am_bom_table"
                       (ts-vn "Bảng các loại lỗ của chi tiết trên tờ này, có ký hiệu A, B, C cạnh từng lỗ") t))
+              (when (member :cn *ts-them*)
+                (list "CapLo" (ts-vn "Cập nhật lỗ") "ts_cap_lo complete" "Annotation/Drawing/mod_sheet_num"
+                      (ts-vn "Sau khi sửa lỗ bên 3D: một lần bấm, mọi chữ ghi lỗ và bảng lỗ trên tờ này đổi theo") t))
               (when (member :inpdf *ts-them*)
                 (list "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
                       (ts-vn "In cả bản vẽ, theo cụm hoặc tờ tuỳ chọn. Màu in cũng nằm ở đây") t))

@@ -1,3 +1,3 @@
-1.70
-9e3524df88ccf7f7daac9fb100486d626975b602137c74ff392c2c3478e7b281
-Them nut Duc lo ben 3D, Ghi lo va Bang lo ben 2D; lo ha bac ghi gop mot duong dan
+1.71
+8f312f3b4c6a0657aaa697eed49269fd321ff486b430482903d35de524364be4
+Them nut Sua lo (3D) va Cap nhat lo (2D), ren thong / ren khong thong / khoan co mui, sua loi o nhap bi mo trong Duc lo
