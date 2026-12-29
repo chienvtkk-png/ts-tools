@@ -1,3 +1,3 @@
-1.73
-c67d00ef2b1a7cb91b72a66969fabb119bfc673d7ae2a83ec3acf6566dd34e38
-Duc lo: them nut Dao X va Dao Y de doi huong ban lo
+1.74
+589adff60dd408f6b46b917bd89ef4c2bf7c76030cb18a012c5124e0a398d537
+Sua loi Duc lo khong cat duoc chi tiet nam trong cum, da thu tren chi tiet that; Sua lo bo qua lo nhieu bac

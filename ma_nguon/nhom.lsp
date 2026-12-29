@@ -237,7 +237,7 @@
                             (setq p (sd-pathname-to-obj (concatenate 'string (if (and cha (not (equal (sd-inq-obj-pathname cha) "/"))) (sd-inq-obj-pathname cha) "") "/" ten)))
                             (setq *ts-nh-p* p *ts-nh-r* dai)
                             (cond ((null p) (setq loi t))
-                                  ((ts-nh-do '(extrude :sel_part *ts-nh-p* *ts-nh-w* :distance *ts-nh-r*))
+                                  ((ts-nh-do '(extrude :sel_part *ts-nh-p* :wp *ts-nh-w* :distance *ts-nh-r*))
                                    (ts-nh-vl ma (fifth m))
                                    (setq *ts-cay-im* t) (ts-kb-ghi p :LOAI "GC") (ts-kb-ghi p :vl ma) (setq *ts-cay-im* nil *ts-kb-luc* nil))
                                   (t (setq loi t) (ts-nh-do '(delete_3d *ts-nh-p*)))))
