@@ -64,6 +64,15 @@
         (when (and (< (abs (- x gx)) r) (< (abs (- y gy)) r)) (setq x gx y gy))
         (list x y (if (> x (+ (/ l 2) 0.01)) -1 1) (if (> y (+ (/ w 2) 0.01)) -1 1))))))
 
+;; tam lo dau bam tren hinh -> (goc x y): goc 0 la goc da chon, chua chon thi lay goc tam gan nhat de cac lo ban vao trong. Kieu danh sach: tam chinh la goc 0
+(defun ts-dl-so3 (a) (let ((b (/ (round (* a 1000)) 1000.0d0))) (if (< (abs (- b (round b))) 0.0015) (round b) b)))
+(defun ts-dl-tam (mat goc tam kieu)
+  (let ((m (if (and mat tam) (ts-dl-mat mat) nil)))
+    (cond ((null m) nil)
+          ((equal kieu "DS") (list tam))
+          (t (let* ((h (sd-vec-subtract tam (second m))) (x (ts-dl-d h (third m))) (y (ts-dl-d h (fourth m)))
+                    (p (cond (goc goc) ((eighth m) nil) (t (ts-dl-3d m (list (if (<= x (/ (sixth m) 2)) 0 (sixth m)) (if (<= y (/ (seventh m) 2)) 0 (seventh m))))))) (g (ts-dl-goc0 m p)))
+               (list p (ts-dl-so3 (* (third g) (- x (first g)))) (ts-dl-so3 (* (fourth g) (- y (second g))))))))))
 ;; ---- vi tri lo theo toa do cua nguoi dung, goc 0 la (0 0)
 (defun ts-dl-doc-ds (s)          ; "20,20; 40,20" -> ((20 20) (40 20)); :sai neu go sai
   (let ((l nil) (n nil) (so nil))
@@ -96,7 +105,7 @@
 (defun ts-dl-3d (m q) (sd-vec-add (second m) (sd-vec-add (sd-vec-scale (third m) (first q)) (sd-vec-scale (fourth m) (second q)))))
 (defun ts-dl-cat (m hinh pts sau) ; tra ve t neu cat duoc
   (let ((ok nil))
-    (when (ts-nh-mp (second m) (fifth m) (third m))
+    (when (ts-nh-mp-p (first m) (second m) (fifth m) (third m))
       (setq *ts-dl-p* (first m) *ts-dl-d* sau ok t)
       (dolist (q pts) (unless (ts-dl-hinh hinh (first q) (second q)) (setq ok nil)))
       (when ok (setq ok (ts-nh-do '(mill :sel_part *ts-dl-p* *ts-nh-w* :distance *ts-dl-d*)))))
@@ -141,7 +150,7 @@
   (let ((ok t) (h (* r 0.60086d0)))
     (dolist (q pts)
       (let ((p (ts-dl-3d m q)))
-        (if (ts-nh-mp p (ts-nh-huong (sd-vec-cross-product (third m) (fifth m))) (third m))
+        (if (ts-nh-mp-p (first m) p (ts-nh-huong (sd-vec-cross-product (third m) (fifth m))) (third m))
             (progn
               (setq *ts-dl-p* (first m) *ts-dl-q1* p *ts-dl-q2* (sd-vec-subtract p (fifth m)))
               (unless (and (ts-dl-thang 0 (- sau) r (- sau)) (ts-dl-thang r (- sau) 0 (- (+ sau h))) (ts-dl-thang 0 (- (+ sau h)) 0 (- sau))
@@ -194,6 +203,8 @@
 (defvar *ts-dl-loai* nil)
 (setq *ts-dl-loai* (list (list "BAC" :label (ts-vn "Hạ bậc")) (list "RENT" :label (ts-vn "Ren thông")) (list "RENK" :label (ts-vn "Ren không thông")) (list "SUOT" :label (ts-vn "Lỗ trơn")) (list "MUI" :label (ts-vn "Khoan có mũi")) (list "HAT" :label (ts-vn "Hạt đậu"))))
 ;; tinh vi tri, ve xem truoc, tra ve cau hien o dong Ket qua
+(defun ts-dl-sat (u d)           ; co hai lo cham hoac chong nhau: Creo se khong cat duoc
+  (do ((l u (rest l))) ((null l) nil) (when (find-if #'(lambda (q) (< (+ (expt (- (first q) (first (first l))) 2) (expt (- (second q) (second (first l))) 2)) (expt (+ d 0.001) 2))) (rest l)) (return t))))
 (defun ts-dl-xem (mat goc v k)   ; k = (kieu x y nx bx ny by dv goc ds)
   (ts-dl-xoa-xem) (setq *ts-dl-pts* nil *ts-dl-m* (if mat (ts-dl-mat mat) nil))
   (let ((loi (ts-dl-kiem v)))
@@ -206,7 +217,7 @@
                      ((> (length u) 400) (ts-vn "Quá nhiều lỗ (trên 400)"))
                      (t (setq u (ts-dl-dich m g u) *ts-dl-pts* u *ts-dl-xcu* (ts-goi "SD-INQ-CURR-WP"))
                         (dolist (q u) (when (or (< (first q) (/ to 2.0)) (< (second q) (/ to 2.0)) (> (first q) (- (sixth m) (/ to 2.0))) (> (second q) (- (seventh m) (/ to 2.0)))) (setq ng (+ ng 1))))
-                        (when (ts-nh-mp (sd-vec-add (second m) (sd-vec-scale (fifth m) 0.05)) (fifth m) (third m))
+                        (when (ts-nh-mp-p (first m) (sd-vec-add (second m) (sd-vec-scale (fifth m) 0.05)) (fifth m) (third m))
                           (let ((dai (max 4 (min 25 (* 0.12 (max (sixth m) (seventh m)))))))
                             (ts-dl-thang (first g) (second g) (+ (first g) (* (third g) dai)) (second g))
                             (ts-dl-thang (first g) (second g) (first g) (+ (second g) (* (fourth g) dai 0.5))))
@@ -215,7 +226,7 @@
                               (progn (ts-dl-tron (first q) (second q) (if (equal (first v) "REN") (fourth co) (third v)))
                                      (when (member (first v) '("BAC" "REN") :test #'equal) (ts-dl-tron (first q) (second q) to)))))
                           (setq *ts-dl-xw* *ts-nh-w* *ts-nh-w* nil))
-                        (format nil "~A x ~A, ~D ~A~A" (ts-nh-gon (if (> (third g) 0) (- (sixth m) (first g)) (first g))) (ts-nh-gon ry) (length u) (ts-vn "lỗ") (if (> ng 0) (format nil ", ~D ~A" ng (ts-vn "lỗ chạm mép!")) "")))))))))
+                        (format nil "~A x ~A, ~D ~A~A" (ts-nh-gon (if (> (third g) 0) (- (sixth m) (first g)) (first g))) (ts-nh-gon ry) (length u) (ts-vn "lỗ") (cond ((ts-dl-sat u to) (ts-vn ", lỗ chồng nhau!")) ((> ng 0) (format nil ", ~D ~A" ng (ts-vn "lỗ chạm mép!"))) (t ""))))))))))
 
 ;; ---- hop thoai
 (defvar *ts-dl-nho* nil) (defvar *ts-dl-bien* nil) (defvar *ts-dl-tinh* nil)
@@ -230,13 +241,16 @@
 (defun ts-dl-ok (l)
   (let ((m *ts-dl-m*) (p *ts-dl-pts*) (v (ts-dl-v l)))
     (ts-dl-xoa-xem)
-    (cond ((or (null m) (null p)) (ts-bao (ts-vn "Chưa có vị trí lỗ. Hãy bấm mặt cần đục và xem lại số liệu.")))
+    (cond ((and m p (not (equal (first v) "HAT")) (ts-dl-sat p (cond ((equal (first v) "BAC") (fourth v)) ((equal (first v) "REN") (fourth (ts-dl-co (second v)))) (t (third v))))) (ts-bao (ts-vn "Các lỗ đang chạm hoặc chồng lên nhau, Creo không cắt được. Hãy tăng bước X, bước Y hoặc giảm Ø.")))
+          ((or (null m) (null p)) (ts-bao (ts-vn "Chưa có vị trí lỗ. Hãy bấm mặt cần đục và xem lại số liệu.")))
           (t (let ((k (ts-dl-duc m v p))) (when k (ts-bao k)))))))
 (sd-defdialog 'ts_duc_lo
   :dialog-title (ts-vn "TKC Đục lỗ")
   :toolbox-button nil
   :variables
-  `((L_MAT :value-type :face :modifies nil :title ,(ts-vn "Mặt cần đục") :prompt-text ,(ts-vn "Bấm vào mặt phẳng cần đục lỗ") :after-input (progn (setq l_goc nil) ,*ts-dl-tinh*))
+  `((L_MAT :value-type :face :modifies nil :title ,(ts-vn "Mặt cần đục") :prompt-text ,(ts-vn "Bấm vào mặt phẳng cần đục lỗ") :after-input (progn (setq l_goc nil l_tam nil) ,*ts-dl-tinh*) :next-variable 'l_tam)
+    (L_TAM :value-type :point-3d :initial-value nil :initial-optional t :title ,(ts-vn "Tâm lỗ đầu") :prompt-text ,(ts-vn "Bấm vị trí tâm lỗ đầu tiên, các lỗ khác bắn ra từ đó theo bước X, Y. Bấm lệch thì sửa số X, Y")
+           :after-input (let ((x (ts-dl-tam l_mat l_goc l_tam l_kieu))) (when x (setq l_goc (first x)) (when (rest x) (setq l_x (second x) l_y (third x)))) ,*ts-dl-tinh*) :next-variable 'l_tam)
     (L_GOC :value-type :point-3d :initial-value nil :initial-optional t :title ,(ts-vn "Gốc 0") :prompt-text ,(ts-vn "Bấm gần góc muốn làm gốc 0, hoặc bấm đúng một điểm. Dấu chữ L trên hình: cạnh dài là X") :after-input ,*ts-dl-tinh*)
     ("-")
     (L_LOAI :range ,*ts-dl-loai* :initial-value ,(ts-dl-n 0) :title ,(ts-vn "Loại lỗ")
@@ -277,16 +291,18 @@
 (defun ts-sl-giua (b) (sd-vec-scale (sd-vec-add (sd-face-ll-pnt b) (sd-face-ur-pnt b)) 0.5d0))
 (defun ts-sl-quet (p)
   (setq *ts-dl-p* p *ts-sl-tru* nil *ts-sl-mp* nil *ts-sl-con* nil)
+  ;; so do bien cua Creo phinh them 3 lan do chinh xac cua chi tiet (chi tiet nhap ngoai: 0.064), phai tru di
+  (let* ((cx (or (ts-goi "SD-INQ-PART-GEO-RESOLUTION" p) 0)) (ph (* 3 cx)) (ch (max 0 (* 10 (- cx 0.001)))))
   (dolist (f (ts-nh-chon '(get_selection :focus_type *sd-cylinder-seltype* :select :in_part *ts-dl-p*)))
     (let ((g (ts-dl-geo f)) (b (sd-inq-face-geo f :dest-space :global)))
       (when (and g b (sd-cylinder-p g) (> (- (sd-face-u-end b) (sd-face-u-start b)) 6.28))
-        (push (list f (sd-cylinder-radius g) (sd-cylinder-axis-dir g) (sd-cylinder-center g) (min (sd-face-v-start b) (sd-face-v-end b)) (max (sd-face-v-start b) (sd-face-v-end b))) *ts-sl-tru*))))
+        (push (list f (sd-cylinder-radius g) (sd-cylinder-axis-dir g) (sd-cylinder-center g) (+ (min (sd-face-v-start b) (sd-face-v-end b)) ph) (- (max (sd-face-v-start b) (sd-face-v-end b)) ph)) *ts-sl-tru*))))
   (dolist (f (ts-nh-chon '(get_selection :focus_type *sd-plane-seltype* :select :in_part *ts-dl-p*)))
     (let ((g (ts-dl-geo f)) (b (sd-inq-face-geo f :dest-space :global)))
-      (when (and g b) (push (list f (sd-plane-normal g) (sd-plane-origin g) (ts-sl-giua b) (sd-vec-length (sd-vec-subtract (sd-face-ur-pnt b) (sd-face-ll-pnt b)))) *ts-sl-mp*))))
+      (when (and g b) (push (list f (sd-plane-normal g) (sd-plane-origin g) (ts-sl-giua b) (- (sd-vec-length (sd-vec-subtract (sd-face-ur-pnt b) (sd-face-ll-pnt b))) ch)) *ts-sl-mp*))))
   (dolist (f (ts-nh-chon '(get_selection :focus_type *sd-cone-seltype* :select :in_part *ts-dl-p*)))
     (let ((b (sd-inq-face-geo f :dest-space :global)))
-      (when b (push (list f (ts-sl-giua b) (sd-vec-length (sd-vec-subtract (sd-face-ur-pnt b) (sd-face-ll-pnt b)))) *ts-sl-con*)))))
+      (when b (push (list f (ts-sl-giua b) (- (sd-vec-length (sd-vec-subtract (sd-face-ur-pnt b) (sd-face-ll-pnt b))) ch)) *ts-sl-con*))))))
 (defun ts-sl-lech (p c a)        ; (khoang cach toi truc, vi tri doc truc)
   (let* ((h (sd-vec-subtract p c)) (k (ts-dl-d h a))) (list (sd-vec-length (sd-vec-subtract h (sd-vec-scale a k))) k)))
 (defun ts-sl-dau (c a tt r dau)  ; tinh trang dau lo tai vi tri tt; dau = -1 dau duoi, 1 dau tren: (:day mat) (:mui mat) (:vat mat) (:loi) hoac (:ho)
@@ -418,7 +434,7 @@
         (cons (list *ts-sl-p* (second g) u w n 0 0 nil) (mapcar #'(lambda (p) (let ((h (sd-vec-subtract p (second g)))) (list (ts-dl-d h u) (ts-dl-d h w)))) (cddr g))))) nhom)))
 (defun ts-sl-bit (m q r day sau)  ; lap phan cuoi lo suot, tu day len toi chieu sau sau
   (let ((ok nil))
-    (when (ts-nh-mp (sd-vec-subtract (second m) (sd-vec-scale (fifth m) day)) (fifth m) (third m))
+    (when (ts-nh-mp-p (first m) (sd-vec-subtract (second m) (sd-vec-scale (fifth m) day)) (fifth m) (third m))
       (setq *ts-dl-p* (first m) *ts-dl-d* (- day sau))
       (when (ts-dl-hinh (list "O" (* 2 r)) (first q) (second q)) (setq ok (ts-nh-do '(extrude :sel_part *ts-dl-p* *ts-nh-w* :distance *ts-dl-d*)))))
     (ts-nh-bo-mp)

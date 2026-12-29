@@ -156,15 +156,22 @@
     (if m (format nil "~A x ~A mm, ~,2F kg/m" (ts-nh-gon (second m)) (ts-nh-gon (third m)) (/ (* (fourth m) (fifth m)) 1000.0)) "")))
 
 ;; ---- mat phang ve tam
+(defvar *ts-nh-rp* nil) (defvar *ts-nh-res* nil)  ; chi tiet se cat
 (defun ts-nh-mp (goc n u)
   (setq *ts-nh-o* goc *ts-nh-n* n *ts-nh-u* u *ts-nh-w* nil)
   (let ((ten "TKC_TAM") (i 0))
     (loop (when (null (sd-pathname-to-obj (concatenate 'string "/" ten))) (return)) (setq i (+ i 1) ten (format nil "TKC_TAM~D" i)))
     (setq *ts-nh-ten* ten)
-    (when (ts-nh-do '(create_workplane :new :name *ts-nh-ten* :pt_dir :origin *ts-nh-o* :normal *ts-nh-n* :u_dir *ts-nh-u*))
+    ;; mat phang phai cung do chinh xac voi chi tiet, lech la Creo dung lai hoi va lenh cat hong
+    (let ((r (if *ts-nh-rp* (ts-goi "SD-INQ-PART-GEO-RESOLUTION" *ts-nh-rp*) nil)) (md (ts-goi "SD-INQ-DEFAULT-WP-RESOLUTION")) (ok nil))
+      (when (and (numberp r) (numberp md) (> (abs (- r md)) (* 0.01 md))) (setq *ts-nh-res* r) (ts-nh-do '(set_wp_default_resolution *ts-nh-res*)))
+      (setq ok (ts-nh-do '(create_workplane :new :name *ts-nh-ten* :pt_dir :origin *ts-nh-o* :normal *ts-nh-n* :u_dir *ts-nh-u*)))
+      (when (and (numberp md) (not (eql md (ts-goi "SD-INQ-DEFAULT-WP-RESOLUTION")))) (setq *ts-nh-res* md) (ts-nh-do '(set_wp_default_resolution *ts-nh-res*)))
+     (when ok
       (setq *ts-nh-w* (sd-pathname-to-obj (concatenate 'string "/" ten)))
-      (when *ts-nh-w* (ts-nh-do '(current_wp *ts-nh-w*))))
+      (when *ts-nh-w* (ts-nh-do '(current_wp *ts-nh-w*)))))
     *ts-nh-w*))
+(defun ts-nh-mp-p (p goc n u) (setq *ts-nh-rp* p) (let ((w (ts-nh-mp goc n u))) (setq *ts-nh-rp* nil) w)) ; mat phang de cat chi tiet p
 (defun ts-nh-bo-mp () (when *ts-nh-w* (ts-nh-do '(delete_3d *ts-nh-w*)) (setq *ts-nh-w* nil)))
 
 ;; ---- them mau: cat thu 5 cho, lay mat cat dac nhat (cho khong bi khoan, phay)
@@ -172,7 +179,7 @@
   (let ((tot nil) (dt nil) (b nil) (l nil) (sai nil))
     (dolist (k '(0 -0.13 0.17 -0.31 0.36))
       (setq l nil sai nil *ts-nh-p* p)
-      (when (ts-nh-mp (sd-vec-add tam (sd-vec-scale n (* k dai))) n u)
+      (when (ts-nh-mp-p p (sd-vec-add tam (sd-vec-scale n (* k dai))) n u)
         (when (ts-nh-do '(cross_section :cross_section_part *ts-nh-p* :cross_section_wp *ts-nh-w*))
           (dolist (e (ts-nh-chon '(get_selection :focus_type *sd-edge-2d-seltype* :curr_wp_only :select :all_2d)))
             (let ((x (ts-nh-net e))) (if x (setq l (append x l)) (setq sai t)))))
