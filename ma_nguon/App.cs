@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.67.0.0")]
-[assembly: AssemblyFileVersion("1.67.0.0")]
+[assembly: AssemblyVersion("1.68.0.0")]
+[assembly: AssemblyFileVersion("1.68.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -540,7 +540,7 @@ public class Wizard : Form {
       else if(Step==3){ var tp=Sess.SelectMany(s=>s.Root.Kids).Where(k=>Tich(k)).Select(k=>k.Name).Distinct().ToList(); string noi=NoiLuu(tp,"BOM",false); if(noi==null){ Say("Đã huỷ, chưa lưu file.",Grey); return; } Directory.CreateDirectory(noi); var t=DateTime.Now; string f=Path.Combine(noi,Xlsx.FileName(Rows,t)); Xlsx.Write(f,Rows,Picked(),merge.Checked,t,theoCum.Checked); Say("✓  Đã lưu: "+f,Green); Process.Start(f); }
     }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
   }
-  string Script(string res){ using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(res))) { string t=r.ReadToEnd().Replace("@DIR@",Fwd).Replace("@BAN@",V(Updater.Current)); return res=="tab.lsp"||res=="them.lsp"||res=="dien.lsp"||res=="viec.lsp"||res=="bom.lsp"||res=="bom3d.lsp"||res=="khai.lsp"||res=="nhom.lsp"||res=="so.lsp"?System.Text.RegularExpressions.Regex.Replace(t,"[^\\x00-\\x7f]",m=>"#"+((int)m.Value[0]).ToString("x")+"#"):t; } }
+  string Script(string res){ using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(res))) { string t=r.ReadToEnd().Replace("@DIR@",Fwd).Replace("@BAN@",V(Updater.Current)); return res=="tab.lsp"||res=="them.lsp"||res=="dien.lsp"||res=="viec.lsp"||res=="bom.lsp"||res=="bom3d.lsp"||res=="khai.lsp"||res=="nhom.lsp"||res=="so.lsp"||res=="ve.lsp"?System.Text.RegularExpressions.Regex.Replace(t,"[^\\x00-\\x7f]",m=>"#"+((int)m.Value[0]).ToString("x")+"#"):t; } }
   void Write(){ Directory.CreateDirectory(Dir); File.WriteAllText(P(Lsp),Script("tool.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspGan),Script("gan.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspKt),Script("khung.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspXu),Script("xuat.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspNoi),Script("noi.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspKd),Script("khoidong.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspCh),Script("chung.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspTab),Script("tab.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspT2),Script("tab2d.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspTh),Script("them.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspDi),Script("dien.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspVi),Script("viec.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspBo),Script("bom.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspB3),Script("bom3d.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspKb),Script("khai.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspNh),Script("nhom.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspSo),Script("so.lsp"),new UTF8Encoding(false)); File.WriteAllText(P(LspVe),Script("ve.lsp"),new UTF8Encoding(false)); foreach(var m in Mi) File.WriteAllText(P(m),Script(m),new UTF8Encoding(false)); GhiExe(); }
   static readonly string[] Mi={"bom_dong.mi","bom_dau.mi","bom_so.mi","ts_so.m","ts_ve.m"}; // mau bang BOM
   // De nut trong Creo biet goi file nao

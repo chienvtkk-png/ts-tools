@@ -1,3 +1,3 @@
-1.67
-ab918fcd41e468ec3336cce8aad27d437a05ef5e42cf690b56c0dfd70421d48a
-Nút Tạo bản vẽ (2D): bấm vào số trên bản tổng, tự tạo tờ, hình chiếu, khung tên và kích thước cơ bản.
+1.68
+8451f9f31ca7262d51d578b7e8e7fdb00445a6c3eb1af9cd67e99155024dc18f
+Tạo bản vẽ: sửa chữ Ø, Sâu, Thông bị vỡ.
