@@ -183,6 +183,9 @@
 
 ;; ---- gan tay: bam chi tiet, bam cho dat. So luon nam ngang voi dau mui ten
 (defvar *ts-sv-chon* nil)        ; (ma x y pid) diem dang chon
+(defun ts-sv-toa (p c)           ; diem nguoi dung bam: kieu GPNTDOCU, ham doc nam o goi FRAME2 (tim tren Creo that)
+  (if (gpnt2d-p p) (if (equal c "X") (gpnt2d_x p) (gpnt2d_y p))
+    (funcall (find-symbol (concatenate 'string "GPNTDOCU_" c) "FRAME2") p)))
 (defun ts-sv-kc (x y l)          ; (khoang-cach px py) tu diem den net
   (let* ((x1 (first l)) (y1 (second l)) (dx (- (third l) x1)) (dy (- (fourth l) y1)) (d (+ (* dx dx) (* dy dy)))
          (u (if (= d 0) 0 (max 0 (min 1 (/ (+ (* (- x x1) dx) (* (- y y1) dy)) d))))) (px (+ x1 (* u dx))) (py (+ y1 (* u dy))))
@@ -199,18 +202,18 @@
 (defun ts-sv-bam (x y)           ; bam lan 1. Tra ve chuoi hien tren hop thoai
   (let* ((g (ts-sv-gan-nhat x y)) (so (if g (first (find (fifth g) *ts-sv-n* :key #'second :test #'equal)) nil)))
     (setq *ts-sv-chon* nil)
-    (cond ((or (null g) (> (first g) 3)) (ts-vn "Chưa trúng nét nào, bấm lại vào nét của chi tiết"))
-          ((ts-sv-co-so-p (fifth g)) (format nil "~A ~A ~A" (ts-vn "Số") so (ts-vn "đã có trên bản vẽ, chọn chi tiết khác")))
-          (t (setq *ts-sv-chon* (list (fifth g) (second g) (third g) (fourth g))) (format nil "~A ~A: ~A" (ts-vn "Số") so (ts-vn "bấm chỗ đặt, bên trái hoặc bên phải"))))))
+    (cond ((or (null g) (> (first g) 3)) (ts-vn "Chưa trúng nét"))
+          ((ts-sv-co-so-p (fifth g)) (format nil "~A ~A ~A" (ts-vn "Số") so (ts-vn "đã có rồi")))
+          (t (setq *ts-sv-chon* (list (fifth g) (second g) (third g) (fourth g))) (format nil "~A ~A: ~A" (ts-vn "Số") so (ts-vn "bấm chỗ đặt"))))))
 (defun ts-sv-thu (x)             ; bam lan 2: chi lay hoanh do, tung do theo dau mui ten
   (let* ((c *ts-sv-chon*) (tx (second c)) (r (+ *ts-sv-r* 2)) (x (if (< (abs (- x tx)) r) (if (< x tx) (- tx r) (+ tx r)) x)))
     (setq *ts-sv-chon* nil)
     (if (ts-sv-dat (first c) x (third c) tx (fourth c))
         (progn (push (list "" (first c) (- x *ts-sv-r*) (- (third c) *ts-sv-r*) (+ x *ts-sv-r*) (+ (third c) *ts-sv-r*)) *ts-sv-f*) (ts-bom-gui "REDRAW") (ts-sv-con))
-      (ts-vn "Creo không tạo được số này"))))
+      (ts-vn "Không tạo được"))))
 (defun ts-sv-con ()
   (let ((l (mapcar #'first (remove-if #'(lambda (n) (ts-sv-co-so-p (second n))) *ts-sv-n*))))
-    (if l (format nil "~A ~A" (ts-vn "Còn thiếu số") (ts-sv-chuoi l)) (ts-vn "Đã đủ số"))))
+    (if l (format nil "~A ~A" (ts-vn "Thiếu") (ts-sv-chuoi l)) (ts-vn "Đủ số"))))
 
 (sd-defdialog 'ts_so_tu_dong :dialog-title (ts-vn "TKC Đánh số tự động") :toolbox-button nil
   :variables `((CACH :range (("GIU" :label ,(ts-vn "Giữ, chỉ thêm số còn thiếu")) ("LAI" :label ,(ts-vn "Xoá hết, đánh lại từ đầu")))
@@ -218,10 +221,11 @@
   :ok-action '(ts-sv-tu-dong cach))
 (sd-defdialog 'ts_so_gan :dialog-title (ts-vn "TKC Gắn số") :toolbox-button nil
   :variables `((DIEM :value-type :docupntcnp :title ,(ts-vn "Chi tiết") :prompt-text ,(ts-vn "Bấm vào nét của chi tiết chưa có số")
-                     :after-input (progn (setq nhac (ts-sv-bam (gpntdocu_x diem) (gpntdocu_y diem)))
-                                         (if *ts-sv-chon* (sd-set-next-variable 'cho) (sd-set-next-variable 'diem))))
-               (CHO :value-type :docupntcnp :title ,(ts-vn "Chỗ đặt") :prompt-text ,(ts-vn "Bấm chỗ đặt số, bên trái hoặc bên phải chi tiết")
-                    :after-input (progn (if *ts-sv-chon* (setq nhac (ts-sv-thu (gpntdocu_x cho)))) (sd-set-next-variable 'diem)))
+                     :after-input (setq nhac (ts-sv-bam (ts-sv-toa diem "X") (ts-sv-toa diem "Y")))
+                     :next-variable (if *ts-sv-chon* 'cho 'diem))
+               (CHO :value-type :docupntcnp :title ,(ts-vn "Chỗ đặt") :prompt-text ,(ts-vn "Bấm chỗ đặt số, bên trái hoặc bên phải chi tiết. Số tự nằm ngang với mũi tên")
+                    :after-input (when *ts-sv-chon* (setq nhac (ts-sv-thu (ts-sv-toa cho "X"))))
+                    :next-variable 'diem)
                (NHAC :value-type :display-only :initial-value "" :title ,(ts-vn "Tình trạng")))
   :after-initialization '(let ((e (ts-sv-san))) (setq *ts-sv-chon* nil) (setq nhac (or e (ts-sv-con))))
   :prompt-variable 'diem
