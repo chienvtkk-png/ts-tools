@@ -896,7 +896,7 @@
 (defvar *ts-bom-cot* '(("TKC_B_TEN" "Part Name" ts-bom-c-ten) ("TKC_B_SL" "Q.ty" ts-bom-c-sl) ("TKC_B_MA" "Draw No" ts-bom-c-so)
                        ("TKC_B_VL" "Material" ts-bom-c-vl) ("TKC_B_CHUNG" "Dung chung" ts-bom-c-chung) ("TKC_B_NOTE" "Note" ts-bom-c-note)))
 (defun ts-bom-san ()             ; dang ky cot, mau bang, mau so vi tri; mot lan moi phien
-  (unless (equal (get 'ts-bom-san 'done) 2)
+  (unless (equal (get 'ts-bom-san 'done) 3)
     (dolist (x *ts-bom-cot*)
       (let ((f (third x)))
         (ts-kt-docu "DOCU-REGISTER-BOM-ATTR" :attr-type (first x) :attr-title (format nil "TKC ~A" (second x)) :attr-display t
