@@ -378,6 +378,9 @@
          (when (member :sl *ts-them*)
            (list "SuaLo" (ts-vn "Sửa lỗ") "ts_sua_lo" "SolidDesigner/Machine/mill"
                (ts-vn "Bấm một lỗ, đổi loại, cỡ hoặc chiều sâu. Mọi lỗ giống nó đổi theo") t))
+         (when (member :bl *ts-them*)
+           (list "LapBl" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Assembly/mate_align"
+               (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Tự tính chiều dài theo lỗ ren bên dưới, kèm đệm và đai ốc") t))
          (when (member :nhom *ts-them*)
            (list "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
                (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy") t))
@@ -561,11 +564,13 @@
   (when (probe-file "@DIR@/ts_bom.lsp") (load "@DIR@/ts_bom.lsp"))
   (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp")
     (when (probe-file "@DIR@/ts_so.lsp") (load "@DIR@/ts_so.lsp"))
-    (when (probe-file "@DIR@/ts_ve.lsp") (load "@DIR@/ts_ve.lsp"))
-    (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp")))
+    (when (probe-file "@DIR@/ts_ve.lsp") (load "@DIR@/ts_ve.lsp")))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
   (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
+  ;; duc lo, lap bulong la viec 3D: khong phu thuoc Annotation
+  (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
+  (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
   (cond (co (if (or *ts-tab-gon* (not (member :khai *ts-them*))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
               ;; tab cu con nut trung voi Khai bao: dung lai tab mot lan
               (progn (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal)) (ts-tab-tao)))
