@@ -1,3 +1,3 @@
-1.62
-b3338b38a4cecfe608380b4acf3234875231153d4c511100b738deb81a206fb9
-Đánh số tự động, mũi tên nằm ngang. Sửa nút Gắn số: chi tiết đã có số thì không chọn lại được, số tự nằm ngang.
+1.63
+84a81dd2005c94d08dffba3c21285fb7a09a4b7266358f1d486a82925875c10c
+Chữ Part list và số vị trí in ra rõ nét, không còn nhoè. Bấm Lập BOM lại cho các tờ đã có bảng.

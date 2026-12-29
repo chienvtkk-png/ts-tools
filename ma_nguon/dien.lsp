@@ -904,7 +904,7 @@
     (ts-kt-docu "DOCU-LOAD-BOM-HEAD-LAYOUT" :ui-name "TKC PART LIST" :file "@DIR@/bom_dau.mi")
     (ts-kt-docu "DOCU-LOAD-BOM-COMP-LAYOUT" :ui-name "TKC PART LIST" :file "@DIR@/bom_dong.mi")
     (ts-kt-docu "DOCU-LOAD-BOM-FLAG-LAYOUT" :ui-name "TKC SO" :file "@DIR@/bom_so.mi")
-    (setf (get 'ts-bom-san 'done) 2)))
+    (setf (get 'ts-bom-san 'done) 3)))
 
 ;; ---- cum 3D cua to dang mo
 (defun ts-bom-tim (so o)         ; cum da luu so ban ve nay
