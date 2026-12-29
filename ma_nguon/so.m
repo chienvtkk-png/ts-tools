@@ -87,6 +87,8 @@ DEFINE Tkc_so_dat
   LOCAL Ur
   LOCAL Cx
   LOCAL Cy
+  LOCAL R
+  LOCAL D
   INQ_PART NO_UNIQUE_LIST '.'
   LET C (INQ 302)
   EDIT_PART (DOCU_SHEET_PART_ID Docu_current_sheet)
@@ -94,13 +96,16 @@ DEFINE Tkc_so_dat
   LET Ur (DOCU_PART_BOX_UR Flag)
   LET Cx (0.5 * ((X_OF Ll) + (X_OF Ur)))
   LET Cy (0.5 * ((Y_OF Ll) + (Y_OF Ur)))
+  LET R (0.5 * ((X_OF Ur) - (X_OF Ll)))
   EDIT_PART Flag
   EDIT_PART PARENT
   INQ_PART NO_UNIQUE_LIST '.'
   LET S (INQ 4)
   MODIFY MOVE TWO_PTS (PNT_XY (Cx / S) (Cy / S)) (PNT_XY (Px / S) (Py / S)) Flag END
-  EDIT_PART (DOCU_SHEET_PART_ID Docu_current_sheet)
-  Docu_bom_create_flag_refline Flag Dich (PNT_XY Tx Ty)
+  { net bat dau tu diem tren vong tron, nam tren duong noi tam voi dau mui ten }
+  LET D (SQRT (((Px - Tx) * (Px - Tx)) + ((Py - Ty) * (Py - Ty))))
+  Docu_delete_flag_attach_point Flag '*'
+  REFLINE SELECT Flag (PNT_XY ((Px + (R * ((Tx - Px) / D))) / S) ((Py + (R * ((Ty - Py) / D))) / S)) SELECT Dich (PNT_XY (Tx / S) (Ty / S)) END
   EDIT_PART C
 END_DEFINE
 

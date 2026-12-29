@@ -1,3 +1,3 @@
-1.64
-2d42e3f2b944937ba579f2ad79aa4c4023abb9141231b1ea46b4763754aae467
-Chữ Part list và số vị trí in ra rõ nét, không còn nhoè. Bấm Lập BOM lại cho các tờ đã có bảng.
+1.65
+ec52f28f424852a8892ba8e9bf2c1827ecfd19e758eb826576259f63232bcd6f
+Đánh số có 3 kiểu để chọn: bám viền theo hướng chiếu, bám viền toả ra, nằm ngang. Nét luôn hướng về tâm vòng tròn số.
