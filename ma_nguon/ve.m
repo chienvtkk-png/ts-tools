@@ -1,0 +1,32 @@
+{ TKC Design Tools: doc net cua to dang mo de ghi kich thuoc. Toa do theo mm tren giay }
+DEFINE Tkc_ve_net
+  PARAMETER Ten_file
+  LOCAL C
+  INQ_PART NO_UNIQUE_LIST '.'
+  LET C (INQ 302)
+  EDIT_PART (DOCU_SHEET_PART_ID Docu_current_sheet)
+  OPEN_OUTFILE 1 DEL_OLD Ten_file
+  INQ_SELECTED_ELEM SUBTREE CIRCLES ALL
+  WHILE ((INQ 14) > 0)
+    WRITE_FILE 1 ("C|" + (STR (INQ 101)) + "|" + (STR (INQ 3)))
+    INQ_NEXT_ELEM
+  END_WHILE
+  INQ_SELECTED_ELEM SUBTREE ARCS ALL
+  WHILE ((INQ 14) > 0)
+    WRITE_FILE 1 ("A|" + (STR (INQ 101)) + "|" + (STR (INQ 3)) + "|" + (STR (INQ 102)) + "|" + (STR (INQ 103)))
+    INQ_NEXT_ELEM
+  END_WHILE
+  INQ_SELECTED_ELEM SUBTREE FILLETS ALL
+  WHILE ((INQ 14) > 0)
+    WRITE_FILE 1 ("A|" + (STR (INQ 101)) + "|" + (STR (INQ 3)) + "|" + (STR (INQ 102)) + "|" + (STR (INQ 103)))
+    INQ_NEXT_ELEM
+  END_WHILE
+  INQ_SELECTED_ELEM SUBTREE LINES ALL
+  WHILE ((INQ 14) > 0)
+    WRITE_FILE 1 ("L|" + (STR (INQ 101)) + "|" + (STR (INQ 102)))
+    INQ_NEXT_ELEM
+  END_WHILE
+  WRITE_FILE 1 "HET"
+  CLOSE_FILE 1
+  EDIT_PART C
+END_DEFINE

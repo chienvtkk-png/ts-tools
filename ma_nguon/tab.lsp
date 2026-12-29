@@ -421,6 +421,9 @@
               (when (member :dien *ts-them*)
                 (list "DienKhung" (ts-vn "Điền khung tên") "ts_dien_khung" "Annotation/Drawing/modify_framename"
                       (ts-vn "Sửa tay các ô khung tên: người ký, revision, số lượng") t))
+              (when (member :ve *ts-them*)
+                (list "TaoVe" (ts-vn "Tạo bản vẽ") "ts_tao_ve" "Annotation/Drawing/new_sheet"
+                      (ts-vn "Bấm vào số trên bản tổng: tự tạo tờ, hình chiếu, khung tên và kích thước cơ bản") t))
               (when (member :inpdf *ts-them*)
                 (list "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
                       (ts-vn "In cả bản vẽ, theo cụm hoặc tờ tuỳ chọn. Màu in cũng nằm ở đây") t))
@@ -542,7 +545,8 @@
   (when (probe-file "@DIR@/ts_them.lsp") (load "@DIR@/ts_them.lsp"))
   (when (probe-file "@DIR@/ts_bom.lsp") (load "@DIR@/ts_bom.lsp"))
   (when (and (probe-file "@DIR@/ts_dien.lsp") (or *ts-2d* (ts-2d-chay-p))) (load "@DIR@/ts_dien.lsp")
-    (when (probe-file "@DIR@/ts_so.lsp") (load "@DIR@/ts_so.lsp")))
+    (when (probe-file "@DIR@/ts_so.lsp") (load "@DIR@/ts_so.lsp"))
+    (when (probe-file "@DIR@/ts_ve.lsp") (load "@DIR@/ts_ve.lsp")))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
   (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
