@@ -279,7 +279,7 @@
              (ts-goi "SD-PUT-BUFFER" "ts_giu"))
             ((equal (third v) "LENH")
              (setq *ts-giu-tok* nil)
-             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
+             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho" "ts_lap_bl" "(ts-tools::ts-bl-kho)") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
             (*ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))))
     nil))
 (sd-defdialog 'ts_giu

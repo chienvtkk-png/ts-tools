@@ -326,7 +326,7 @@
   :dialog-title (ts-vn "TKC Lắp bulong")
   :toolbox-button nil
   :variables
-  `((B_HINH :push-action (progn (setq *ts-bl-mat* b_lo) (ts-bl-ghi-nho b_kieu b_dem b_oc b_chieu) (ts-goi "SD-PUT-BUFFER" "cancel (ts-tools::ts-bl-mo-hinh)")) :title ,(ts-vn "Chọn bằng hình"))
+  `((B_HINH :push-action (progn (setq *ts-bl-mat* b_lo) (ts-bl-ghi-nho b_kieu b_dem b_oc b_chieu) (ts-goi "SD-PUT-BUFFER" "cancel (ts-tools::ts-bl-mo-hinh)")) :title ,(ts-vn "Chọn hình"))
     ("-")
     (B_LO :value-type :face :store-pick-point t :modifies nil :title ,(ts-vn "Lỗ") :prompt-text ,(ts-vn "Bấm vào lỗ hoặc sát mép lỗ. Các lỗ giống nó được lắp cùng lúc")
           :after-input ,*ts-bl-bam*)
@@ -339,7 +339,7 @@
     (B_OC :range ,(ts-bl-chon "O" (list (list "AUTO" :label (ts-vn "Tự động")) (list "KHONG" :label (ts-vn "Không")))) :initial-value "AUTO" :title ,(ts-vn "Đai ốc") :after-input ,*ts-bl-tt*)
     ("-")
     (B_CHIEU :range (("BAM" :label ,(ts-vn "Phía bấm")) ("SAU" :label ,(ts-vn "Phía sau"))) :initial-value "BAM" :title ,(ts-vn "Lắp từ") :after-input ,*ts-bl-tt*)
-    (B_CU :range (("BO" :label ,(ts-vn "Giữ nguyên")) ("THAY" :label ,(ts-vn "Thay mới"))) :initial-value "BO" :title ,(ts-vn "Lỗ đã có") :after-input ,*ts-bl-tt*)
+    (B_CU :range (("BO" :label ,(ts-vn "Giữ lại")) ("THAY" :label ,(ts-vn "Thay mới"))) :initial-value "BO" :title ,(ts-vn "Lỗ đã có") :after-input ,*ts-bl-tt*)
     ("-")
     (B_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả"))
     (B_GH :value-type :display-only :initial-value "" :title ,(ts-vn "Bắt vào")))
