@@ -50,3 +50,27 @@ DEFINE Tkc_ve_ghi
   CLOSE_FILE 1
   EDIT_PART C
 END_DEFINE
+
+{ Kiem tra 2D: moi kich thuoc va vong tron cua mot to bat ky, noi them vao file }
+DEFINE Tkc_ve_kt2
+  PARAMETER Ten_to
+  PARAMETER Ten_file
+  LOCAL C
+  INQ_PART NO_UNIQUE_LIST '.'
+  LET C (INQ 302)
+  EDIT_PART (DOCU_SHEET_PART_ID Ten_to)
+  OPEN_OUTFILE 1 APPEND Ten_file
+  WRITE_FILE 1 ("TO|" + Ten_to)
+  INQ_SELECTED_ELEM SUBTREE DIMENSIONS ALL
+  WHILE ((INQ 14) > 0)
+    WRITE_FILE 1 ("D|" + (STR (INQ 403)) + "|" + (STR (INQ 101)) + "|" + (STR (INQ 102)) + "|" + (STR (INQ 103)) + "|" + (STR (INQ 3)))
+    INQ_NEXT_ELEM
+  END_WHILE
+  INQ_SELECTED_ELEM SUBTREE CIRCLES ALL
+  WHILE ((INQ 14) > 0)
+    WRITE_FILE 1 ("C|" + (STR (INQ 101)) + "|" + (STR (INQ 3)))
+    INQ_NEXT_ELEM
+  END_WHILE
+  CLOSE_FILE 1
+  EDIT_PART C
+END_DEFINE

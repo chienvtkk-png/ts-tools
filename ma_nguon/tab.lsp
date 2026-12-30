@@ -359,7 +359,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "192")
+(setq *ts-bo-cuc* "194")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -415,8 +415,10 @@
       (if (and (member :danhso *ts-them*) (member :cay3 *ts-them*))
           (ts-nut nil "Cay2D" (ts-vn "Cập nhật từ 3D") '(ts-tools::ts-tab-mo "CAY2D" t nil t) "Annotation/Drawing/mod_sheet_num"
                   (ts-vn "Một lần bấm: số tờ, khung, Draw No, tên, dòng Bước hàn, ghi chú dùng chung đều theo 3D") t) nil)
-      (ts-nut :bom2 "BomKt" (ts-vn "Kiểm tra BOM") '(ts-tools::ts-tab-mo "KTBOM" nil nil t) "SolidDesigner/Bom/bom_update"
-              (ts-vn "So bảng BOM với 3D và khung tên các tờ, chỉ xem, không sửa gì") t))
+      (ts-nut :kt2 "KiemTra2D" (ts-vn "Kiểm tra 2D") "ts_kiem_2d" "SolidDesigner/Bom/bom_update"
+              (ts-vn "Soát mọi tờ trước khi gửi: thiếu tờ, hình cũ hơn 3D, kích thước không khớp, lỗ chưa ghi, chữ đè nhau, BOM lệch, khung tên trống. Bấm dòng nào tờ đó mở ra") t)
+      (if (member :kt2 *ts-them*) nil (ts-nut :bom2 "BomKt" (ts-vn "Kiểm tra BOM") '(ts-tools::ts-tab-mo "KTBOM" nil nil t) "SolidDesigner/Bom/bom_update"
+              (ts-vn "So bảng BOM với 3D và khung tên các tờ, chỉ xem, không sửa gì") t)))
     (list "TKC_XUAT2" (ts-vn "4. Xuất file, lưu")
       (ts-nut :inpdf "XuatFile2D" (ts-vn "Xuất PDF, DXF") "ts_xuat_2d" "SolidDesigner/Print/print"
               (ts-vn "In PDF cả bản vẽ, theo cụm hoặc tờ tuỳ chọn, hoặc xuất từng tờ ra DXF") t)
@@ -525,6 +527,7 @@
   ;; duc lo, lap bulong la viec 3D: khong phu thuoc Annotation
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
+  (when (and (probe-file "@DIR@/ts_kt2.lsp") (or *ts-2d* (ts-2d-chay-p)) (member :ve *ts-them*)) (load "@DIR@/ts_kt2.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
   (when (probe-file "@DIR@/ts_tv.lsp") (load "@DIR@/ts_tv.lsp"))
   (cond (co (if (and (equal *ts-bc-3d* *ts-bo-cuc*) (or *ts-tab-gon* (not (member :khai *ts-them*)))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))

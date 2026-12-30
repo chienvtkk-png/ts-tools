@@ -1,3 +1,3 @@
-1.93
-f6042603d83e2ebf384a9438ab61441f1fbef232cfd5cb0b455d6a775b17356d
-Ban ve han tu ghi dong Buoc, so tu nhay theo 3D
+1.94
+e5283b2ca6a61c4859af6fd8148836347b7be3f62daad8e0bc29dc001c735409
+Them Kiem tra 2D. Dong Buoc han tu nhay khi chuyen sang ban ve

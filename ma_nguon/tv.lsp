@@ -22,7 +22,7 @@
   (let ((truoc (ts-tv-con)) (d (ts-tv-duoi f)))
     (setq *ts-tv-f* f *ts-nh-loi* "")
     (cond ((equal d "pkg") (ts-nh-do '(load_package *ts-tv-f*)))
-          ((equal d "bdl") (ts-goi "SD-LOAD-BUNDLE" *ts-tv-f*))
+          ((equal d "bdl") (ts-nh-do '(sd_load_bundle *ts-tv-f*)))
           (t (ts-nh-do '(step_import :filename *ts-tv-f*))))
     (remove-if #'(lambda (o) (member (sd-inq-obj-pathname o) truoc :test #'equal)) (ts-lu-tren))))
 

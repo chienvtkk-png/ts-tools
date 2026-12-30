@@ -761,6 +761,24 @@
         (ts-kt-tay-ghi) (ts-kt-san)
         (ts-kt-cap (reverse ds) nay)))
     (length ds)))
+;; chuyen tu 3D sang ban ve thi do ngay (gan nhu tuc thi), co so nao doi moi ghi lai. Trong su kien khong duoc goi lenh Creo nen phai qua bo dem
+(defun ts-buoc-chuyen (moi &rest r) r (when (equal moi "Annotation") (ts-goi "SD-PUT-BUFFER" "(ts-tools::ts-buoc-xem)")) nil)
+(defun ts-buoc-xem ()
+  (when (and (ts-2d-co) (sd-am-inq-curr-sheet))
+    (let ((*ts-kt-nho* (ts-kt-bang)) (khac nil))
+      (setq *ts-buoc-b* nil)
+      (ts-kt-read)
+      (dolist (sh (sd-am-inq-all-sheets))
+        (unless khac
+          (let ((b (ts-buoc sh)) (k (format nil "to ~A" (sd-am-inq-name sh))))
+            (unless (eq b :khong) (dolist (i '(0 1 2)) (unless (equal (or (nth i b) "") (or (ts-kt-tay k (nth i '("B1" "B2" "B3"))) "")) (setq khac t)))))))
+      (when khac (ts-goi "SD-PUT-BUFFER" "ts_buoc_cn complete"))))
+  nil)
+(sd-defdialog 'ts_buoc_cn :dialog-title (ts-vn "TKC Dòng Bước hàn") :toolbox-button nil
+  :variables `((INFO :title ,(ts-vn "Bấm OK để cập nhật dòng Bước hàn"))) :ok-action '(ts-buoc-lam-moi))
+(let ((e (if (find-package "EVENT") (find-symbol "*SD-SWITCH-APPLICATION-EVENT*" "EVENT") nil)))
+  (when (and e (boundp e) (null (get 'ts-buoc-chuyen 'nghe)))
+    (ts-goi "SD-SUBSCRIBE-EVENT" (symbol-value e) 'ts-buoc-chuyen) (setf (get 'ts-buoc-chuyen 'nghe) t)))
 (defun ts-so-dat-to (so l)       ; 3 dong Buoc va ghi chu dung chung cua 1 to
   (let* ((sh (ts-dk-to2 (format nil "~A" so))) (b (if sh (ts-buoc sh) :khong)))
     (unless (eq b :khong) (setq l (list (or (first b) "") (or (second b) "") (or (third b) "") (fourth l)))))
