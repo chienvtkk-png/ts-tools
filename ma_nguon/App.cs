@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.88.0.0")]
-[assembly: AssemblyFileVersion("1.88.0.0")]
+[assembly: AssemblyVersion("1.89.0.0")]
+[assembly: AssemblyFileVersion("1.89.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -577,7 +577,7 @@ public class Wizard : Form {
     dangLam=x[0]; BeginInvoke((MethodInvoker)delegate{ sai=null; try{ if(cay&&s==null) Say("Creo đã gửi yêu cầu nhưng phần mềm chưa đọc được dữ liệu. Hãy bấm lại nút trong Creo.",Color.Firebrick); else Lam(x,s); }catch(Exception e){ lastError=e.Message; Say("Không làm được: "+e.Message,Color.Firebrick); }
       dangLam=""; if(An){ if(sai!=null){ TopMost=true; MessageBox.Show(this,sai,App.Name); } if(x[0]!="CAPNHAT"&&!checking) Xong(); } }); return true; }
   static List<string> TopCua(Session s){ return s==null?new List<string>():s.Root.Kids.Where(k=>!k.Part).Concat(s.Root.Kids).Select(k=>k.Name).Take(1).ToList(); }
-  public static Action<CaiDatForm> ThuCD;
+  public static Action<CaiDatForm> ThuCD; public static Action<BulongForm> ThuBl;
   void CaiDat(string[] x,Session s){
     var tp=TopCua(s); Action<string> goi=v=>{ var y=new[]{v}; Lam2(y,null); };
     var l=new List<CaiDatForm.Muc>{
@@ -606,6 +606,7 @@ public class Wizard : Form {
       case "CAIDAT": CaiDat(x,s); break;
       case "KHUNG": OpenKhung(); break; case "XUAT": OpenXuat(false); break; case "XUAT2D": OpenXuat(true); break; case "THUVIEN": EditLib(); break; case "XULY": EditLib(1); break; case "MAUIN": using(var q=new MauInForm(Dir)) Hien(q); break; case "INPDF": InPdfMo(); break; case "KTBOM": using(var q=new KiemBomForm(ycTho)) Hien(q); break; case "CAY3D": case "CAY2D": CayMo(x[0]=="CAY3D",s); break; case "DANHSO": using(var q=new DanhSoForm(Dir,ycTho)){ if(ThuSo!=null) q.Shown+=delegate{ ThuSo(q); }; Hien(q); } break; case "QUYTAC": EditRules(); break; case "EXCEL": string f=ExcelCreo(s,x.Skip(2).ToList()); if(f!=null) try{ Process.Start(f); }catch(Exception e){ Say("Đã lưu danh sách nhưng không mở được Excel.\n"+f+"\n\n"+e.Message,Color.Firebrick); } break;
       case "DUAN": NoiLuu(TopCua(s),null,true); break;
+      case "BULONG": using(var bf=new BulongForm(P("bl_nho.txt"))){ if(ThuBl!=null) bf.Shown+=delegate{ ThuBl(bf); }; Hien(bf); if(bf.Lam=="DUNG") File.WriteAllText(P("bl_nho.txt"),bf.Chu(),new UTF8Encoding(false)); if(bf.Lam!=""&&giuTok!="") GiuLenh.Lenh(Dir,giuTok,bf.Lam=="KHO"?"(ts-tools::ts-bl-kho)":"ts_lap_bl"); } break;
       case "HESOK": Xuat.K.Load(P("he_so_k.txt")); using(var k=new HeSoKForm(Xuat.K,new string[0])){ Hien(k); if(k.Result!=null&&k.DialogResult==DialogResult.OK){ Xuat.K.L=k.Result; Xuat.K.Save(P("he_so_k.txt")); } } break;
       case "BANGREN": Xuat.R.Load(P("bang_ren.txt")); using(var b=new BangRenForm(Xuat.R)){ Hien(b); if(b.Result!=null&&b.DialogResult==DialogResult.OK){ Xuat.R.L=b.Result; Xuat.R.Save(P("bang_ren.txt")); } } break;
       case "CAPNHAT": if(An) TopMost=true; CheckUpdate(true); break; case "BAOLOI": if(An) TopMost=true; Report(); break; } }

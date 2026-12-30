@@ -369,7 +369,7 @@
       (ts-nut :dl "DucSuaLo" (ts-vn "Đục, sửa lỗ") "ts_duc_lo" "SolidDesigner/Machine/bore"
               (ts-vn "Bấm mặt để đục lỗ ren, hạ bậc, lỗ trơn, hạt đậu: một lỗ, hàng, lưới, 4 góc, vòng tròn. Bấm Sửa lỗ đã có để đổi cỡ, mọi lỗ giống nó đổi theo") t)
       (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
-              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Tự tính chiều dài theo lỗ ren bên dưới, kèm đệm và đai ốc") t))
+              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t))
     (list "TKC_KHAI" (ts-vn "2. Khai báo, đánh số")
       (ts-nut :khai "KhaiBaoMoi" (ts-vn "Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
               (ts-vn "Gán loại, tên, vật liệu, xử lý cho một chi tiết hoặc cả loạt. Bản vẽ 2D lấy từ đây") t)
