@@ -359,7 +359,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "188")
+(setq *ts-bo-cuc* "192")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -387,7 +387,9 @@
       (if (member :kt3 *ts-them*) nil (ts-nut :cay3 "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
               (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t))
       (ts-nut :bom3 "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
-              (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t))
+              (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t)
+      (ts-nut :khai "MoBomCay" (ts-vn "Cây theo BOM") '(ts-tools::ts-cay-mo-bom) "SolidDesigner/Drawlist/drawlist_browser_draw_only"
+              (ts-vn "Mở cây đúng như bảng BOM: xổ cụm lắp và nhóm, đóng gọn hàng mua ngoài và cụm hàn") t))
     (list "TKC_XUAT" (ts-vn "3. Xuất file, lưu")
       (ts-nut nil "XuatFile" (ts-vn "Xuất file") "ts_bom_cum" "SolidDesigner/Filing/save_step"
               (ts-vn "Danh sách chi tiết ra Excel, hoặc STEP, DXF cắt gửi gia công") t)
