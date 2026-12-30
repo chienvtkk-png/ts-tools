@@ -75,6 +75,7 @@ public class InPdfForm : Form, IBan {
     int n=0; for(int i=0;i<viec.Count;i++) if(InPdf.Du(Tam(i))) n++; if(n!=daCo){ daCo=n; tien=DateTime.UtcNow; } double lau=(DateTime.UtcNow-tien).TotalSeconds;
     if(kq==null){ string s=null; try{ if(File.Exists(P("in_kq.txt"))) s=Session.Decode(File.ReadAllBytes(P("in_kq.txt"))); }catch(IOException){ } if(s!=null&&s.TrimEnd().EndsWith("HET")&&s.StartsWith(id+"\t")){ kq=s.Split('\n').Select(x=>x.TrimEnd('\r')).ToArray(); hetLuc=DateTime.UtcNow; } }
     if(kq==null){ bool nhan=!File.Exists(P("in_viec.txt")); if(!nhan&&(gui==0||gui==-1||lau>15)){ try{ File.Delete(P("in_viec.txt")); }catch(IOException){ } Dung(gui==0||gui==-1?"Chưa gửi được sang Creo. Hãy mở bản vẽ trong Annotation rồi bấm lại.":"Creo chưa nhận lệnh. Hãy đóng các hộp thoại đang mở trong Creo rồi bấm lại."); return; }
+      if(nhan&&lau>180){ Dung("Creo không in tiếp đã 3 phút ("+n+"/"+viec.Count+" tờ). Hãy đóng các thông báo trong Creo rồi bấm In PDF lại."); return; }
       if(!dong){ tt.ForeColor=Ui.Grey; tt.Text=nhan?"Creo đang in "+n+"/"+viec.Count+" tờ…"+(lau>60?" Tờ này lâu hơn bình thường. Nếu Creo đang hiện thông báo thì hãy đóng thông báo đó.":""):"Đang gửi sang Creo…"; } return; }
     var d0=kq[0].Split('\t'); string tr=d0.Length>1?d0[1]:""; if(tr=="HUY"){ Dung("Đã huỷ, chưa tạo file PDF nào."); return; }
     if(n<viec.Count&&(DateTime.UtcNow-hetLuc).TotalSeconds<15&&(n>0||lau<8)){ if(!dong) tt.Text="Đang chờ Creo ghi xong file "+n+"/"+viec.Count+"…"; return; }

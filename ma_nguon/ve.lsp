@@ -354,6 +354,19 @@
       (let* ((x (eq truc :x)) (v (if x (first l) (second l))) (w (if x (third l) (fourth l))) (dai (abs (if x (- (fourth l) (second l)) (- (third l) (first l))))))
         (when (and (< (abs (- v w)) 0.01) (> dai (* 0.33 a2)) (> (- v (first d)) 4) (> (- (second d) v) 1)) (setq r (ts-ve-them r v nil)))))
     (if (< (length r) 3) (sort r #'(lambda (a b) (< (first a) (first b)))) nil)))
+;; chieu day vach cua tam gap, thep hop: net dai (tren 0.6 hinh) cach mep khong qua 6 mm. Tra ve vi tri net, nil neu khong co
+(defun ts-ve-vach-tim (ls truc d dai0 s)
+  (let ((r nil) (x (eq truc :x)))
+    (dolist (l ls)
+      (let* ((v (if x (first l) (second l))) (w (if x (third l) (fourth l))) (dai (abs (if x (- (fourth l) (second l)) (- (third l) (first l))))) (k (- v (first d))))
+        (when (and (< (abs (- v w)) 0.01) (> dai (* 0.6 dai0)) (> k (* 0.3 s)) (<= k (* 6.01 s)) (< (* 4 k) (- (second d) (first d))) (or (null r) (< v r))) (setq r v))))
+    r))
+(defun ts-ve-vach (ls h s)       ; o hinh canh: ghi duoi hinh
+  (let* ((dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)) (v (if (and dx dy) (ts-ve-vach-tim ls :x dx (- (second dy) (first dy)) s) nil)) (p1 (if v (ts-ve-mep ls :x (first dx)) nil)) (p2 (if v (ts-ve-mep ls :x v) nil)))
+    (if (and p1 p2) (progn (ts-ve-don :x (first dx) v p1 p2 (second h) (second h) (- (second h) 9) s -1) t) nil)))
+(defun ts-ve-vach-ngang (ls h s) ; o hinh bang: ghi ben trai hinh
+  (let* ((dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)) (v (if (and dx dy) (ts-ve-vach-tim ls :y dy (- (second dx) (first dx)) s) nil)) (p1 (if v (ts-ve-mep ls :y (first dy)) nil)) (p2 (if v (ts-ve-mep ls :y v) nil)))
+    (if (and p1 p2) (progn (ts-ve-don :y (first dy) v p1 p2 (first h) (first h) (- (first h) 9) s -1) t) nil)))
 ;; ghi vi tri va kich thuoc bao cho mot hinh. bao: (:x :y) chieu nao can ghi kich thuoc bao; phia-x phia-y: phia chinh cua hinh do
 (defun ts-ve-hinh-ghi (ls cs h s bao)
   (let* ((loai (ts-ve-loai-lo cs)) (dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)))
@@ -541,7 +554,8 @@
           (when cc (ts-ve-lo cc (cung hc) s hc (eighth x) lc))
           (when ct2 (ts-ve-lo ct2 (cung ht) s ht (ninth x) lt))
           (ts-ve-hat-ghi hs ps hf s ls) (ts-ve-hat-ghi hcc pc hc s lc) (ts-ve-hat-ghi htt pt ht s lt)
-          (ts-ve-goc ls (remove-if #'(lambda (a) (member a bo :test #'eq)) as) cs s hf))))))
+          (ts-ve-goc ls (remove-if #'(lambda (a) (member a bo :test #'eq)) as) cs s hf)
+          (unless pc (or (ts-ve-vach lc hc s) (if pt nil (ts-ve-vach-ngang lt ht s)))))))))
 
 ;; ---- dat hinh
 (defun ts-ve-hinh (loai x y)     ; tra ve hinh vua dat (doi tuong), nil neu khong duoc

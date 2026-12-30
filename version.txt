@@ -1,3 +1,3 @@
-1.83
-1ece1b3a8acfe1adb416d90c66b8b803181026912ec25c54193c07219afd5b5e
-Gop nut: moi tab con 10 nut. Lap BOM tu tao ban tong cho cum moi. Sua Bang lo, khung ten cum moi, hinh de len khung ten, tao to cho chi tiet trong cum con
+1.84
+8f6678ffbfeaaf6102c10812a3ed591e875b7c6d606ff7d01967ae1cc0856554
+Tu ghi chieu day vach cho tam gap va thep hop; in PDF tu dung va bao neu Creo khong tra loi
