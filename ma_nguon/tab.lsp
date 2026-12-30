@@ -346,6 +346,12 @@
 (defun ts-nut-du-an ()
   (list "DuAn" (ts-vn "Thư mục dự án") '(ts-tools::ts-tab-mo "DUAN" :neu-co) "SolidDesigner/Filing/load_sd"
         (ts-vn "Chọn thư mục lưu Excel, STEP, DXF, PDF của model này") nil))
+(defun ts-nut-luu ()
+  (list "LuuMoi" (ts-vn "Lưu bản mới") "ts_luu_moi complete" "SolidDesigner/Filing/save_sd"
+        (ts-vn "Lưu cả 3D và bản vẽ 2D vào đúng thư mục cũ, tên nối số tiếp theo, không ghi đè và không hỏi lại") t))
+(defun ts-nut-luu-cho ()
+  (list "LuuCho" (ts-vn "Đổi chỗ lưu") "ts_luu_cho" "SolidDesigner/Filing/load_sd"
+        (ts-vn "Đổi thư mục hoặc tên file của nút Lưu bản mới") nil))
 (defun ts-nut-chung ()           ; hai nut cuoi, ben nao cung co
   (list (list "CapNhat" (ts-vn "Cập nhật phần mềm") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/ModelManager/reload"
               (ts-vn "Kiểm tra và cài bản mới") nil)
@@ -405,11 +411,13 @@
                (ts-vn "Xếp chi tiết hoặc cả cụm vào Gia công, Kết cấu hoặc Mua ngoài") nil))
          (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/Bom/bom_settings"
                (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil)))
-   (list "TKC_DS" (ts-vn "Xuất file")
+   (remove nil (list "TKC_DS" (ts-vn "Xuất file")
+         (when (member :luu *ts-them*) (ts-nut-luu))
          (ts-nut-excel)
          (ts-nut-xuat)
          (list "ExcelCum" (ts-vn "Excel theo cụm") "ts_bom_cum" "SolidDesigner/Bom/am_bom_draw"
-               (ts-vn "Chọn cụm trên 3D rồi xuất danh sách ra Excel") nil))
+               (ts-vn "Chọn cụm trên 3D rồi xuất danh sách ra Excel") nil)
+         (when (member :luu *ts-them*) (ts-nut-luu-cho))))
    (append
     (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-du-an)
           (list "QuyTac" (ts-vn "Quy tắc phân loại") '(ts-tools::ts-tab-mo "QUYTAC" nil) "SolidDesigner/Settings/browser_settings"
@@ -445,6 +453,7 @@
               (when (member :inpdf *ts-them*)
                 (list "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
                       (ts-vn "In cả bản vẽ, theo cụm hoặc tờ tuỳ chọn. Màu in cũng nằm ở đây") t))
+              (when (member :luu *ts-them*) (ts-nut-luu))
               (ts-nho (ts-nut-dxf-2d))
               (when (member :khung2d *ts-them*)
                 (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
@@ -571,6 +580,7 @@
   ;; duc lo, lap bulong la viec 3D: khong phu thuoc Annotation
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
+  (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
   (cond (co (if (or *ts-tab-gon* (not (member :khai *ts-them*))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
               ;; tab cu con nut trung voi Khai bao: dung lai tab mot lan
               (progn (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal)) (ts-tab-tao)))
