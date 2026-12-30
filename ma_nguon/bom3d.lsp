@@ -457,7 +457,7 @@
     (NOI :value-type :part :multiple-items t :modifies nil :initial-value nil :initial-optional t
          :persistent-highlight t :color 16711935 :title ,(ts-vn "Đang làm nổi"))
     (MO_BANG :push-action (ts-b3-hien) :title ,(ts-vn "Hiện bảng"))
-    (MO_CAY :push-action (ts-goi "SD-PUT-BUFFER" "cancel (ts-tools::ts-cay-mo-bom)") :title ,(ts-vn "Mở cây theo BOM"))
+    (MO_CAY :push-action (ts-goi "SD-PUT-BUFFER" "cancel (ts-tools::ts-cay-mo-bom)") :title ,(ts-vn "Cây theo BOM"))
     (KHI :range (("NOI" :label ,(ts-vn "Đóng, không ẩn gì"))
                  ("CHI" :label ,(ts-vn "Chỉ hiện các chi tiết đang nổi"))
                  ("HET" :label ,(ts-vn "Hiện lại như cũ")))

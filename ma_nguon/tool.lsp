@@ -57,18 +57,24 @@
   (let ((s (sd-inq-item-attribute p "TKC_SO" :SO :attachment :contents)) (l (sd-inq-item-attribute p "TKC_BOM" :LOAI :attachment :contents)))
     (if (or (member l '("GC" "KC") :test #'equal) (and (stringp s) (> (length s) 0) (not (member l '("MN" "SP") :test #'equal)))) "1" "")))
 
+;; So ban ve va ma, ten cum tong da danh so ben 3D
+(defun ts-dmp-tt (o ten muc)
+  (let ((m (sd-inq-item-attribute o ten muc :attachment :contents))) (if (stringp m) (substitute #\Space #\Tab m) "")))
+
 ;; Moi dong: A/P <tab> cap <tab> ten <tab> ma noi dung
 ;; [<tab> vat lieu <tab> ty trong <tab> loai <tab> xu ly vat lieu <tab> xu ly be mat <tab> tu lam]
 (defun ts-dump (s obj depth)
   (if (sd-inq-part-p obj)
-      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~A~A~A~A~A~A~%" *ts-tab* depth *ts-tab*
+      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~A~A~A~A~A~A~A~A~%" *ts-tab* depth *ts-tab*
               (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj)
               *ts-tab* (ts-mat obj) *ts-tab* (ts-dens obj)
               *ts-tab* (ts-kind obj)
-              *ts-tab* (ts-xl obj :NHIET) *ts-tab* (ts-xl obj :BEMAT) *ts-tab* (ts-lam obj))
+              *ts-tab* (ts-xl obj :NHIET) *ts-tab* (ts-xl obj :BEMAT) *ts-tab* (ts-lam obj) *ts-tab* (ts-dmp-tt obj "TKC_SO" :SO))
     (progn
-      (format s "A~A~D~A~A~A~A~%" *ts-tab* depth *ts-tab*
-              (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj))
+      (format s "A~A~D~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~A~%" *ts-tab* depth *ts-tab*
+              (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj)
+              *ts-tab* *ts-tab* *ts-tab* *ts-tab* *ts-tab* *ts-tab* *ts-tab* (ts-dmp-tt obj "TKC_SO" :SO)
+              *ts-tab* (ts-dmp-tt obj "TKC_GOC" :MA) *ts-tab* (ts-dmp-tt obj "TKC_GOC" :TEN))
       (dolist (child (sd-inq-obj-children obj))
         (when (ts-keep-p child)
           (ts-dump s child (+ depth 1)))))))

@@ -2,15 +2,15 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.84.0.0")]
-[assembly: AssemblyFileVersion("1.84.0.0")]
+[assembly: AssemblyVersion("1.85.0.0")]
+[assembly: AssemblyFileVersion("1.85.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
   public static string Full{ get{ return Name+" v"+Wizard.V(Updater.Current); } }
 }
 
-public class Node { public string Sys2="", Treat="", Fin=""; public bool Nhap, Lam; public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
+public class Node { public string So="", MaG="", TenG=""; public string Sys2="", Treat="", Fin=""; public bool Nhap, Lam; public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
   public string Id, Label; public DateTime Time; public Node Root=new Node();
   public int Count(bool part){ return Cnt(Root,part); }
@@ -29,7 +29,7 @@ public class Session {
       if(f[0]=="HET"){ foreach(var t in s.Root.Kids) MoNhap(t); Sort(s.Root); return s; }
       if(f.Length<3||!int.TryParse(f[1],out d)||d<0||d>=stack.Count) continue;
       stack.RemoveRange(d+1,stack.Count-d-1); var up=stack[d];
-      var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Kind=f.Length>6?f[6]:"",Treat=f.Length>7?f[7]:"",Fin=f.Length>8?f[8]:"",Lam=f.Length>9&&f[9]=="1",Key=up.Key+"/"+f[2]};
+      var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Kind=f.Length>6?f[6]:"",Treat=f.Length>7?f[7]:"",Fin=f.Length>8?f[8]:"",Lam=f.Length>9&&f[9]=="1",So=f.Length>10?f[10]:"",MaG=f.Length>11?f[11].Trim():"",TenG=f.Length>12?f[12].Trim():"",Key=up.Key+"/"+f[2]};
       up.Kids.Add(n); if(!n.Part) stack.Add(n);
     }
     return null;
@@ -452,10 +452,17 @@ public class Wizard : Form {
   void OpenKhung(){ try{ NapXuLy(); KhungForm.Ky=XL.Ky.ToList(); using(var f=MakeKhung()){ if(f==null) Say("Model này không có chi tiết nào để ra bản vẽ hoặc gửi gia công. Nếu tool xếp nhầm, hãy bấm Phân loại trong Creo rồi chọn Gia công.",Color.Firebrick); else { Hien(f); bool m=false; foreach(var n in new[]{f.Des.Text,f.Chk.Text,f.App_.Text}) if(n.Trim().Length>1) m|=XuLy.Them(XL.Ky,n); if(m) LuuXuLy(); } } }catch(Exception e){ lastError=e.Message; Say("Không mở được khung tên: "+e.Message,Color.Firebrick); } }
   // --- Xuat STEP / DXF gui gia cong
   void DelTmp(string d){ try{ if(Directory.Exists(d)){ foreach(var f in Directory.GetFiles(d,"*.*").Where(x=>x.EndsWith(".stp")||x.EndsWith(".dxf"))) File.Delete(f); if(Directory.GetFileSystemEntries(d).Length==0) Directory.Delete(d); } }catch(Exception e){ lastError=e.Message; } }
+  // Cum tong da danh so ben 3D chua cum nay; null neu chua danh so
+  static Node Goc3D(KMay m,KCum c){ return m.Asm.Where(a=>a.MaG!=""&&(a==c.N||Asms(a).Contains(c.N))).LastOrDefault(); }
+  // 3D la goc: dong nao da co so luu trong 3D thi lay ma theo do, giong het khung ten ban ve
+  static void So3D(KMay m,KCum c,List<XRow> l){
+    var g=Goc3D(m,c); if(g==null) return; var so=new Dictionary<string,string>(); foreach(var k in Asms(g).Concat(Gom.Parts(g))) if(DanhSo.Dang(k.So)) so[k.Sys]=k.So; so[g.Sys]="1";
+    foreach(var x in l){ string s; if(!so.TryGetValue(x.R.Bth&&x.R.Par!=null?x.R.Par.Sys:x.R.Sys,out s)) continue; x.Ma=g.MaG+DanhSo.Duoi(s)+(x.R.Bth?"(BTH)":""); if(g.TenG!="") x.Ten=(g.TenG+DanhSo.Duoi(s).Replace('-',' ')+(x.R.Bth?" (BTH)":"")); x.R.Ma=x.Ma; x.R.Rev=""; }
+  }
   public List<XRow> XuatRows(KMay m,KCum c){
     var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); int bo; if(!int.TryParse(cu[2],out bo)||bo<1) bo=1; bool all=v[1]=="M"; int qc; m.Count.TryGetValue(c.N.Sys,out qc); string ma=v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1];
     var l=new List<XRow>{new XRow{On=false,Ma=ma,Ten=cu[0],R=new KRow{Sys=c.N.Sys,Creo="Cả cụm: "+KhungStore.Clean(c.N.Name),Ma=ma,Rev=ma==""?"":"R0",Asm=true,Qty=all?Math.Max(1,qc):bo}}};
-    foreach(var r in KhungRows(m,c)){ if(r.Flat||r.Sys==c.N.Sys) continue; r.Qty=all?r.All:r.Qty*bo; l.Add(new XRow{R=r,Ma=r.Ma,Ten=r.Ten,HasStep=!r.Bth}); }
+    foreach(var r in KhungRows(m,c)){ if(r.Flat||r.Sys==c.N.Sys) continue; r.Qty=all?r.All:r.Qty*bo; l.Add(new XRow{R=r,Ma=r.Ma,Ten=r.Ten,HasStep=!r.Bth}); } So3D(m,c,l);
     // ket cau: chi tiet xep KC; cum han la ket cau khi moi chi tiet tu lam ben trong deu la KC
     var on=new HashSet<string>(); Keys2(c.N,on); var kc=new HashSet<string>(KhungBom(c.N,on,"KC").SelectMany(b=>b.Ids)); var gc=new HashSet<string>(KhungBom(c.N,on).SelectMany(b=>b.Ids)); gc.ExceptWith(kc); var theo=new Dictionary<string,bool>(); foreach(var a in Asms(c.N)){ var p=Gom.Parts(a).Select(Bom.Id).ToList(); theo[a.Sys]=p.Any(kc.Contains)&&!p.Any(gc.Contains); }
     var idp=new Dictionary<string,string>(); foreach(var p in Gom.Parts(c.N)) idp[p.Sys]=Bom.Id(p); foreach(var x in l.Skip(1)){ var r=x.R.Bth&&x.R.Par!=null?x.R.Par:x.R; bool b; string d; x.Kc=r.Asm?theo.TryGetValue(r.Sys,out b)&&b:idp.TryGetValue(r.Sys,out d)&&kc.Contains(d); } return l;
@@ -465,7 +472,7 @@ public class Wizard : Form {
   static string HetFile(string f){ try{ if(!File.Exists(f)) return null; string t=Session.Decode(File.ReadAllBytes(f)); return t.TrimEnd().EndsWith("HET")?t:null; }catch(IOException){ return null; } }
   public XuatForm MakeXuat(){
     var l=KhungData(); if(l.Count==0) return null; try{ Xuat.K.Load(P("he_so_k.txt")); Xuat.R.Load(P("bang_ren.txt")); }catch(Exception e){ lastError=e.Message; } string dest=""; try{ if(File.Exists(P("xuat_vao.txt"))) dest=Session.Decode(File.ReadAllBytes(P("xuat_vao.txt"))).Trim(); }catch(Exception e){ lastError=e.Message; } if(dest=="") dest=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Gui gia cong");
-    var xf=new XuatForm(l,XuatRows,dest,(m,c)=>{ var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); return (v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]+" ")+(cu[0]==""?KhungStore.Clean(c.N.Name):cu[0]); },
+    var xf=new XuatForm(l,XuatRows,dest,(m,c)=>{ var g3=Goc3D(m,c); if(g3!=null&&(g3==c.N||DanhSo.Dang(c.N.So))) return g3.MaG+(g3==c.N?"":DanhSo.Duoi(c.N.So))+" "+KhungStore.Clean(c.N==g3&&g3.TenG!=""?g3.TenG:c.N.Name); var v=Khung.MayOf(m.Top); var cu=Khung.CumOf(c.N); return (v[2]==""||cu[1]==""?"":v[2]+"-"+cu[1]+" ")+(cu[0]==""?KhungStore.Clean(c.N.Name):cu[0]); },
       j=>{ Del(XF("kqxuat_",j)); Del(XF("renxuat_",j)); DelTmp(XTmp(j)); Directory.CreateDirectory(XTmp(j)); File.WriteAllText(XF("xuat_",j),Xuat.JobText(j),new UTF8Encoding(false)); return XuatCmd; },
       j=>HetFile(XF("kqxuat_",j)),j=>HetFile(XF("renxuat_",j)),
       XTmp,d=>{ try{ File.WriteAllText(P("xuat_vao.txt"),d,new UTF8Encoding(false)); }catch(Exception e){ lastError=e.Message; } },()=>Xuat.K.Save(P("he_so_k.txt")),()=>Xuat.R.Save(P("bang_ren.txt"))); if(!KhongHoi) xf.TheoDuAn(m=>{ string e; return DuCua(new[]{m.Top},"Gui gia cong",out e); },m=>NoiLuu(new List<string>{m.Top},"Gui gia cong",true)); xf.NoiChua(ChuaLoai,XepGC); if(chiPhien&&coVe>=0) xf.ChonTheo(toVe.Select(z=>z[1]).ToList(),toVe.Count); return xf;
