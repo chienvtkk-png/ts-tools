@@ -227,7 +227,12 @@
           (setq line (read-line s nil nil))
           (when (null line) (return))
           (setq f (ts-tach (string-right-trim (list (code-char 13)) line)))
-          (when (= (length f) 8) (push f (gethash (third f) *ts-bv-bang*))))))))
+          (when (= (length f) 8) (push f (gethash (third f) *ts-bv-bang*))))))
+    ;; to dang mo trong Creo nay ma chua kip ghi vao file
+    (when (and (fboundp 'ts-kt-owner0) (find-symbol "SD-AM-INQ-ALL-SHEETS" "OLI") (fboundp (find-symbol "SD-AM-INQ-ALL-SHEETS" "OLI")))
+      (dolist (s (ts-goi "SD-AM-INQ-ALL-SHEETS"))
+        (let* ((o (funcall 'ts-kt-owner0 s)) (id (if o (sd-inq-obj-contents-sysid o) nil)))
+          (when (and id (null (gethash id *ts-bv-bang*))) (push (list (ts-vn "đang mở") (format nil "~A" (ts-goi "SD-AM-INQ-NAME" s)) id) (gethash id *ts-bv-bang*))))))))
 (defun ts-bv-cua (o)
   (let ((l (reverse (gethash (sd-inq-obj-contents-sysid o) *ts-bv-bang*))) (s ""))
     (if (null l) (ts-vn "Chưa có")

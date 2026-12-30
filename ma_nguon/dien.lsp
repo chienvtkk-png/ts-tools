@@ -445,7 +445,8 @@
            :after-input (progn (setq t_tre (ts-dk-sua to_ve 7 t_tre)) (setq t_kq (ts-dk-kq to_ve))))
     (T_FIN :range (("-" :label "-")) :initial-value "-" :title "Finish"
            :after-input (progn (setq t_fin (ts-dk-sua to_ve 8 t_fin)) (setq t_kq (ts-dk-kq to_ve))))
-    (T_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Tờ này")))
+    (T_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Tờ này"))
+    (T_KHUNG :push-action (ts-goi "SD-PUT-BUFFER" "ts_thay_khung") :title ,(ts-vn "Đổi khung khác")))
   :after-initialization
   '(progn
      (ts-dk-dau)

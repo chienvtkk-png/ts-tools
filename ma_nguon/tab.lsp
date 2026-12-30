@@ -277,6 +277,9 @@
       (cond ((equal (third v) "BAT")
              (setq *ts-giu-so* (second v) *ts-giu-on* nil *ts-giu-cho* t)
              (ts-goi "SD-PUT-BUFFER" "ts_giu"))
+            ((equal (third v) "LENH")
+             (setq *ts-giu-tok* nil)
+             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
             (*ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))))
     nil))
 (sd-defdialog 'ts_giu
@@ -317,168 +320,114 @@
                (ts-goi "SD-SHELL-EXECUTE" "open" exe nil nil 5)))))))
 
 (sd-defdialog 'ts_bom_cum
-  :dialog-title (ts-vn "TKC Excel theo cụm")
+  :dialog-title (ts-vn "TKC Xuất Excel")
   :toolbox-button nil
   :variables
-  `((CUM :value-type :assembly :multiple-items t :modifies nil :initial-value nil
+  `((CUM :value-type :assembly :multiple-items t :modifies nil :initial-value nil :initial-optional t
          :title ,(ts-vn "Cụm")
-         :prompt-text ,(ts-vn "Bấm chọn các cụm cần lấy danh sách")))
+         :prompt-text ,(ts-vn "Bấm OK luôn để xuất cả máy, hoặc bấm chọn vài cụm rồi OK"))
+    (INFO :title ,(ts-vn "Để trống: cả máy")))
+  :prompt-variable 'cum
   :ok-action
   '(ts-tab-mo "EXCEL" t cum))
 
 ;; ---------------------------------------------------------------- tab
 ;; moi nhom: (ma ten nut...), moi nut: (ma ten lenh hinh mo-ta to?)
-(defun ts-nut-khung ()
-  (list "KhungTen" (ts-vn "Khung tên 2D") '(ts-tools::ts-tab-mo "KHUNG" t nil t) "Annotation/Drawing/modify_frametype"
-        (ts-vn "Đặt mã bản vẽ và điền khung tên") t))
-(defun ts-nut-xuat ()
-  (list "Xuat" (ts-vn "Xuất STEP, DXF cắt") '(ts-tools::ts-tab-mo "XUAT") "SolidDesigner/Filing/save_step"
-        (ts-vn "Xuất file gửi gia công theo cụm, có trải tấm") t))
-(defun ts-nut-dxf-2d ()
-  (list "XuatDxf2D" (ts-vn "Xuất DXF bản vẽ") '(ts-tools::ts-tab-mo "XUAT2D" t nil t) "Annotation/Filing/save_drawing"
-        (ts-vn "Xuất từng tờ bản vẽ ra DXF, tên file theo Draw No") t))
-(defun ts-nut-excel ()
-  (list "ExcelMay" (ts-vn "Excel cả máy") '(ts-tools::ts-tab-mo "EXCEL") "SolidDesigner/Bom/am_bom_table"
-        (ts-vn "Xuất danh sách chi tiết của cả model ra Excel") t))
-(defun ts-nut-thu-vien (ma)
-  (list ma (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "THUVIEN" nil) "SheetAdvisor/material"
-        (ts-vn "Tự thêm, sửa, bỏ bớt vật liệu, xử lý vật liệu, xử lý bề mặt, người ký") t))
-(defun ts-nut-du-an ()
-  (list "DuAn" (ts-vn "Thư mục dự án") '(ts-tools::ts-tab-mo "DUAN" :neu-co) "SolidDesigner/Filing/load_sd"
-        (ts-vn "Chọn thư mục lưu Excel, STEP, DXF, PDF của model này") nil))
+(defun ts-nut (co ma ten lenh hinh mo to) ; co = phan them can co, nil thi luon hien
+  (if (or (null co) (member co *ts-them*)) (list ma ten lenh hinh mo to) nil))
 (defun ts-nut-luu ()
-  (list "LuuMoi" (ts-vn "Lưu bản mới") "ts_luu_moi complete" "SolidDesigner/Filing/save_sd"
-        (ts-vn "Lưu cả 3D và bản vẽ 2D vào đúng thư mục cũ, tên nối số tiếp theo, không ghi đè và không hỏi lại") t))
-(defun ts-nut-luu-cho ()
-  (list "LuuCho" (ts-vn "Đổi chỗ lưu") "ts_luu_cho" "SolidDesigner/Filing/load_sd"
-        (ts-vn "Đổi thư mục hoặc tên file của nút Lưu bản mới") nil))
-(defun ts-nut-chung ()           ; hai nut cuoi, ben nao cung co
-  (list (list "CapNhat" (ts-vn "Cập nhật phần mềm") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/ModelManager/reload"
-              (ts-vn "Kiểm tra và cài bản mới") nil)
-        (list "BaoLoi" (ts-vn "Tôi gặp lỗi") '(ts-tools::ts-tab-mo "BAOLOI" nil) "SolidDesigner/Help/help"
-              (ts-vn "Sao chép thông tin để gửi hỗ trợ") nil)))
+  (ts-nut :luu "LuuMoi" (ts-vn "Lưu bản mới") "ts_luu_moi complete" "SolidDesigner/Filing/save_sd"
+          (ts-vn "Lưu cả 3D và bản vẽ 2D vào đúng thư mục cũ, tên nối số tiếp theo, không ghi đè và không hỏi lại") t))
+;; nhom cuoi, ben nao cung giong nhau. Moi thiet lap gom vao cua so Thu vien
+(defun ts-nhom-thu-vien (ma)
+  (list ma (ts-vn "Thư viện")
+        (ts-nut nil "ThuVienChung" (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co) "SheetAdvisor/material"
+                (ts-vn "Vật liệu, xử lý, người ký, mẫu nhôm, quy tắc phân loại, bảng ren, hệ số K, màu in, thư mục lưu") t)
+        (ts-nut nil "CapNhat" (ts-vn "Cập nhật phần mềm") '(ts-tools::ts-tab-mo "CAPNHAT" nil) "SolidDesigner/ModelManager/reload"
+                (ts-vn "Kiểm tra và cài bản mới") nil)
+        (ts-nut nil "BaoLoi" (ts-vn "Tôi gặp lỗi") '(ts-tools::ts-tab-mo "BAOLOI" nil) "SolidDesigner/Help/help"
+                (ts-vn "Sao chép thông tin để gửi hỗ trợ") nil)))
+(defun ts-nhom-gon (g) (if (cddr (remove nil g)) (remove nil g) nil)) ; bo nut khong co, bo nhom rong
 
-;; 3D: viec lam tren model. 2D: viec lam tren ban ve. Cac thiet lap nam thang tren tab
+;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
+(defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
+(setq *ts-bo-cuc* "180")
+(defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
-  (list
-   ;; nut cua phan them chi co khi phan do da nap duoc
-   (remove nil
-    (list "TKC_VL" (ts-vn "Làm trên 3D")
-         (when (member :khai *ts-them*)
-           (list "KhaiBao" (ts-vn "1. Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
-               (ts-vn "Khai báo ngay trên cây 3D: loại, tên, vật liệu, xử lý. Bản vẽ 2D lấy từ đây") t))
-         (when (and (member :tt *ts-them*) (not (member :khai *ts-them*)))
-           (list "ThongTin" (ts-vn "Bảng chi tiết") "ts_thong_tin" "SolidDesigner/Measure/meas_part_mass_prop"
-               (ts-vn "Bấm vào chi tiết để xem và sửa loại, vật liệu, xử lý, xem đã có bản vẽ chưa") t))
-         (unless (member :khai *ts-them*) (list "GanVatLieu" (ts-vn "Gán thuộc tính") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
-               (ts-vn "Chọn nhiều chi tiết hoặc cả cụm rồi gán loại, vật liệu, xử lý một lần") t))
-         (when (member :cay3 *ts-them*)
-           (list "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
-               (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t))
-         (when (member :bom3 *ts-them*)
-           (list "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
-               (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t))
-         (when (member :dl *ts-them*)
-           (list "DucLo" (ts-vn "Đục lỗ") "ts_duc_lo" "SolidDesigner/Machine/bore"
-               (ts-vn "Bấm mặt, chọn lỗ ren, hạ bậc bulong, lỗ trơn hoặc hạt đậu, đặt một lỗ, cả hàng, lưới, 4 góc, vòng tròn hoặc theo toạ độ") t))
-         (when (member :sl *ts-them*)
-           (list "SuaLo" (ts-vn "Sửa lỗ") "ts_sua_lo" "SolidDesigner/Machine/mill"
-               (ts-vn "Bấm một lỗ, đổi loại, cỡ hoặc chiều sâu. Mọi lỗ giống nó đổi theo") t))
-         (when (member :bl *ts-them*)
-           (list "LapBl" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
-               (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Tự tính chiều dài theo lỗ ren bên dưới, kèm đệm và đai ốc") t))
-         (when (member :nhom *ts-them*)
-           (list "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
-               (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy") t))
-         (when (member :nhom *ts-them*)
-           (list "NhomThem" (ts-vn "Thêm mẫu nhôm") "ts_nhom_them" "SolidDesigner/Create_2d/cross_section"
-               (ts-vn "Bấm một thanh nhôm có sẵn trên 3D để lưu biên dạng vào thư viện") nil))
-         (when (and (member :cum *ts-them*) (not (member :khai *ts-them*)))
-           (list "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
-               (ts-vn "Bấm vào từng cụm để chọn lắp ráp, chỉ hàn hay hàn rồi gia công") nil))
-         (when (member :tim *ts-them*)
-           (list "TimVatLieu" (ts-vn "Tìm vật liệu") "ts_tim_vl" "SolidDesigner/Drawlist/drawlist_browser_draw_only"
-               (ts-vn "Làm nổi trên 3D các chi tiết cùng vật liệu, cùng xử lý hoặc chưa gán") nil))
-         (when (member :cay *ts-them*)
-           (list "CayVatLieu" (ts-vn "Cột trên cây") '(ts-tools::ts-cay-doi) "SolidDesigner/View/structure_browser"
-               (ts-vn "Hiện hoặc ẩn các cột khai báo trong cây cấu trúc của Creo") nil))
-         (when (member :khai *ts-them*)
-           (list "MoBom" (ts-vn "Mở cây theo BOM") '(ts-tools::ts-cay-mo-bom) "SolidDesigner/Drawlist/drawlist_browser_draw_only"
-               (ts-vn "Cây 3D chỉ mở những dòng sẽ vào BOM trên bản vẽ. Thiết bị mua và cụm để gọn thì đóng lại") nil))
-         (list "XoaVatLieu" (ts-vn "Xoá vật liệu") "ts_xoa_vl" "SolidDesigner/Delete/delete_part"
-               (ts-vn "Xoá vật liệu và xử lý của các chi tiết đã chọn") nil)
-         (unless (member :khai *ts-them*) (list "PhanLoai" (ts-vn "Phân loại") "ts_phan_loai" "SolidDesigner/Bom/bom_numbers"
-               (ts-vn "Xếp chi tiết hoặc cả cụm vào Gia công, Kết cấu hoặc Mua ngoài") nil))
-         (list "DanhSach" (ts-vn "Xem danh sách") '(ts-tools::ts-tab-mo "MO") "SolidDesigner/Bom/bom_settings"
-               (ts-vn "Mở cửa sổ danh sách để xem và sửa hàng loạt") nil)))
-   (remove nil (list "TKC_DS" (ts-vn "Xuất file")
-         (when (member :luu *ts-them*) (ts-nut-luu))
-         (ts-nut-excel)
-         (ts-nut-xuat)
-         (list "ExcelCum" (ts-vn "Excel theo cụm") "ts_bom_cum" "SolidDesigner/Bom/am_bom_draw"
-               (ts-vn "Chọn cụm trên 3D rồi xuất danh sách ra Excel") nil)
-         (when (member :luu *ts-them*) (ts-nut-luu-cho))))
-   (append
-    (list "TKC_TL" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-du-an)
-          (list "QuyTac" (ts-vn "Quy tắc phân loại") '(ts-tools::ts-tab-mo "QUYTAC" nil) "SolidDesigner/Settings/browser_settings"
-                (ts-vn "Tên nào là Gia công, tên nào là Mua ngoài") nil)
-          (list "HeSoK" (ts-vn "Hệ số K") '(ts-tools::ts-tab-mo "HESOK" nil) "SheetAdvisor/modify_bend"
-                (ts-vn "Hệ số K dùng khi trải tấm uốn") nil)
-          (list "BangRen" (ts-vn "Bảng ren") '(ts-tools::ts-tab-mo "BANGREN" nil) "Annotation/dimension/dim_set_thread"
-                (ts-vn "Đường kính khoan trước khi taro") nil))
-    (ts-nut-chung))))
+  (remove nil (mapcar #'ts-nhom-gon (list
+    (list "TKC_DUNG" (ts-vn "1. Dựng 3D")
+      (ts-nut :nhom "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
+              (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy. Thêm mẫu mới cũng ở đây") t)
+      (ts-nut :dl "DucLo" (ts-vn "Đục lỗ") "ts_duc_lo" "SolidDesigner/Machine/bore"
+              (ts-vn "Bấm mặt, chọn lỗ ren, hạ bậc bulong, lỗ trơn hoặc hạt đậu, đặt một lỗ, cả hàng, lưới, 4 góc, vòng tròn hoặc theo toạ độ") t)
+      (ts-nut :sl "SuaLo" (ts-vn "Sửa lỗ") "ts_sua_lo" "SolidDesigner/Machine/mill"
+              (ts-vn "Bấm một lỗ, đổi loại, cỡ hoặc chiều sâu. Mọi lỗ giống nó đổi theo") t)
+      (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
+              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Tự tính chiều dài theo lỗ ren bên dưới, kèm đệm và đai ốc") t))
+    (list "TKC_KHAI" (ts-vn "2. Khai báo, đánh số")
+      (ts-nut :khai "KhaiBaoMoi" (ts-vn "Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
+              (ts-vn "Gán loại, tên, vật liệu, xử lý cho một chi tiết hoặc cả loạt. Bản vẽ 2D lấy từ đây") t)
+      ;; du phong khi phan Khai bao khong nap duoc
+      (if (member :khai *ts-them*) nil
+        (ts-nut nil "GanVatLieu" (ts-vn "Gán thuộc tính") "ts_gan_3d" "SolidDesigner/Settings/part_properties"
+                (ts-vn "Chọn nhiều chi tiết hoặc cả cụm rồi gán loại, vật liệu, xử lý một lần") t))
+      (if (member :khai *ts-them*) nil
+        (ts-nut :cum "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
+                (ts-vn "Bấm vào từng cụm để chọn lắp ráp, chỉ hàn hay hàn rồi gia công") nil))
+      (ts-nut :cay3 "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
+              (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t)
+      (ts-nut :bom3 "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
+              (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t)
+      (ts-nut :khai "MoBom" (ts-vn "Mở cây theo BOM") '(ts-tools::ts-cay-mo-bom) "SolidDesigner/Drawlist/drawlist_browser_draw_only"
+              (ts-vn "Cây 3D chỉ mở những dòng sẽ vào BOM trên bản vẽ. Thiết bị mua và cụm để gọn thì đóng lại") nil))
+    (list "TKC_XUAT" (ts-vn "3. Xuất file, lưu")
+      (ts-nut nil "XuatExcel" (ts-vn "Xuất Excel") "ts_bom_cum" "SolidDesigner/Bom/am_bom_draw"
+              (ts-vn "Danh sách chi tiết ra Excel: cả máy hoặc vài cụm") t)
+      (ts-nut nil "Xuat" (ts-vn "Xuất STEP, DXF cắt") '(ts-tools::ts-tab-mo "XUAT") "SolidDesigner/Filing/save_step"
+              (ts-vn "Xuất file gửi gia công theo cụm, có trải tấm") t)
+      (ts-nut-luu))
+    (ts-nhom-thu-vien "TKC_TV")))))
 
-(defun ts-nho (n) (append (subseq n 0 5) (list nil)))
+;; 2D: ban tong va BOM, to chi tiet, cap nhat khi 3D doi, xuat va luu
 (defun ts-tab-2d-ds ()
-  (remove nil (list (remove nil
-          (list "TKC_BV2" (ts-vn "Bản vẽ")
-              (when (and (member :danhso *ts-them*) (member :cay3 *ts-them*))
-                (list "Cay2D" (ts-vn "Cập nhật từ 3D") '(ts-tools::ts-tab-mo "CAY2D" t nil t) "Annotation/Drawing/mod_sheet_num"
-                      (ts-vn "Một lần bấm: số tờ, khung, Draw No, tên, dòng Bước hàn, ghi chú dùng chung đều theo 3D") t))
-              (when (member :dien *ts-them*)
-                (list "DienKhung" (ts-vn "Điền khung tên") "ts_dien_khung" "Annotation/Drawing/modify_framename"
-                      (ts-vn "Sửa tay các ô khung tên: người ký, revision, số lượng") t))
-              (when (member :ve *ts-them*)
-                (list "TaoVe" (ts-vn "Tạo bản vẽ") "ts_tao_ve" "Annotation/Drawing/new_sheet"
-                      (ts-vn "Bấm vào số trên bản tổng: tự tạo tờ, hình chiếu, khung tên và kích thước cơ bản") t))
-              (when (member :ve *ts-them*)
-                (list "GhiLo" (ts-vn "Ghi lỗ") "ts_ghi_lo" "Annotation/dimension/dim_diameter"
-                      (ts-vn "Bấm vào lỗ rồi bấm chỗ đặt chữ: ra đủ số lượng, đường kính, chiều sâu. Lỗ hạ bậc ghi chung một cụm") t))
-              (when (member :banglo *ts-them*)
-                (list "BangLo" (ts-vn "Bảng lỗ") "ts_bang_lo" "SolidDesigner/Bom/am_bom_table"
-                      (ts-vn "Bảng các loại lỗ của chi tiết trên tờ này, có ký hiệu A, B, C cạnh từng lỗ") t))
-              (when (member :cn *ts-them*)
-                (list "CapLo" (ts-vn "Cập nhật lỗ") "ts_cap_lo complete" "Annotation/Drawing/mod_sheet_num"
-                      (ts-vn "Sau khi sửa lỗ bên 3D: một lần bấm, mọi chữ ghi lỗ và bảng lỗ trên tờ này đổi theo") t))
-              (when (member :inpdf *ts-them*)
-                (list "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
-                      (ts-vn "In cả bản vẽ, theo cụm hoặc tờ tuỳ chọn. Màu in cũng nằm ở đây") t))
-              (when (member :luu *ts-them*) (ts-nut-luu))
-              (ts-nho (ts-nut-dxf-2d))
-              (when (member :khung2d *ts-them*)
-                (list "ThayKhung" (ts-vn "Thay khung") "ts_thay_khung" "Annotation/Drawing/modify_framepos"
-                      (ts-vn "Đổi sang khung tên của công ty, giữ đúng vị trí khung cũ") nil))
-              (list "LamTiep" (ts-vn "Làm tiếp") "ts_viec_lam_tiep" "Annotation/Drawing/reset_standard_views"
-                    (ts-vn "Làm tiếp việc đã bấm Tạm dừng ở cửa sổ tiến trình") nil)))
-        (when (member :bom2 *ts-them*)
-          (list "TKC_BOM2" "BOM"
-                (list "BomLap" (ts-vn "Lập BOM") "ts_bom_lap complete" "SolidDesigner/Bom/am_bom_table"
-                      (ts-vn "Lấy hết chi tiết gia công và hàng mua từ 3D vào một bảng. Bấm lại khi 3D đổi để làm mới") t)
-                (list "BomKt" (ts-vn "Kiểm tra BOM") '(ts-tools::ts-tab-mo "KTBOM" nil nil t) "SolidDesigner/Bom/bom_update"
-                      (ts-vn "So bảng BOM với 3D và khung tên các tờ, chỉ xem, không sửa gì") nil)
-                (list "BomTuDong" (ts-vn "Đánh số tự động") "ts_so_tu_dong" "SolidDesigner/Bom/bom_numbers"
-                      (ts-vn "Đánh số mọi dòng BOM chưa có số, mũi tên nằm ngang") t)
-                (list "BomGan" (ts-vn "Gắn số") "ts_so_gan" "SolidDesigner/Bom/create_posflag"
-                      (ts-vn "Bấm vào chi tiết chưa có số, rồi bấm chỗ đặt bên trái hoặc bên phải. Chi tiết đã có số thì không chọn được") t)
-                (list "BomDoi" (ts-vn "Dời số") "ts_bom_doi complete" "SolidDesigner/Bom/move_posflag"
-                      (ts-vn "Chuyển số vị trí sang chỗ khác") nil)
-                (list "BomDat" (ts-vn "Đặt bảng chỗ khác") "ts_bom_dat complete" "SolidDesigner/Bom/am_bom_draw"
-                      (ts-vn "Vẽ lại bảng BOM ở chỗ bạn bấm") nil)))
-        (append
-         (list "TKC_TL2" (ts-vn "Thiết lập") (ts-nut-thu-vien "ThuVien") (ts-nut-du-an)
-               (list "MauIn" (ts-vn "Màu in bản vẽ") '(ts-tools::ts-tab-mo "MAUIN" nil) "Annotation/print/transform"
-                     (ts-vn "Màu và độ dày nét khi in PDF") nil))
-         (ts-nut-chung)))))
+  (remove nil (mapcar #'ts-nhom-gon (list
+    (list "TKC_BOM2" (ts-vn "1. Bản tổng, BOM")
+      (ts-nut :bom2 "BomLap" (ts-vn "Lập BOM") "ts_bom_lap complete" "SolidDesigner/Bom/am_bom_table"
+              (ts-vn "Lấy hết chi tiết gia công và hàng mua từ 3D vào một bảng. Bấm lại khi 3D đổi để làm mới") t)
+      (ts-nut :bom2 "BomTuDong" (ts-vn "Đánh số tự động") "ts_so_tu_dong" "SolidDesigner/Bom/bom_numbers"
+              (ts-vn "Đánh số mọi dòng BOM chưa có số, mũi tên nằm ngang") t)
+      (ts-nut :bom2 "BomGan" (ts-vn "Gắn số") "ts_so_gan" "SolidDesigner/Bom/create_posflag"
+              (ts-vn "Bấm vào chi tiết chưa có số, rồi bấm chỗ đặt bên trái hoặc bên phải. Chi tiết đã có số thì không chọn được") t)
+      (ts-nut :bom2 "BomDoi" (ts-vn "Dời số") "ts_bom_doi complete" "SolidDesigner/Bom/move_posflag"
+              (ts-vn "Chuyển số vị trí sang chỗ khác") nil)
+      (ts-nut :bom2 "BomDat" (ts-vn "Dời bảng BOM") "ts_bom_dat complete" "SolidDesigner/Bom/am_bom_draw"
+              (ts-vn "Vẽ lại bảng BOM ở chỗ bạn bấm") nil)
+      (ts-nut :bom2 "BomKt" (ts-vn "Kiểm tra BOM") '(ts-tools::ts-tab-mo "KTBOM" nil nil t) "SolidDesigner/Bom/bom_update"
+              (ts-vn "So bảng BOM với 3D và khung tên các tờ, chỉ xem, không sửa gì") nil))
+    (list "TKC_BV2" (ts-vn "2. Bản vẽ chi tiết")
+      (ts-nut :ve "TaoVe" (ts-vn "Tạo bản vẽ") "ts_tao_ve" "Annotation/Drawing/new_sheet"
+              (ts-vn "Bấm vào số trên bản tổng: tự tạo tờ, hình chiếu, khung tên và kích thước cơ bản cho chi tiết đó") t)
+      (ts-nut :ve "GhiLo" (ts-vn "Ghi lỗ") "ts_ghi_lo" "Annotation/dimension/dim_diameter"
+              (ts-vn "Bấm vào lỗ rồi bấm chỗ đặt chữ: ra đủ số lượng, đường kính, chiều sâu, hạ bậc, ren") t)
+      (ts-nut :banglo "BangLo" (ts-vn "Bảng lỗ") "ts_bang_lo" "SolidDesigner/Bom/am_bom_table"
+              (ts-vn "Bảng các loại lỗ của chi tiết trên tờ này, có ký hiệu A, B, C cạnh từng lỗ") t)
+      (ts-nut :dien "DienKhung" (ts-vn "Điền khung tên") "ts_dien_khung" "Annotation/Drawing/modify_framename"
+              (ts-vn "Sửa tay các ô khung tên: người ký, revision, số lượng. Đổi khung khác cũng ở đây") t))
+    (list "TKC_CN2" (ts-vn "3. Khi 3D thay đổi")
+      (if (and (member :danhso *ts-them*) (member :cay3 *ts-them*))
+          (ts-nut nil "Cay2D" (ts-vn "Cập nhật từ 3D") '(ts-tools::ts-tab-mo "CAY2D" t nil t) "Annotation/Drawing/mod_sheet_num"
+                  (ts-vn "Một lần bấm: số tờ, khung, Draw No, tên, dòng Bước hàn, ghi chú dùng chung đều theo 3D") t) nil)
+      (ts-nut :cn "CapLo" (ts-vn "Cập nhật lỗ") "ts_cap_lo complete" "Annotation/Drawing/mod_sheet_num"
+              (ts-vn "Sau khi sửa lỗ bên 3D: một lần bấm, mọi chữ ghi lỗ và bảng lỗ trên tờ này theo lỗ mới") t)
+      (ts-nut nil "LamTiep" (ts-vn "Làm tiếp") "ts_viec_lam_tiep" "Annotation/Drawing/reset_standard_views"
+              (ts-vn "Làm tiếp việc đã bấm Tạm dừng ở cửa sổ tiến trình") nil))
+    (list "TKC_XUAT2" (ts-vn "4. In, xuất, lưu")
+      (ts-nut :inpdf "InPdf" (ts-vn "In PDF") '(ts-tools::ts-tab-mo "INPDF" nil nil t) "SolidDesigner/Print/print"
+              (ts-vn "In cả bản vẽ, theo cụm hoặc tờ tuỳ chọn. Màu in cũng nằm ở đây") t)
+      (ts-nut nil "XuatDxf2D" (ts-vn "Xuất DXF bản vẽ") '(ts-tools::ts-tab-mo "XUAT2D" t nil t) "Annotation/Filing/save_drawing"
+              (ts-vn "Xuất từng tờ bản vẽ ra DXF, tên file theo Draw No") t)
+      (ts-nut-luu))
+    (ts-nhom-thu-vien "TKC_TV2")))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
 (defvar *ts-tab-lenh* nil)       ; cac lenh da khai bao: (ung-dung ma)
@@ -522,7 +471,7 @@
 
 (defun ts-tab-tao ()
   (when (ts-tab-can "TKC_TAB" nil)
-    (setq *ts-tab-so* *ts-them* *ts-tab-gon* (if (member :khai *ts-them*) t nil))
+    (setq *ts-tab-so* *ts-them* *ts-tab-gon* (if (member :khai *ts-them*) t nil) *ts-bc-3d* *ts-bo-cuc*)
     (ts-tab-lam "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds)))
   ;; phong khi am_customize khong nap duoc tab 2D
   (when (and (fboundp 'ts-tab-tao-2d) (ts-goi "SD-MODULE-ACTIVE-P" "ANNOTATION")) (ts-tab-tao-2d)))
@@ -530,6 +479,7 @@
 ;; goi tu ts_tab_2d.lsp khi Creo nap Annotation
 (defun ts-tab-tao-2d ()
   (when (ts-tab-can "TKC_TAB_2D" t)
+    (setq *ts-bc-2d* *ts-bo-cuc*)
     (ts-tab-lam "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))))
 
 ;; Creo dang mo, tab da co: chi them nut con thieu, khong dung den nut dang co
@@ -581,11 +531,12 @@
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
-  (cond (co (if (or *ts-tab-gon* (not (member :khai *ts-them*))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
-              ;; tab cu con nut trung voi Khai bao: dung lai tab mot lan
+  (cond (co (if (and (equal *ts-bc-3d* *ts-bo-cuc*) (or *ts-tab-gon* (not (member :khai *ts-them*)))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
+              ;; tab cu xep kieu khac, hoac con nut trung voi Khai bao: dung lai tab mot lan
               (progn (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal)) (ts-tab-tao)))
             (unless (ts-tab-can "TKC_TAB_2D" t)
-              (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))
+              (if (equal *ts-bc-2d* *ts-bo-cuc*) (ts-tab-bu "TKC_TAB_2D" "Annotation" t (ts-tab-2d-ds))
+                (progn (setq *ts-tab-da* (remove "TKC_TAB_2D" *ts-tab-da* :test #'equal)) (ts-tab-tao-2d)))
               (ts-2d-san)))
         ((not (equal *ts-them* *ts-tab-so*))
          (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal))
