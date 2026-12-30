@@ -1,3 +1,3 @@
-1.85
-38bac3feec1483164fefc60ab6d1d376e2adb98a01afe6f9817dab4435061453
-Xuat STEP DXF: ten file lay theo so da danh ben 3D, chon san ca cum; tu ghi chieu day vach
+1.86
+1ab390f56ad02073fdde01f96546404febeee0c8059f203974dbe7e9860cac05
+Xuat STEP DXF: ten file lay theo so da danh ben 3D, chon san ca cum; tu ghi chieu day vach; rut gon chu tren nut

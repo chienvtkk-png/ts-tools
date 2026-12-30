@@ -365,10 +365,10 @@
             (when con (setq s (format nil "~A~%~A ~A ~A" s (ts-vn "Số") (ts-sv-chuoi con) (ts-vn "không thấy ở hình nào."))))
             (if (eq :yes (ts-goi "SD-DISPLAY-QUESTION" (format nil "~A~%~%~A" s (ts-vn "Đánh luôn các số này vào hình gợi ý?"))))
                 (setq them (ts-sv-ve (first g)) s (format nil "~A ~D ~A" (ts-vn "Đã đánh thêm") them (ts-vn "số vào hình gợi ý.")))
-              (setq s (ts-vn "Các số đó để anh tự đánh: bấm Đánh số vị trí, Gắn tay từng số.")))))
+              (setq s (ts-vn "Các số đó để anh tự đánh: bấm Đánh số vị trí, Gắn từng số.")))))
         (ts-bom-ghi "so: tu dong" cach kieu "hinh" (or chi "moi") "dat" n "them" them "/" (length (first g)) "sot" con (or (ts-k2-loi) ""))
         (setq *ts-sv-chi* nil)
-        (ts-bao (if con (format nil "~A~%~A ~A.~%~A" s (ts-vn "Chưa đánh được số") (ts-sv-chuoi con) (ts-vn "Chi tiết bị che khuất trên mọi hình của tờ này, hoặc không còn chỗ trống. Hãy thêm hình chiếu hoặc hình cắt thấy được nó, hoặc tự đánh: bấm Đánh số vị trí, Gắn tay từng số.")) s))))))
+        (ts-bao (if con (format nil "~A~%~A ~A.~%~A" s (ts-vn "Chưa đánh được số") (ts-sv-chuoi con) (ts-vn "Chi tiết bị che khuất trên mọi hình của tờ này, hoặc không còn chỗ trống. Hãy thêm hình chiếu hoặc hình cắt thấy được nó, hoặc tự đánh: bấm Đánh số vị trí, Gắn từng số.")) s))))))
 
 ;; ---- gan tay: bam chi tiet, bam cho dat. Net keo dai luon di qua tam vong tron
 (defvar *ts-sv-chon* nil)        ; (ma x y pid) diem dang chon
@@ -425,7 +425,7 @@
                      :after-input (when hinh (setq ten (ts-sv-chon-hinh (ts-sv-toa hinh "X") (ts-sv-toa hinh "Y")) pham (if *ts-sv-chi* "MOT" "MOI"))))
                (TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Hình đã chọn"))
                ("-")
-               (SO_GAN :push-action (ts-goi "SD-PUT-BUFFER" "ts_so_gan") :title ,(ts-vn "Gắn tay từng số"))
+               (SO_GAN :push-action (ts-goi "SD-PUT-BUFFER" "ts_so_gan") :title ,(ts-vn "Gắn từng số"))
                (SO_DOI :push-action (ts-goi "SD-PUT-BUFFER" "ts_bom_doi complete") :title ,(ts-vn "Dời số"))
                (SO_BANG :push-action (ts-goi "SD-PUT-BUFFER" "ts_bom_dat complete") :title ,(ts-vn "Dời bảng BOM")))
   :after-initialization '(setq *ts-sv-chi* nil *ts-sv-v* nil)

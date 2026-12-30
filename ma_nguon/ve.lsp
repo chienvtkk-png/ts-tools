@@ -678,7 +678,7 @@
                (KHO :range (("TU" :label ,(ts-vn "Tự chọn")) ("A3" :label "A3") ("A4" :label "A4")) :initial-value "TU" :title ,(ts-vn "Khổ giấy"))
                (KICH :value-type :boolean :initial-value t :title ,(ts-vn "Kích thước"))
                ("-")
-               (VE_TIEP :push-action (ts-goi "SD-PUT-BUFFER" "ts_viec_lam_tiep complete") :title ,(ts-vn "Làm tiếp việc dở")))
+               (VE_TIEP :push-action (ts-goi "SD-PUT-BUFFER" "ts_viec_lam_tiep complete") :title ,(ts-vn "Làm tiếp")))
   :after-initialization '(setq *ts-ve-san* nil *ts-ve-chon* nil)
   :prompt-variable 'diem
   ;; lam viec o hop thoai thu hai: o do khong con cho bam diem nen Creo ghi kich thuoc nhanh hon
@@ -751,7 +751,7 @@
                (GL_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Tình trạng"))
                ("-")
                (GL_BANG :push-action (ts-goi "SD-PUT-BUFFER" "ts_bang_lo") :title ,(ts-vn "Bảng lỗ"))
-               (GL_CAP :push-action (ts-goi "SD-PUT-BUFFER" "ts_cap_lo complete") :title ,(ts-vn "Cập nhật lỗ theo 3D")))
+               (GL_CAP :push-action (ts-goi "SD-PUT-BUFFER" "ts_cap_lo complete") :title ,(ts-vn "Cập nhật lỗ")))
   :after-initialization '(let ((e (ts-gl-san))) (when e (setq gl_tt e)))
   :prompt-variable 'lo_1
   :ok-action '(ts-bom-gui "REDRAW"))

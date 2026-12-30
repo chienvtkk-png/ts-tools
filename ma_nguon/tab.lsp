@@ -400,12 +400,12 @@
       (ts-nut :bom2 "BomLap" (ts-vn "Lập BOM") "ts_bom_lap complete" "SolidDesigner/Bom/am_bom_table"
               (ts-vn "Cụm mới: tự tạo bản tổng. Rồi lấy hết chi tiết gia công và hàng mua từ 3D vào một bảng. Bấm lại khi 3D đổi để làm mới") t)
       (ts-nut :bom2 "DanhSoVt" (ts-vn "Đánh số vị trí") "ts_so_tu_dong" "SolidDesigner/Bom/bom_numbers"
-              (ts-vn "Bấm OK là đánh số mọi dòng BOM. Trong đó có Gắn tay từng số, Dời số, Dời bảng BOM") t))
+              (ts-vn "Bấm OK là đánh số mọi dòng BOM. Trong đó có Gắn từng số, Dời số, Dời bảng BOM") t))
     (list "TKC_BV2" (ts-vn "2. Bản vẽ chi tiết")
       (ts-nut :ve "TaoVe" (ts-vn "Tạo bản vẽ") "ts_tao_ve" "Annotation/Drawing/new_sheet"
               (ts-vn "Bấm vào số trên bản tổng: tự tạo tờ, hình chiếu, khung tên và kích thước cơ bản cho chi tiết đó") t)
       (ts-nut :ve "GhiLo" (ts-vn "Ghi lỗ") "ts_ghi_lo" "Annotation/dimension/dim_diameter"
-              (ts-vn "Bấm vào lỗ rồi bấm chỗ đặt chữ: ra đủ số lượng, đường kính, chiều sâu, hạ bậc, ren. Trong đó có Bảng lỗ và Cập nhật lỗ theo 3D") t)
+              (ts-vn "Bấm vào lỗ rồi bấm chỗ đặt chữ: ra đủ số lượng, đường kính, chiều sâu, hạ bậc, ren. Trong đó có Bảng lỗ và Cập nhật lỗ") t)
       (ts-nut :dien "DienKhung" (ts-vn "Điền khung tên") "ts_dien_khung" "Annotation/Drawing/modify_framename"
               (ts-vn "Sửa tay các ô khung tên: người ký, revision, số lượng. Đổi khung cũng ở đây") t))
     (list "TKC_CN2" (ts-vn "3. Khi 3D thay đổi")
