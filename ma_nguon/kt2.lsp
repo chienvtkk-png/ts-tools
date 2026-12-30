@@ -63,11 +63,13 @@
 ;; ---- soat mot to: ((ma chi-tiet-loi)...)
 (defun ts-kv-to (sh o)
   (let* ((so (format nil "~A" (sd-am-inq-name sh))) (st (sd-am-inq-sheet sh)) (ve (find so *ts-kv-ve* :key #'first :test #'equal)) (kt (second ve)) (tron (third ve))
-         (vs (mapcar #'sd-am-inq-view (append (sd-am-sheet-struct-views st) (sd-am-sheet-struct-flats st)))) (khung (ts-kv-hop (ts-goi "SD-AM-SHEET-STRUCT-CORNERS" st))) (r nil) (hop nil) (tl nil) (cu nil))
+         (vs (mapcar #'sd-am-inq-view (append (sd-am-sheet-struct-views st) (sd-am-sheet-struct-flats st)))) (khung (ts-kv-hop (ts-goi "SD-AM-SHEET-STRUCT-CORNERS" st))) (r nil) (hop nil) (hep nil) (tl nil) (cu nil))
     (setq vs (remove nil vs))
     (dolist (v vs)
       (let ((h (ts-kv-hop (ts-goi "SD-AM-VIEW-STRUCT-CORNERS" v))) (s (ts-gl-tile v)))
         (when h (push (list (ts-goi "SD-AM-VIEW-STRUCT-NAME" v) h s) hop))
+        ;; hop cua hinh 3D rong hon net ve that nhieu, thu lai cho khoi bao nham la de nhau
+        (when h (let ((w (* 0.18 (- (third h) (first h)))) (c (* 0.18 (- (fourth h) (second h))))) (push (if (eql 0 (search "ISO" (string-upcase (format nil "~A" (ts-goi "SD-AM-VIEW-STRUCT-NAME" v))))) (list (+ (first h) w) (+ (second h) c) (- (third h) w) (- (fourth h) c)) h) hep)))
         (when (and s (> s 0)) (pushnew s tl))
         (when (and o (null (ts-goi "SD-AM-VIEW-STRUCT-UP-TO-DATE" v))) (push (ts-goi "SD-AM-VIEW-STRUCT-NAME" v) cu))))
     (cond ((null vs) (push (list "TRONG" "") r))
@@ -82,7 +84,7 @@
         (when (> (+ a b) 0) (push (list "NGOAI" (format nil "~A~A~A" (if (> a 0) (format nil "~D ~A" a (ts-vn "hình")) "") (if (and (> a 0) (> b 0)) ", " "") (if (> b 0) (format nil "~D ~A" b (ts-vn "kích thước")) ""))) r))))
     ;; de nhau: hinh voi hinh, hinh voi khung ten, chu kich thuoc voi nhau
     (let ((n 0) (kn 0) (c 0) (ten (if khung (list (- (third khung) 148) (- (second khung) 5) (third khung) (+ (second khung) 40)) nil)))
-      (do ((l hop (rest l))) ((null l)) (dolist (y (rest l)) (when (ts-kv-de-p (second (first l)) (second y) 2) (setq n (+ n 1)))) (when (and ten (ts-kv-de-p (second (first l)) ten 1)) (setq kn (+ kn 1))))
+      (do ((l hep (rest l))) ((null l)) (dolist (y (rest l)) (when (ts-kv-de-p (first l) y 2) (setq n (+ n 1)))) (when (and ten (ts-kv-de-p (first l) ten 1)) (setq kn (+ kn 1))))
       (do ((l kt (rest l))) ((null l)) (dolist (y (rest l)) (when (and (< (abs (- (second (first l)) (second y))) 3) (< (abs (- (third (first l)) (third y))) 2.5)) (setq c (+ c 1)))))
       (let ((s nil))
         (when (> c 0) (push (format nil "~D ~A" c (ts-vn "chỗ chữ kích thước")) s)) (when (> kn 0) (push (ts-vn "hình với khung tên") s)) (when (> n 0) (push (format nil "~D ~A" n (ts-vn "cặp hình")) s))

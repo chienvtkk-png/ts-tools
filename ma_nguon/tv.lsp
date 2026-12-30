@@ -22,7 +22,6 @@
   (let ((truoc (ts-tv-con)) (d (ts-tv-duoi f)))
     (setq *ts-tv-f* f *ts-nh-loi* "")
     (cond ((equal d "pkg") (ts-nh-do '(load_package *ts-tv-f*)))
-          ((equal d "bdl") (ts-nh-do '(sd_load_bundle *ts-tv-f*)))
           (t (ts-nh-do '(step_import :filename *ts-tv-f*))))
     (remove-if #'(lambda (o) (member (sd-inq-obj-pathname o) truoc :test #'equal)) (ts-lu-tren))))
 
@@ -144,6 +143,13 @@
         (setq a (if a (ts-nh-diem (min (gpnt3d_x a) (gpnt3d_x p)) (min (gpnt3d_y a) (gpnt3d_y p)) (min (gpnt3d_z a) (gpnt3d_z p))) p)
               b (if b (ts-nh-diem (max (gpnt3d_x b) (gpnt3d_x q)) (max (gpnt3d_y b) (gpnt3d_y q)) (max (gpnt3d_z b) (gpnt3d_z q))) q))))))
     (if a (list a b) nil)))
+(defun ts-tv-dang-dung-p (o)     ; noi dung cua o con ban khac trong phien
+  (let ((id (sd-inq-obj-contents-sysid o)))
+    (labels ((di (k) (dolist (c (sd-inq-obj-children k))
+                       (when (or (sd-inq-part-p c) (sd-inq-assembly-p c) (sd-inq-container-p c))
+                         (when (and (equal (sd-inq-obj-contents-sysid c) id) (not (ts-lu-bang c o))) (return-from ts-tv-dang-dung-p t))
+                         (unless (sd-inq-part-p c) (di c))))))
+      (di (ts-tv-goc)) nil)))
 (defun ts-tv-nap ()              ; viec.txt: LAP ten-file ten khoa ngay
   (let* ((v (first (ts-lu-dong "@DIR@/tv/viec.txt"))) (f (concatenate 'string "@DIR@/tv/" (or (second v) ""))) (cp (ts-tv-nho-cp)) (cha (ts-tv-cum)) (hc (ts-tv-hop (if (equal (sd-inq-obj-pathname cha) "/") (ts-lu-tren) (list cha)))) (co nil) (o nil))
     (setq *ts-tv-viec* v *ts-tv-ten* (or (third v) "") *ts-tv-m* nil *ts-tv-c* nil *ts-tv-giu* nil *ts-tv-luu* nil *ts-tv-kq* nil *ts-tv-loi* "" *ts-nh-loi* "")
@@ -153,8 +159,11 @@
              (ts-tv-tra-cp cp)
              (cond ((null o) (ts-bao (format nil "~A ~A. ~A" (ts-vn "Creo không mở được") *ts-tv-ten* *ts-nh-loi*)))
                    (t (unless co
-                        (ts-tkc-ghi o "TKC_TV" :FILE (fourth v) :NGAY (fifth v))
-                        (setq *ts-cay-im* t) (ts-kb-ghi o :LOAI "MN") (setq *ts-cay-im* nil *ts-kb-luc* nil)
+                        ;; chi tiet nay von dang nam trong may (vua cat tu day ra) thi Creo dung chung noi dung: khong doi loai, so ban ve cua no
+                        (unless (ts-tv-dang-dung-p o)
+                          (ts-tkc-ghi o "TKC_TV" :FILE (fourth v) :NGAY (fifth v))
+                          (unless (equal (ts-tkc-doc o "TKC_SO" :SO) "") (ts-tkc-ghi o "TKC_SO" :SO "" :GOC ""))
+                          (setq *ts-cay-im* t) (ts-kb-ghi o :LOAI "MN") (setq *ts-cay-im* nil *ts-kb-luc* nil))
                         (unless (equal (sixth v) "CO") (ts-tv-chup o "@DIR@/tv/lap.png")))
                       (ts-tv-hien o)
                       (setq *ts-tv-giu* o *ts-tv-m* (ts-tv-doc-mat-nho "@DIR@/tv/lap.txt"))
