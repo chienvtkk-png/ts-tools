@@ -248,7 +248,9 @@
   :dialog-title (ts-vn "TKC Đục lỗ")
   :toolbox-button nil
   :variables
-  `((L_MAT :value-type :face :modifies nil :title ,(ts-vn "Mặt cần đục") :prompt-text ,(ts-vn "Bấm vào mặt phẳng cần đục lỗ") :after-input (progn (setq l_goc nil l_tam nil) ,*ts-dl-tinh*) :next-variable 'l_tam)
+  `((L_CU :push-action (ts-goi "SD-PUT-BUFFER" "ts_sua_lo") :title ,(ts-vn "Sửa lỗ đã có"))
+    ("-")
+    (L_MAT :value-type :face :modifies nil :title ,(ts-vn "Mặt cần đục") :prompt-text ,(ts-vn "Bấm vào mặt phẳng cần đục lỗ") :after-input (progn (setq l_goc nil l_tam nil) ,*ts-dl-tinh*) :next-variable 'l_tam)
     (L_TAM :value-type :point-3d :initial-value nil :initial-optional t :title ,(ts-vn "Tâm lỗ đầu") :prompt-text ,(ts-vn "Bấm vị trí tâm lỗ đầu tiên, các lỗ khác bắn ra từ đó theo bước X, Y. Bấm lệch thì sửa số X, Y")
            :after-input (let ((x (ts-dl-tam l_mat l_goc l_tam l_kieu))) (when x (setq l_goc (first x)) (when (rest x) (setq l_x (second x) l_y (third x)))) ,*ts-dl-tinh*) :next-variable 'l_tam)
     (L_GOC :value-type :point-3d :initial-value nil :initial-optional t :title ,(ts-vn "Gốc 0") :prompt-text ,(ts-vn "Bấm gần góc muốn làm gốc 0, hoặc bấm đúng một điểm. Dấu chữ L trên hình: cạnh dài là X") :after-input ,*ts-dl-tinh*)
@@ -512,7 +514,9 @@
   :dialog-title (ts-vn "TKC Sửa lỗ")
   :toolbox-button nil
   :variables
-  `((S_LO :value-type :face :store-pick-point t :modifies nil :title ,(ts-vn "Lỗ") :prompt-text ,(ts-vn "Bấm vào lỗ hoặc sát mép lỗ cần sửa")
+  `((S_MOI :push-action (ts-goi "SD-PUT-BUFFER" "ts_duc_lo") :title ,(ts-vn "Đục lỗ mới"))
+    ("-")
+    (S_LO :value-type :face :store-pick-point t :modifies nil :title ,(ts-vn "Lỗ") :prompt-text ,(ts-vn "Bấm vào lỗ hoặc sát mép lỗ cần sửa")
           :after-input (let ((x (ts-sl-bam s_lo))) (when (rest x) (setq s_loai (nth 1 x) s_co (nth 2 x) s_d1 (nth 3 x) s_d2 (nth 4 x) s_s2 (nth 5 x) s_sau (nth 6 x) s_dao nil)) (s-hien s_loai) (setq s_kq (first x)) (when (rest x) (s-dem s_pham))))
     (S_PHAM :range (("MAT" :label ,(ts-vn "Cùng mặt")) ("HET" :label ,(ts-vn "Cả chi tiết")) ("MOT" :label ,(ts-vn "Lỗ này"))) :initial-value "MAT" :title ,(ts-vn "Sửa lỗ giống") :after-input (s-dem s_pham))
     ("-")

@@ -182,7 +182,14 @@
 (defun ts-kt-tay (khoa muc) (ts-kt-co (gethash (list (ts-kt-bv) khoa muc) *ts-kt-tay*)))
 ;; muc chung (ten may, ten cum, ma, nguoi ky): rieng cua to neu co, khong thi cua ca ban ve
 (defun ts-kt-chung (sheet muc)
-  (or (if sheet (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil) (ts-kt-tay "*" muc)))
+  (or (if sheet (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil) (ts-kt-tay "*" muc) (ts-kt-goc3 sheet muc)))
+;; cum moi, chua ai dien khung ten: lay ma, ten cum da luu trong 3D luc Danh so 3D
+(defun ts-kt-goc3 (sheet muc)
+  (let ((m (cond ((equal muc "MACHUNG") :MA) ((equal muc "TENCUM") :TEN) (t nil))))
+    (if (and m sheet (fboundp 'ts-bom-goc-cua))
+        (let* ((o (ts-kt-owner sheet)) (g (if o (funcall 'ts-bom-goc-cua o) nil)))
+          (if g (ts-kt-co (ts-tkc-doc g "TKC_GOC" m)) nil))
+      nil)))
 (defun ts-kt-app-o (sheet i)
   (let* ((key (ts-kt-key sheet)) (row (if key (gethash key *ts-kt*) nil))) (ts-kt-co (if row (nth i row) nil))))
 

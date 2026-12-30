@@ -1,3 +1,3 @@
-1.82
-94cd7088170b2ce6961086e74aeb9bce9f01ffd6e793ddc2cd939eaadc86fb7c
-Nut moi Kiem tra 3D: soat thieu vat lieu, chua phan loai, hang lan nhau, dat chong, ban roi truoc khi danh so
+1.83
+1ece1b3a8acfe1adb416d90c66b8b803181026912ec25c54193c07219afd5b5e
+Gop nut: moi tab con 10 nut. Lap BOM tu tao ban tong cho cum moi. Sua Bang lo, khung ten cum moi, hinh de len khung ten, tao to cho chi tiet trong cum con

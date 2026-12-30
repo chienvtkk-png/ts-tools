@@ -156,9 +156,21 @@
 ;; ---- bang
 (defvar *ts-k3-cot* nil)
 (setq *ts-k3-cot* '(:chon :no :muc :vd :ten :cum :sl :cach))
+;; loai nao tren 3 dong thi o cho xem chung chi hien mot dong gop, bam vao moi xo ra. Dong gop co so la "*" va ma loai
+(defun ts-k3-hang ()
+  (let ((hs (ts-k3-loc *ts-k3-nhom*)) (kq nil) (roi nil))
+    (if (not (member *ts-k3-nhom* '("TAT" "M1" "M2") :test #'equal)) hs
+      (progn
+        (dolist (r hs)
+          (let* ((ma (third r)) (l (remove-if-not #'(lambda (x) (equal (third x) ma)) hs)))
+            (cond ((<= (length l) 3) (push r kq))
+                  ((not (member ma roi :test #'equal))
+                   (push ma roi)
+                   (push (list (concatenate 'string "*" ma) (second r) ma nil (format nil "~D ~A" (length l) (ts-vn "chi tiết, bấm để xem từng cái")) "" (let ((n 0)) (dolist (x l) (setq n (+ n (seventh x)))) n) nil) kq)))))
+        (nreverse kq)))))
 (defun ts-k3-bang ()
-  (let* ((hs (ts-k3-loc *ts-k3-nhom*))
-         (ds (mapcar #'(lambda (r) (let ((x (ts-k3-tt (third r)))) (list (if (eq r *ts-k3-chon*) "[x]" "[  ]") (first r) (if (= (second r) 1) (ts-vn "PHẢI SỬA") (ts-vn "Nên xem")) (third x) (fifth r) (sixth r) (format nil "~D" (seventh r)) (fourth x)))) hs)))
+  (let* ((hs (ts-k3-hang))
+         (ds (mapcar #'(lambda (r) (let ((x (ts-k3-tt (third r)))) (list (if (eq r *ts-k3-chon*) "[x]" "[  ]") (if (eql (char (first r) 0) #\*) "+" (first r)) (if (= (second r) 1) (ts-vn "PHẢI SỬA") (ts-vn "Nên xem")) (third x) (fifth r) (sixth r) (format nil "~D" (seventh r)) (fourth x)))) hs)))
     (setq *ts-k3-no* (mapcar #'first hs))
     (if (ts-goi "SD-LOGICAL-TABLE-P" *ts-k3-lt*) (ts-goi "SD-CHANGE-LOGICAL-TABLE-CONTENTS" *ts-k3-lt* :contents ds)
       (ts-goi "SD-CREATE-LOGICAL-TABLE" *ts-k3-lt* :columns *ts-k3-cot*
@@ -179,7 +191,8 @@
     (when (and (integerp i) (>= i 0)) (setq no (nth i *ts-k3-no*)))
     (when (and no *ts-k3-mo*) (ts-goi "SD-PUT-BUFFER" (format nil ":k3_dong ~S" no)))))
 (defun ts-k3-chon (no)
-  (setq *ts-k3-chon* (find no *ts-k3-l* :key #'first :test #'equal))
+  (if (and (> (length no) 1) (eql (char no 0) #\*)) (setq *ts-k3-nhom* (subseq no 1) *ts-k3-chon* nil)
+    (setq *ts-k3-chon* (find no *ts-k3-l* :key #'first :test #'equal)))
   (ts-k3-bang) (ts-goi "SD-RESET-DISPLAY-TABLE-SELECTION" *ts-k3-dt*) *ts-k3-chon*)
 (defun ts-k3-xong ()             ; hop thoai dong
   (setq *ts-k3-mo* nil) (unless *ts-k3-chuyen* (setq *ts-k3-tiep* nil)) (setq *ts-k3-chuyen* nil) (ts-k3-an))

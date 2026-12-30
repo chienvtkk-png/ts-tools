@@ -488,4 +488,7 @@
   :cleanup-action '(progn (setq *ts-kb-mo* nil *ts-kb-ds* nil *ts-kb-truoc* nil) (ts-cay-xa))
   :ok-action '(progn (unless k_cot (ts-goi "SD-PUT-BUFFER" "(ts-tools::ts-cay-tat)")) (when (fboundp 'ts-k3-quay-lai) (funcall 'ts-k3-quay-lai))))
 (defun ts-cay-tat () (when (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P") (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" nil)) (setq *ts-cay-bat* nil) nil)
+;; Creo vua mo, chua bam Khai bao lan nao: cac nut khac (Lap bulong, Danh so...) van hoi loai cum, nen cac bang phai co san
+(dolist (v '(*ts-kb-mua* *ts-kb-goc* *ts-kb-tong* *ts-kb-cha* *ts-kb-noi* *ts-kb-lam* *ts-kb-coso* *ts-kb-khoa* *ts-kb-nho* *ts-bom-mua* *ts-bom-coso* *ts-bom-goc* *ts-bom-cu*))
+  (unless (and (boundp v) (hash-table-p (symbol-value v))) (set v (make-hash-table :test #'equal))))
 (push :khai *ts-them*)

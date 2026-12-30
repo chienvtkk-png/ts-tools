@@ -155,20 +155,29 @@
 (defvar *ts-ve-ld* nil) (setq *ts-ve-ld* 26)           ; giua hinh dung va hinh bang o duoi: hai hang
 (defvar *ts-ve-kh* nil) (setq *ts-ve-kh* 22)           ; khoang giua hinh dung va hinh canh ben phai
 (defvar *ts-ve-lo* nil) (setq *ts-ve-lo* 20)           ; cho them khi hinh canh, hinh bang co lo phai ghi kich thuoc
-(defun ts-ve-vua-p (w h d s kho co)
-  (let ((rong (if (equal kho "A3") 420 297)) (cao (if (equal kho "A3") 297 210)))
-    (and (<= (+ *ts-ve-lt* (* s w) *ts-ve-kh* (* s d) 6 (if (first co) *ts-ve-lo* 0)) (- rong 16)) (<= (+ *ts-ve-lu* (* s h) *ts-ve-ld* (* s d) 4 (if (second co) *ts-ve-lo* 0)) (- cao 48)))))
+;; cho dat cac hinh neu dung kho va ti le nay, goc 0 la goc duoi trai: (thua-ngang thua-doc ti-le-hinh-3D). Cung cong thuc voi ts-ve-tao
+(defun ts-ve-thu-kho (w h d s kho co)
+  (let* ((x2 (- (if (equal kho "A3") 420 297) 16)) (y2 (- (if (equal kho "A3") 297 210) 8)) (day 40) (a (* s w)) (b (* s h)) (c (* s d))
+         (lo1 (if (first co) *ts-ve-lo* 0)) (lo2 (if (second co) *ts-ve-lo* 0)) (du (- x2 *ts-ve-lt* a *ts-ve-kh* c lo1)) (d0 (max 0 du))
+         (fx (+ *ts-ve-lt* (min 22 (* 0.35 d0)))) (cx (+ fx a *ts-ve-kh* (min 26 (* 0.45 d0))))
+         (tren (- y2 (if (> (+ cx c 10) (- x2 62)) 20 0))) (dy (- tren day *ts-ve-lu* b *ts-ve-ld* c lo2)) (dy0 (max 0 dy))
+         (fy (- tren *ts-ve-lu* b (min 24 (* 0.4 dy0)))) (ty (- fy *ts-ve-ld* (min 12 (* 0.2 dy0)) c)) (r1 (* 0.87 (+ w d))) (r2 (+ (* 0.433 (+ w d)) (* 0.53 h))) (f 0))
+    (dolist (o (list (list (- x2 fx a 10) (- fy 6 day 12)) (list (- x2 cx c lo1 10) (- tren day 12)) (list (- x2 142) (- ty lo2 6 20))))
+      (setq f (max f (min (/ (- (first o) 6) r1) (/ (- (second o) 6) r2)))))
+    (list du dy f)))
+(defun ts-ve-vua-p (w h d s kho co) (let ((k (ts-ve-thu-kho w h d s kho co))) (and (>= (first k) 6) (>= (second k) 4))))
 (defun ts-ve-tinh-kho (w h d kho co) ; ((s chu) kho). Uu tien A4 toi ti le 1:3, nho hon nua thi dung A3
   (let ((r nil) (l (remove-if #'(lambda (s) (and (> (first s) 1) (> (max w h d) 45))) *ts-ve-tl*)))
     (flet ((tim (k) (let ((x (find-if #'(lambda (s) (ts-ve-vua-p w h d (first s) k co)) l))) (if x (list x k) nil))))
       (cond ((not (equal kho "TU")) (setq r (tim kho)))
-            (t (setq r (tim "A4")) (when (or (null r) (< (first (first r)) 1/3)) (setq r (or (tim "A3") r))))))
+            (t (setq r (tim "A4")) (when (or (null r) (< (first (first r)) 1/3) (< (third (ts-ve-thu-kho w h d (first (first r)) "A4" co)) (* 0.3 (first (first r))))) (setq r (or (tim "A3") r)))))) ; hinh 3D be qua 0.3 lan hinh chinh cung doi sang A3
     (or r (list (first (last *ts-ve-tl*)) (if (equal kho "TU") "A3" kho)))))
 
 ;; ---- so to
 (defun ts-ve-so-to (o vt loai)   ; so da dat ben 3D, khong co thi tinh tu so vi tri "6.1"
   (let* ((s (ts-tkc-doc o "TKC_SO" :SO)) (p (position #\. vt)) (a (ts-dk-so (subseq vt 0 p))) (b (if p (ts-dk-so (subseq vt (+ p 1))) 0)))
-    (cond ((and (stringp s) (= (length s) 7) (> (ts-dk-so s) 1000000)) s)
+    (cond ((and (sd-inq-assembly-p o) (sd-inq-item-attribute o "TKC_GOC" :values :attachment :contents)) "1") ; ban tong
+          ((and (stringp s) (= (length s) 7) (> (ts-dk-so s) 1000000)) s)
           ((eq loai :mua) (format nil "~D" (+ 1900000 (* 100 a) b)))
           (t (format nil "~D" (+ 1000000 (* 10000 a) (* 100 b)))))))
 (defun ts-ve-to-cua (o)          ; ten to da ve chi tiet nay
@@ -601,8 +610,28 @@
            (g (if f nil (ts-sv-gan-nhat x y))) (ma (cond (f (second f)) ((and g (< (first g) 3)) (fifth g)) (t nil))) (m (if ma (ts-ve-muc ma) nil)))
       (cond ((null m) (ts-vn "Chưa trúng, bấm lại"))
             (t (setq *ts-ve-chon* m) (let ((co (ts-ve-to-cua (aref m 2)))) (if co (format nil "~A ~A ~A" (aref m 9) (ts-vn "có tờ") co) (format nil "~A ~A" (ts-vn "Số") (aref m 9)))))))))
-(defun ts-ve-con ()              ; cac muc tu lam chua co to
-  (remove-if #'(lambda (m) (or (eq (aref m 3) :mua) (ts-ve-to-cua (aref m 2)))) *ts-bom-ds*))
+(defun ts-ve-con ()              ; cac muc tu lam chua co to, ke ca chi tiet da co so nam trong cum con de gon
+  (let* ((l (remove-if #'(lambda (m) (eq (aref m 3) :mua)) *ts-bom-ds*)) (co (mapcar #'(lambda (m) (aref m 1)) l)) (them nil))
+    (flet ((xet (o loai) (let ((id (sd-inq-obj-contents-sysid o)) (s (ts-tkc-doc o "TKC_SO" :SO)))
+                           (when (and (not (member id co :test #'equal)) (= (length s) 7) (> (ts-dk-so s) 1000000) (< (ts-dk-so s) 1900000))
+                             (push id co) (push (list (ts-dk-so s) (vector id id o loai 1 nil nil (ts-bom-goc-ten (sd-inq-obj-basename o)) (list o) (ts-ve-so-gon s) id nil)) them)))))
+      (dolist (m *ts-bom-phang*) (unless (eq (aref m 3) :mua) (xet (aref m 2) (aref m 3))))
+      (when *ts-bom-o* (dolist (c (ts-bom-cac-cum *ts-bom-o*)) (xet c :cum))))
+    (remove-if #'(lambda (m) (ts-ve-to-cua (aref m 2))) (append l (mapcar #'second (sort them #'< :key #'first))))))
+(defun ts-ve-so-gon (s)          ; "1040100" -> "4.1"
+  (let* ((n (ts-dk-so s)) (a (mod (floor n 10000) 100)) (b (mod (floor n 100) 100)) (c (mod n 100))) (format nil "~D~A~A" a (if (= (+ b c) 0) "" (format nil ".~D" b)) (if (= c 0) "" (format nil ".~D" c)))))
+;; ---- ban tong cua cum moi: cum da dat ma (Danh so 3D) ma chua co to nao. Tra ve chuoi loi, nil neu xong, :khong neu nguoi dung thoi
+(defun ts-ve-tong-goc ()
+  (let ((l nil)) (labels ((di (o) (dolist (k (ts-con o)) (unless (sd-inq-part-p k) (when (ts-kb-goc-p k) (pushnew k l :key #'sd-inq-obj-contents-sysid :test #'equal)) (di k))))) (di (sd-pathname-to-obj "/"))) (nreverse l)))
+(defvar *ts-ve-ten-bv* nil)
+(defun ts-ve-ban-tong ()
+  (let ((l (ts-ve-tong-goc)))
+    (cond ((null l) (ts-vn "Chưa có bản tổng và chưa đặt mã cụm. Hãy sang 3D, bấm Đánh số 3D trước."))
+          ((rest l) (ts-vn "Đang mở nhiều cụm tổng nên chưa biết tạo bản tổng cho cụm nào. Hãy tạo tờ 1 bằng tay."))
+          ((not (eq :yes (ts-goi "SD-DISPLAY-QUESTION" (format nil "~A ~A?" (ts-vn "Chưa có bản tổng. Tạo bản tổng A3 cho cụm") (ts-kb-o-ten (first l)))))) :khong)
+          (t (setq *ts-ve-ten-bv* (ts-kb-o-ten (first l)))
+             (when (equal (ts-kt-bv) "") (let ((c (find-symbol "SET_DRAWING_NO" "DOCU"))) (when c (ts-nh-do (list c '*ts-ve-ten-bv*)))))
+             (ts-ve-tao (first l) "1" :cum "A3" t)))))
 (defun ts-ve-lam (pham kho kich)
   (if (equal pham "MOT")
       (if (null *ts-ve-chon*) (ts-bao (ts-vn "Hãy bấm vào số vị trí hoặc chi tiết trên bản tổng."))
@@ -633,7 +662,9 @@
                      :after-input (when diem (setq ten (ts-ve-bam (ts-sv-toa diem "X") (ts-sv-toa diem "Y")) pham "MOT")))
                (TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Đã chọn")) 
                (KHO :range (("TU" :label ,(ts-vn "Tự chọn")) ("A3" :label "A3") ("A4" :label "A4")) :initial-value "TU" :title ,(ts-vn "Khổ giấy"))
-               (KICH :value-type :boolean :initial-value t :title ,(ts-vn "Kích thước")))
+               (KICH :value-type :boolean :initial-value t :title ,(ts-vn "Kích thước"))
+               ("-")
+               (VE_TIEP :push-action (ts-goi "SD-PUT-BUFFER" "ts_viec_lam_tiep complete") :title ,(ts-vn "Làm tiếp việc dở")))
   :after-initialization '(setq *ts-ve-san* nil *ts-ve-chon* nil)
   :prompt-variable 'diem
   ;; lam viec o hop thoai thu hai: o do khong con cho bam diem nen Creo ghi kich thuoc nhanh hon
@@ -703,13 +734,16 @@
                      :after-input (setq gl_tt (ts-gl-bam (ts-sv-toa lo_1 "X") (ts-sv-toa lo_1 "Y"))) :next-variable (if *ts-gl-chon* 'cho_1 'lo_1))
                (CHO_1 :value-type :docupntcnp :title ,(ts-vn "Chỗ đặt chữ") :prompt-text ,(ts-vn "Bấm chỗ đặt chữ")
                       :after-input (setq gl_tt (ts-gl-dat (ts-sv-toa cho_1 "X") (ts-sv-toa cho_1 "Y"))) :next-variable 'lo_1)
-               (GL_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Tình trạng")))
+               (GL_TT :value-type :display-only :initial-value "" :title ,(ts-vn "Tình trạng"))
+               ("-")
+               (GL_BANG :push-action (ts-goi "SD-PUT-BUFFER" "ts_bang_lo") :title ,(ts-vn "Bảng lỗ"))
+               (GL_CAP :push-action (ts-goi "SD-PUT-BUFFER" "ts_cap_lo complete") :title ,(ts-vn "Cập nhật lỗ theo 3D")))
   :after-initialization '(let ((e (ts-gl-san))) (when e (setq gl_tt e)))
   :prompt-variable 'lo_1
   :ok-action '(ts-bom-gui "REDRAW"))
 ;; ---- Bang lo: moi loai lo mot dong, ky hieu A B C ghi canh lo. Ve trong mot sketch rieng de xoa, doi cho de dang
-(defvar *ts-bl-r* nil) (setq *ts-bl-r* 6) ; cao mot dong
-(defun ts-bl-hat (as h s)        ; lo hat dau: hai nua vong tron cung co quay lung vao nhau: ((rong dai x y)...)
+(defvar *ts-blo-r* nil) (setq *ts-blo-r* 6) ; cao mot dong
+(defun ts-blo-hat (as h s)        ; lo hat dau: hai nua vong tron cung co quay lung vao nhau: ((rong dai x y)...)
   (let ((l (remove-if-not #'(lambda (a) (< (abs (- (sqrt (+ (expt (- (sixth a) (fourth a)) 2) (expt (- (seventh a) (fifth a)) 2))) (* 2 (third a)))) 0.03)) as)) (r nil))
     (loop
       (when (null l) (return))
@@ -723,10 +757,10 @@
           (when (< (+ k (* 2 (third a))) (* 0.9 (max (- (third h) (first h)) (- (fourth h) (second h)))))
             (push (list (/ (* 2 (third a)) s) (/ (+ k (* 2 (third a))) s) (/ (+ (first a) (first b)) 2) (/ (+ (second a) (second b)) 2)) r)))))
     r))
-(defun ts-bl-them (l loai chu q) ; them mot lo q = (x y s goc-x goc-y r) vao bang
+(defun ts-blo-them (l loai chu q) ; them mot lo q = (x y s goc-x goc-y r) vao bang
   (let ((g (find-if #'(lambda (x) (and (equal (first x) loai) (equal (second x) chu))) l)))
     (if g (progn (setf (cddr g) (append (cddr g) (list q))) l) (append l (list (list loai chu q))))))
-(defun ts-bl-gom ()              ; ((loai kich-thuoc lo...)...)
+(defun ts-blo-gom ()              ; ((loai kich-thuoc lo...)...)
   (let ((l nil) (huong nil))
     ;; hinh nhieu lo xet truoc; hai hinh nhin nguoc chieu nhau thi chi lay mot
     (dolist (v (sort (copy-list *ts-gl-v*) #'(lambda (a b) (> (length (ts-ve-trong *ts-ve-c* 1 (ts-ve-nong (first a) 0.3))) (length (ts-ve-trong *ts-ve-c* 1 (ts-ve-nong (first b) 0.3)))))))
@@ -737,60 +771,60 @@
           (dolist (gd (ts-ve-gop cs as s sau))
             (let* ((g (first gd)) (ren (eq (first (first g)) :ren)) (r (third (first (second g)))) (loai (cond (ren (ts-vn "Ren")) ((second gd) (ts-vn "Hạ bậc")) (t (ts-vn "Lỗ trơn"))))
                    (chu (format nil "~A~A~A~A" (if ren "M" (ts-vn "Ø ")) (second (first g)) (ts-ve-chu-r r s sau) (if (second gd) (concatenate 'string ", " (second gd)) ""))))
-              (dolist (z (cdr g)) (setq l (ts-bl-them l loai chu (list (first (first z)) (second (first z)) s gx gy (third (or (second z) (first z)))))))))
-          (dolist (z (ts-bl-hat as h s)) (setq l (ts-bl-them l (ts-vn "Hạt đậu") (format nil "~A x ~A" (ts-ve-tron (first z)) (ts-ve-tron (second z))) (list (third z) (fourth z) s gx gy (/ (* s (first z)) 2))))))))
+              (dolist (z (cdr g)) (setq l (ts-blo-them l loai chu (list (first (first z)) (second (first z)) s gx gy (third (or (second z) (first z)))))))))
+          (dolist (z (ts-blo-hat as h s)) (setq l (ts-blo-them l (ts-vn "Hạt đậu") (format nil "~A x ~A" (ts-ve-tron (first z)) (ts-ve-tron (second z))) (list (third z) (fourth z) s gx gy (/ (* s (first z)) 2))))))))
     l))
-(defvar *ts-bl-o* nil)           ; duong dan sketch cua bang tren to nay
-(defun ts-bl-net (l) (ts-goi "SD-AM-CREATE-GEO-STRAIGHT" :2pos (mapcar #'(lambda (p) (ts-ve-d2 (first p) (second p))) l) :owner_type :sketch :owner *ts-bl-o*))
-(defun ts-bl-chu (x y c) (ts-goi "SD-AM-CREATE-TEXT" :text c :position (ts-ve-d2 x y) :owner_type :sketch :owner *ts-bl-o*))
-(defun ts-bl-bang (x y cot dong) ; ve mot bang, goc tren trai (x y); cot: be rong; dong: ds cac dong, moi dong la ds chu
-  (let* ((n (length dong)) (w (apply #'+ cot)) (h *ts-bl-r*) (p nil) (k x))
+(defvar *ts-blo-o* nil)           ; duong dan sketch cua bang tren to nay
+(defun ts-blo-net (l) (ts-goi "SD-AM-CREATE-GEO-STRAIGHT" :2pos (mapcar #'(lambda (p) (ts-ve-d2 (first p) (second p))) l) :owner_type :sketch :owner *ts-blo-o*))
+(defun ts-blo-chu (x y c) (ts-goi "SD-AM-CREATE-TEXT" :text c :position (ts-ve-d2 x y) :owner_type :sketch :owner *ts-blo-o*))
+(defun ts-blo-bang (x y cot dong) ; ve mot bang, goc tren trai (x y); cot: be rong; dong: ds cac dong, moi dong la ds chu
+  (let* ((n (length dong)) (w (apply #'+ cot)) (h *ts-blo-r*) (p nil) (k x))
     (dotimes (i (+ n 1)) (setq p (list* (list x (- y (* i h))) (list (+ x w) (- y (* i h))) p)))
     (dolist (c (cons 0 cot)) (setq k (+ k c) p (list* (list k y) (list k (- y (* n h))) p)))
-    (ts-bl-net p)
+    (ts-blo-net p)
     (let ((ty (- y (* 0.72 h))))
       (dolist (d dong)
-        (let ((tx x)) (mapc #'(lambda (c w) (unless (equal c "") (ts-bl-chu (+ tx 1.5) ty c)) (setq tx (+ tx w))) d cot))
+        (let ((tx x)) (mapc #'(lambda (c w) (unless (equal c "") (ts-blo-chu (+ tx 1.5) ty c)) (setq tx (+ tx w))) d cot))
         (setq ty (- ty h))))))
-(defun ts-bl-ky (i) (if (< i 26) (string (code-char (+ 65 i))) (format nil "~A~A" (string (code-char (+ 64 (floor i 26)))) (string (code-char (+ 65 (mod i 26)))))))
-(defvar *ts-bl-s* nil)
-(defun ts-bl-xoa (ten)           ; bang cu tren to nay
+(defun ts-blo-ky (i) (if (< i 26) (string (code-char (+ 65 i))) (format nil "~A~A" (string (code-char (+ 64 (floor i 26)))) (string (code-char (+ 65 (mod i 26)))))))
+(defvar *ts-blo-s* nil)
+(defun ts-blo-xoa (ten)           ; bang cu tren to nay
   (dolist (k (ts-goi "SD-AM-SHEET-STRUCT-SKETCHES" (sd-am-inq-sheet (sd-am-inq-curr-sheet))))
-    (when (equal (format nil "~A" (sd-am-inq-name k)) ten) (setq *ts-bl-s* k) (let ((c (find-symbol "AM_MULTI_SKETCH_DELETE" "DOCU"))) (when c (eval (list 'sd-call-cmds (list c '*ts-bl-s*) :failure nil)))))))
-(defun ts-bl-ten (toado) (if toado "TKC_BANG_LO_XY" "TKC_BANG_LO"))
-(defun ts-bl-tim (toado) (find-if #'(lambda (k) (equal (format nil "~A" (sd-am-inq-name k)) (ts-bl-ten toado))) (ts-goi "SD-AM-SHEET-STRUCT-SKETCHES" (sd-am-inq-sheet (sd-am-inq-curr-sheet)))))
-(defun ts-bl-goc (k)            ; goc tren trai cua bang dang co, ke ca khi da doi cho
+    (when (equal (format nil "~A" (sd-am-inq-name k)) ten) (setq *ts-blo-s* k) (let ((c (find-symbol "AM_MULTI_SKETCH_DELETE" "DOCU"))) (when c (eval (list 'sd-call-cmds (list c '*ts-blo-s*) :failure nil)))))))
+(defun ts-blo-ten (toado) (if toado "TKC_BANG_LO_XY" "TKC_BANG_LO"))
+(defun ts-blo-tim (toado) (find-if #'(lambda (k) (equal (format nil "~A" (sd-am-inq-name k)) (ts-blo-ten toado))) (ts-goi "SD-AM-SHEET-STRUCT-SKETCHES" (sd-am-inq-sheet (sd-am-inq-curr-sheet)))))
+(defun ts-blo-goc (k)            ; goc tren trai cua bang dang co, ke ca khi da doi cho
   (let* ((st (ts-goi "SD-AM-INQ-SHEET" k)) (c (if st (sd-am-sheet-struct-corners st) nil))) (if c (list (+ (min (gpnt2d_x (first c)) (gpnt2d_x (second c))) 0.125) (- (max (gpnt2d_y (first c)) (gpnt2d_y (second c))) 0.125)) nil)))
-(defun ts-bl-mo (ten x y)       ; tao sketch moi, cac net sau do nam trong no
-  (setq *ts-bl-o* (format nil "~A/~A" (sd-am-inq-curr-sheet-name) ten))
+(defun ts-blo-mo (ten x y)       ; tao sketch moi, cac net sau do nam trong no
+  (setq *ts-blo-o* (format nil "~A/~A" (sd-am-inq-curr-sheet-name) ten))
   (ts-goi "SD-AM-CREATE-SKETCH" :name ten :position (ts-ve-d2 x y) :owner_type :current-sheet))
-(defun ts-bl-ve (x y toado)      ; tra ve chuoi bao
-  (let ((e (ts-gl-san)) (l nil) (i -1) (dong nil) (diem nil) (ten (ts-bl-ten toado)) (w 0) (rong 0))
+(defun ts-blo-ve (x y toado)      ; tra ve chuoi bao
+  (let ((e (ts-gl-san)) (l nil) (i -1) (dong nil) (diem nil) (ten (ts-blo-ten toado)) (w 0) (rong 0))
     (if e e
       (progn
-        (setq l (ts-bl-gom))
+        (setq l (ts-blo-gom))
         (if (null l) (ts-vn "Không thấy lỗ nào trên các hình của tờ này.")
           (progn
-            (ts-bl-xoa (ts-bl-ten t)) (ts-bl-xoa (ts-bl-ten nil)) (ts-bl-xoa "TKC_BANG_LO_KH")
-            (ts-bl-mo "TKC_BANG_LO_KH" x y)
+            (ts-blo-xoa (ts-blo-ten t)) (ts-blo-xoa (ts-blo-ten nil)) (ts-blo-xoa "TKC_BANG_LO_KH")
+            (ts-blo-mo "TKC_BANG_LO_KH" x y)
             (dolist (g l)
               (setq i (+ i 1) w (max w (length (second g))))
-              (push (list (ts-bl-ky i) (first g) (second g) (format nil "~D" (length (cddr g)))) dong)
+              (push (list (ts-blo-ky i) (first g) (second g) (format nil "~D" (length (cddr g)))) dong)
               (let ((k 0))
                 (dolist (q (sort (copy-list (cddr g)) #'(lambda (a b) (if (< (abs (- (first a) (first b))) 0.02) (< (second a) (second b)) (< (first a) (first b))))))
                   (setq k (+ k 1))
-                  (let ((ky (if (and toado (> (length (cddr g)) 1)) (format nil "~A~D" (ts-bl-ky i) k) (ts-bl-ky i))))
-                    (ts-bl-chu (+ (first q) (* 0.75 (sixth q)) 0.4) (+ (second q) (* 0.75 (sixth q)) 0.4) ky)
+                  (let ((ky (if (and toado (> (length (cddr g)) 1)) (format nil "~A~D" (ts-blo-ky i) k) (ts-blo-ky i))))
+                    (ts-blo-chu (+ (first q) (* 0.75 (sixth q)) 0.4) (+ (second q) (* 0.75 (sixth q)) 0.4) ky)
                     (push (list ky (ts-ve-tron (/ (- (first q) (fourth q)) (third q))) (ts-ve-tron (/ (- (second q) (fifth q)) (third q)))) diem)))))
-            (ts-bl-mo ten x y)
+            (ts-blo-mo ten x y)
             (setq rong (max 34 (* 2.1 w)))
-            (ts-bl-bang x y (list 12 20 rong 10) (cons (list (ts-vn "KH") (ts-vn "Loại lỗ") (ts-vn "Kích thước") "SL") (nreverse dong)))
+            (ts-blo-bang x y (list 12 20 rong 10) (cons (list (ts-vn "KH") (ts-vn "Loại lỗ") (ts-vn "Kích thước") "SL") (nreverse dong)))
             (when toado
-              (let ((b nil) (n 0) (tx x) (ty (- y (* *ts-bl-r* (+ 2 (length l))))) (so (max (+ 1 (length l)) (ceiling (length diem) 4))))
+              (let ((b nil) (n 0) (tx x) (ty (- y (* *ts-blo-r* (+ 2 (length l))))) (so (max (+ 1 (length l)) (ceiling (length diem) 4))))
                 (dolist (d (nreverse diem))
                   (push d b) (setq n (+ n 1))
-                  (when (>= n so) (ts-bl-bang tx ty '(12 14 14) (cons (list (ts-vn "KH") "X" "Y") (reverse b))) (setq b nil n 0 tx (+ tx 42))))
-                (when b (ts-bl-bang tx ty '(12 14 14) (cons (list (ts-vn "KH") "X" "Y") (reverse b))))))
+                  (when (>= n so) (ts-blo-bang tx ty '(12 14 14) (cons (list (ts-vn "KH") "X" "Y") (reverse b))) (setq b nil n 0 tx (+ tx 42))))
+                (when b (ts-blo-bang tx ty '(12 14 14) (cons (list (ts-vn "KH") "X" "Y") (reverse b))))))
             (ts-bom-gui "REDRAW")
             (ts-bom-ghi "ve: bang lo" (length l) "loai" (length diem) (or (ts-k2-loi) ""))
             nil))))))
@@ -798,7 +832,7 @@
   :variables `((BL_TD :value-type :boolean :initial-value nil :title ,(ts-vn "Thêm bảng toạ độ X,Y"))
                (BL_CHO :value-type :docupntcnp :title ,(ts-vn "Chỗ đặt") :prompt-text ,(ts-vn "Bấm góc trên bên trái của bảng")))
   :prompt-variable 'bl_cho
-  :ok-action '(let ((e (ts-bl-ve (ts-sv-toa bl_cho "X") (ts-sv-toa bl_cho "Y") bl_td))) (when e (ts-bao e))))
+  :ok-action '(let ((e (ts-blo-ve (ts-sv-toa bl_cho "X") (ts-sv-toa bl_cho "Y") bl_td))) (when e (ts-bao e))))
 (push :banglo *ts-them*)
 ;; ---- Cap nhat ghi lo: sau khi sua lo ben 3D, ghi lai so luong, Thong / Sau, dong lo bac cho moi chu ghi lo da co tren to, giu nguyen cho dat
 (defvar *ts-cn-d* nil) (defvar *ts-cn-q* nil)
@@ -899,7 +933,7 @@
                 (unless (find-if #'(lambda (z) (find-if #'(lambda (c) (< (+ (abs (- (first c) (first (first z)))) (abs (- (second c) (second (first z))))) 0.05)) (fifth r))) (cdr (first gd))) (setq thieu (+ thieu 1)))))))
         (setq sua (min sua tong))
         (list sua (- tong sua) (third r) thieu)))))
-(defun ts-cn-bang () (dolist (x '(t nil)) (let ((k (ts-bl-tim x))) (when k (let ((g (ts-bl-goc k))) (when g (ts-bl-ve (first g) (second g) x) (return t)))))))
+(defun ts-cn-bang () (dolist (x '(t nil)) (let ((k (ts-blo-tim x))) (when k (let ((g (ts-blo-goc k))) (when g (ts-blo-ve (first g) (second g) x) (return t)))))))
 (defun ts-cn-bao ()              ; nut "Cap nhat lo"
   (if (null (sd-am-inq-curr-sheet)) (ts-bao (ts-vn "Hãy mở một tờ bản vẽ trước"))
     (let* ((r (ts-cn-lam)) (b (if (listp r) (ts-cn-bang) nil)))

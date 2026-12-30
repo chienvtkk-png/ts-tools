@@ -365,10 +365,10 @@
             (when con (setq s (format nil "~A~%~A ~A ~A" s (ts-vn "Số") (ts-sv-chuoi con) (ts-vn "không thấy ở hình nào."))))
             (if (eq :yes (ts-goi "SD-DISPLAY-QUESTION" (format nil "~A~%~%~A" s (ts-vn "Đánh luôn các số này vào hình gợi ý?"))))
                 (setq them (ts-sv-ve (first g)) s (format nil "~A ~D ~A" (ts-vn "Đã đánh thêm") them (ts-vn "số vào hình gợi ý.")))
-              (setq s (ts-vn "Các số đó để anh tự đánh bằng nút Gắn số.")))))
+              (setq s (ts-vn "Các số đó để anh tự đánh: bấm Đánh số vị trí, Gắn tay từng số.")))))
         (ts-bom-ghi "so: tu dong" cach kieu "hinh" (or chi "moi") "dat" n "them" them "/" (length (first g)) "sot" con (or (ts-k2-loi) ""))
         (setq *ts-sv-chi* nil)
-        (ts-bao (if con (format nil "~A~%~A ~A.~%~A" s (ts-vn "Chưa đánh được số") (ts-sv-chuoi con) (ts-vn "Chi tiết bị che khuất trên mọi hình của tờ này, hoặc không còn chỗ trống. Hãy thêm hình chiếu hoặc hình cắt thấy được nó, hoặc tự đánh bằng nút Gắn số.")) s))))))
+        (ts-bao (if con (format nil "~A~%~A ~A.~%~A" s (ts-vn "Chưa đánh được số") (ts-sv-chuoi con) (ts-vn "Chi tiết bị che khuất trên mọi hình của tờ này, hoặc không còn chỗ trống. Hãy thêm hình chiếu hoặc hình cắt thấy được nó, hoặc tự đánh: bấm Đánh số vị trí, Gắn tay từng số.")) s))))))
 
 ;; ---- gan tay: bam chi tiet, bam cho dat. Net keo dai luon di qua tam vong tron
 (defvar *ts-sv-chon* nil)        ; (ma x y pid) diem dang chon
@@ -412,7 +412,7 @@
   (let ((l (mapcar #'first (remove-if #'(lambda (n) (ts-sv-co-so-p (second n))) *ts-sv-n*))))
     (if l (format nil "~A ~A" (ts-vn "Thiếu") (ts-sv-chuoi l)) (ts-vn "Đủ số"))))
 
-(sd-defdialog 'ts_so_tu_dong :dialog-title (ts-vn "TKC Đánh số tự động") :toolbox-button nil
+(sd-defdialog 'ts_so_tu_dong :dialog-title (ts-vn "TKC Đánh số vị trí") :toolbox-button nil
   :variables `((KIEU :range (("CHIEU" :label ,(ts-vn "Bám viền, theo hướng chiếu")) ("TOA" :label ,(ts-vn "Bám viền, toả ra từ tâm hình")) ("NGANG" :label ,(ts-vn "Nằm ngang, xếp thành cột")))
                      :initial-value "CHIEU" :title ,(ts-vn "Kiểu"))
                (CACH :range (("GIU" :label ,(ts-vn "Giữ, chỉ thêm số còn thiếu")) ("LAI" :label ,(ts-vn "Xoá hết, đánh lại từ đầu")))
@@ -423,7 +423,11 @@
                      :next-variable (if (equal pham "MOT") 'hinh nil))
                (HINH :value-type :docupntcnp :initial-optional t :title ,(ts-vn "Chọn hình") :prompt-text ,(ts-vn "Bấm vào hình chiếu muốn đánh số")
                      :after-input (when hinh (setq ten (ts-sv-chon-hinh (ts-sv-toa hinh "X") (ts-sv-toa hinh "Y")) pham (if *ts-sv-chi* "MOT" "MOI"))))
-               (TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Hình đã chọn")))
+               (TEN :value-type :display-only :initial-value "" :title ,(ts-vn "Hình đã chọn"))
+               ("-")
+               (SO_GAN :push-action (ts-goi "SD-PUT-BUFFER" "ts_so_gan") :title ,(ts-vn "Gắn tay từng số"))
+               (SO_DOI :push-action (ts-goi "SD-PUT-BUFFER" "ts_bom_doi complete") :title ,(ts-vn "Dời số"))
+               (SO_BANG :push-action (ts-goi "SD-PUT-BUFFER" "ts_bom_dat complete") :title ,(ts-vn "Dời bảng BOM")))
   :after-initialization '(setq *ts-sv-chi* nil *ts-sv-v* nil)
   :ok-action '(if (and (equal pham "MOT") (null *ts-sv-chi*)) (ts-bao (ts-vn "Hãy bấm Chọn hình rồi bấm vào hình chiếu cần đánh số.")) (ts-sv-tu-dong cach kieu (if (equal pham "MOT") *ts-sv-chi* nil))))
 (sd-defdialog 'ts_so_gan :dialog-title (ts-vn "TKC Gắn số") :toolbox-button nil

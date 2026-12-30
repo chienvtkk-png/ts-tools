@@ -1060,7 +1060,7 @@
                (ts-bao (format nil "~A ~D ~A~A~A~A" (ts-vn "Đã lập BOM") *ts-bom-n* (ts-vn "dòng")
                                (format nil ": ~D ~A, ~D ~A~A." g (ts-vn "gia công") q (ts-vn "mua ngoài") (if (> sp 0) (format nil ", ~D ~A" sp (ts-vn "sản phẩm")) ""))
                                (if (> la 0) (format nil "~%~D ~A" la (ts-vn "chi tiết chưa phân loại gia công hay mua ngoài.")) "")
-                               (cond (tran (format nil "~%~A" (ts-vn "Bảng dài quá khung, hãy dùng Đặt bảng chỗ khác hoặc khung lớn hơn.")))
+                               (cond (tran (format nil "~%~A" (ts-vn "Bảng dài quá khung, hãy bấm Đánh số vị trí, Dời bảng BOM hoặc dùng khung lớn hơn.")))
                                      (w (format nil "~%~A" (ts-vn "Hình trên tờ này đã mất liên kết 3D nên chưa gắn được số vị trí.")))
                                      (t "")))))))
           (t (ts-bom-ghi "de nguoi dung dat bang") (ts-bom-luu sh) (ts-goi "SD-PUT-BUFFER" "am_bom_draw :draw_bom")))
@@ -1115,8 +1115,12 @@
   (let ((e nil))
     (if (not (ts-2d-co)) (ts-bao (ts-vn "Hãy mở bản vẽ trong Annotation trước."))
       (progn
-        (setq e (ts-bom-nap (eq viec :lap)))
-        (cond (e (ts-bom-ghi viec e) (unless *ts-bom-im* (ts-bao e)))
+        ;; cum moi chua co to nao: tao ban tong truoc
+        (when (and (eq viec :lap) (null (sd-am-inq-curr-sheet)) (null (sd-am-inq-all-sheets)) (fboundp 'ts-ve-ban-tong))
+          (setq e (funcall 'ts-ve-ban-tong)))
+        (when (null e) (setq e (ts-bom-nap (eq viec :lap))))
+        (cond ((eq e :khong) nil)
+              (e (ts-bom-ghi viec e) (unless *ts-bom-im* (ts-bao e)))
               ((eq viec :lap) (ts-bom-ve nil))
               ((eq viec :dat) (ts-bom-ve t))
               ((and (eq viec :gan) (null (second (ts-bom-to-cum (sd-am-inq-curr-sheet)))))
