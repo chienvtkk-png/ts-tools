@@ -708,7 +708,62 @@
       (dolist (k (sd-inq-obj-children o))
         (when (or (sd-inq-assembly-p k) (sd-inq-container-p k)) (ts-so-cum k viec))))))
 
+;; ---- dong Buoc tren ban ve han, dem thang tu 3D: "2/17 Buoc 1: ..." cho chi tiet, "17/17 Buoc 2: ..." cho ban tong han
+(defvar *ts-buoc-b* nil) (defvar *ts-buoc-luc* 0) ; bang: ma-3D cum -> cac ma-3D con co ban ve, dung thu tu so ban ve. Giu 15 giay
+(defun ts-buoc-con (a)
+  (when (or (null *ts-buoc-b*) (> (- (get-universal-time) *ts-buoc-luc*) 15))
+    (setq *ts-buoc-b* (make-hash-table :test #'equal) *ts-buoc-luc* (get-universal-time))
+    (when (fboundp 'ts-kb-dem) (funcall 'ts-kb-dem)))
+  (let* ((id (sd-inq-obj-contents-sysid a)) (v (gethash id *ts-buoc-b* :chua)))
+    (when (eq v :chua)
+      (let ((*ts-bom-mua* (ts-mua-ngoai)) (*ts-bom-coso* (make-hash-table :test #'equal)) (*ts-bom-muc* nil) (*ts-bom-day* (sd-inq-obj-contents-sysid (ts-bom-goc-cua a))))
+        (setq v (mapcar #'(lambda (m) (aref m 1)) (remove-if #'(lambda (m) (eq (aref m 3) :mua)) (first (ts-bom-cap (list a) "" (make-hash-table :test #'equal)))))))
+      (setf (gethash id *ts-buoc-b*) v))
+    v))
+(defun ts-buoc-han (o)           ; "H" "G" neu la cum han
+  (if (and o (sd-inq-assembly-p o)) (let ((k (ts-bom-kieu o))) (if (member k '("H" "G") :test #'equal) k nil)) nil))
+(defun ts-buoc-tong (a) (+ (length (ts-buoc-con a)) (if (equal (ts-buoc-han a) "G") 2 1)))
+(defun ts-buoc (sh)              ; toi da 3 cau, tu cum ngoai vao trong; :khong neu chua biet to nay ve gi
+  (let ((o (ts-kt-owner sh)) (l nil))
+    (cond ((or (null o) (not (fboundp 'ts-bom-cap))) :khong)
+          ((ts-kt-cuoi-p sh) nil)
+          (t
+           (ts-buoc-con o)       ; doc lai bang khai bao neu da cu
+           (let ((k (ts-buoc-han o)) (c o) (a (sd-inq-parent-obj o)))
+             (when k
+               (let ((n (ts-buoc-tong o)))
+                 (push (cond ((equal k "H") (format nil "~D/~D ~A" n n (ts-vn "Bước 2: Bản tổng hàn")))
+                             ((search "(BTH)" (ts-kt-duoi sh)) (format nil "~D/~D ~A" (- n 1) n (ts-vn "Bước 2: Bản tổng hàn")))
+                             (t (format nil "~D/~D ~A" n n (ts-vn "Bước 3: Gia công sau hàn")))) l)))
+             (loop
+               (when (or (null a) (null (sd-inq-parent-obj a))) (return))
+               (cond ((ts-buoc-han a)
+                      (let ((i (position (sd-inq-obj-contents-sysid c) (ts-buoc-con a) :test #'equal)))
+                        (when i (push (format nil "~D/~D ~A" (+ i 1) (ts-buoc-tong a) (ts-vn "Bước 1: Gia công chi tiết trước hàn")) l)))
+                      (setq c a))
+                     ((or (not (sd-inq-assembly-p a)) (ts-bom-trong-suot-p a)) nil)
+                     (t (setq c a)))
+               (setq a (sd-inq-parent-obj a))))
+           (if (> (length l) 3) (subseq l 0 3) l)))))
+;; them bot chi tiet ben 3D thi moi to cua cum han doi so: chi di qua cac to co cau khac cau dang ghi. Tra ve so to da sua
+(defun ts-buoc-lam-moi ()
+  (let ((nay (sd-am-inq-curr-sheet)) (ds nil) (*ts-kt-nho* (ts-kt-bang)))
+    (when nay
+      (setq nay (sd-am-inq-name nay) *ts-buoc-b* nil)
+      (dolist (sh (sd-am-inq-all-sheets))
+        (let ((b (ts-buoc sh)) (k (format nil "to ~A" (sd-am-inq-name sh))) (khac nil) (i 0))
+          (unless (eq b :khong)
+            (dolist (m '("B1" "B2" "B3"))
+              (unless (equal (or (nth i b) "") (or (ts-kt-tay k m) "")) (setq khac t) (ts-dk-dat k m (or (nth i b) "") ""))
+              (setq i (+ i 1)))
+            (when khac (push (sd-am-inq-name sh) ds)))))
+      (when ds
+        (ts-kt-tay-ghi) (ts-kt-san)
+        (ts-kt-cap (reverse ds) nay)))
+    (length ds)))
 (defun ts-so-dat-to (so l)       ; 3 dong Buoc va ghi chu dung chung cua 1 to
+  (let* ((sh (ts-dk-to2 (format nil "~A" so))) (b (if sh (ts-buoc sh) :khong)))
+    (unless (eq b :khong) (setq l (list (or (first b) "") (or (second b) "") (or (third b) "") (fourth l)))))
   (dolist (m '("B1" "B2" "B3" "DC"))
     (ts-dk-dat (format nil "to ~A" so) m (or (first l) "") "")
     (setq l (rest l))))
@@ -767,7 +822,7 @@
 (defun ts-so-xong (kq huy)
   (let ((sh (if *ts-so-ve* (ts-dk-to2 *ts-so-ve*) nil)) (tab (code-char 9)))
     (ts-kt-tay-ghi)
-    (unless huy (ts-bom-lam-moi))
+    (unless huy (ts-buoc-lam-moi) (ts-bom-lam-moi))
     (when (and sh (not (equal (sd-am-inq-name sh) (sd-am-inq-name (sd-am-inq-curr-sheet)))))
       (sd-call-cmds (am_current_sheet (sd-am-inq-name sh)) :failure nil))
     (with-open-file (s "@DIR@/so_kq.txt" :direction :output :if-exists :supersede
@@ -1118,6 +1173,7 @@
         ;; cum moi chua co to nao: tao ban tong truoc
         (when (and (eq viec :lap) (null (sd-am-inq-curr-sheet)) (null (sd-am-inq-all-sheets)) (fboundp 'ts-ve-ban-tong))
           (setq e (funcall 'ts-ve-ban-tong)))
+        (when (and (null e) (eq viec :lap)) (ts-buoc-lam-moi))
         (when (null e) (setq e (ts-bom-nap (eq viec :lap))))
         (cond ((eq e :khong) nil)
               (e (ts-bom-ghi viec e) (unless *ts-bom-im* (ts-bao e)))

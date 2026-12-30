@@ -340,7 +340,7 @@
   `((XF_2 :range (("PDF" :label "PDF") ("DXF" :label "DXF")) :initial-value "PDF" :title ,(ts-vn "Xuất ra") :prompt-text ,(ts-vn "PDF: in cả bản vẽ hoặc tờ tuỳ chọn. DXF: mỗi tờ một file")))
   :after-initialization '(setq xf_2 *ts-xf-2*)
   :ok-action
-  '(progn (setq *ts-xf-2* xf_2) (if (equal xf_2 "DXF") (ts-tab-mo "XUAT2D" t nil t) (ts-tab-mo "INPDF" nil nil t))))
+  '(progn (setq *ts-xf-2* xf_2) (when (and (fboundp 'ts-buoc-lam-moi) (ts-2d-co)) (funcall 'ts-buoc-lam-moi)) (if (equal xf_2 "DXF") (ts-tab-mo "XUAT2D" t nil t) (ts-tab-mo "INPDF" nil nil t))))
 
 ;; ---------------------------------------------------------------- tab
 ;; moi nhom: (ma ten nut...), moi nut: (ma ten lenh hinh mo-ta to?)

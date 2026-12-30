@@ -243,9 +243,14 @@
           ((or (= i 7) (= i 8)) (or (ts-kt-app-o sheet i) (ts-kt-3d owner i)))
           (t (ts-kt-app-o sheet i)))))
 
+;; dong Buoc han thu i: dem thang tu 3D; chua nap 3D thi lay cau da ghi lan truoc
+(defun ts-kt-buoc (sheet i)
+  (let ((b (if (fboundp 'ts-buoc) (ts-kt-1lan (list :buoc (sd-am-inq-name sheet)) #'(lambda () (funcall 'ts-buoc sheet))) :khong)))
+    (if (eq b :khong) (ts-kt-tay (format nil "to ~A" (sd-am-inq-name sheet)) (nth i '("B1" "B2" "B3")))
+      (or (nth i b) " "))))
 (defun ts-kt-gia (sheet i)
   (let ((muc (nth i *ts-kt-muc*)))
-    (or (if (>= i 12) (ts-kt-tay (format nil "to ~A" (sd-am-inq-name sheet)) (nth (- i 12) '("B1" "B2" "B3"))) nil)
+    (or (if (>= i 12) (ts-kt-buoc sheet (- i 12)) nil)
         (if muc (ts-kt-tay (ts-kt-to-khoa sheet) muc) nil)
         (if (and muc (/= i 5)) (ts-kt-tay "*" muc) nil)
         (ts-kt-auto sheet i))))
