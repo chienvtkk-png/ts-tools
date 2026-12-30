@@ -279,7 +279,7 @@
              (ts-goi "SD-PUT-BUFFER" "ts_giu"))
             ((equal (third v) "LENH")
              (setq *ts-giu-tok* nil)
-             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho" "ts_lap_bl" "(ts-tools::ts-bl-kho)") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
+             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho" "ts_lap_bl" "(ts-tools::ts-bl-kho)" "ts_tv_nap complete" "ts_tv_cat" "ts_tv_hinh complete") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
             (*ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))))
     nil))
 (sd-defdialog 'ts_giu
@@ -524,6 +524,7 @@
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
+  (when (probe-file "@DIR@/ts_tv.lsp") (load "@DIR@/ts_tv.lsp"))
   (cond (co (if (and (equal *ts-bc-3d* *ts-bo-cuc*) (or *ts-tab-gon* (not (member :khai *ts-them*)))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
               ;; tab cu xep kieu khac, hoac con nut trung voi Khai bao: dung lai tab mot lan
               (progn (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal)) (ts-tab-tao)))
