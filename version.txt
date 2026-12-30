@@ -1,3 +1,3 @@
-1.77
-5d966a6a9424e04db231ef9c152452296ac5f31455b518a09ce866f6a42a18ec
-Them nut Luu ban moi: luu ca 3D va ban ve 2D vao dung thu muc cu, ten tu tang so, khong ghi de, khong hoi lai
+1.78
+9fabbb9007bfac037d6d772e4a22436b4b977e52d7f196f4bd28300bde7b1d63
+Tao ban ve: cum han ghi du lo nhu chi tiet, lo hat dau ghi co va vi tri
