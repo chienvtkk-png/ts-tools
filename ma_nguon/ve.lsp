@@ -214,20 +214,23 @@
   `(progn (ts-ve-loi)
           (if (sd-call-cmds ,c :success t :failure nil) (progn (setq *ts-ve-dem* (+ 1 *ts-ve-dem*)) t)
             (progn (setq *ts-ve-hong* (+ 1 *ts-ve-hong*)) (ts-bom-ghi "ve: kich thuoc hong" ',(first c) (or (ts-k2-loi) "")) nil))))
-(defun ts-ve-mep (ls truc cho)   ; net thang dung (truc :x) hoac ngang (:y) nam o vi tri cho, dai nhat -> diem bam
-  (let ((r nil) (k 0))
+;; diem bat chan kich thuoc. Creo bat vao dau net gan cho bam nhat roi ve duong giong tu dau do ra. Phai bam gan dau net nam ngoai cung ve phia dat kich thuoc,
+;; neu khong duong giong chay de len net cua chi tiet. phia: 1 kich thuoc nam tren hoac ben phai hinh, -1 nam duoi hoac ben trai
+(defun ts-ve-mep (ls truc cho phia) ; cac net thang dung (truc :x) hoac ngang (:y) o vi tri cho -> diem gan dau net ngoai cung ve phia do
+  (let ((r nil) (dai 0))
     (dolist (l ls)
-      (let* ((a (if (eq truc :x) (first l) (second l))) (b (if (eq truc :x) (third l) (fourth l))) (c (if (eq truc :x) (second l) (first l))) (d (if (eq truc :x) (fourth l) (third l))))
-        (when (and (< (abs (- a cho)) 0.02) (< (abs (- b cho)) 0.02) (> (abs (- c d)) k))
-          (setq k (abs (- c d)) r (let ((m (+ (* 0.55 c) (* 0.45 d)))) (if (eq truc :x) (ts-ve-p a m) (ts-ve-p m a)))))))
-    r))
+      (let* ((x (eq truc :x)) (a (if x (first l) (second l))) (b (if x (third l) (fourth l))) (c (if x (second l) (first l))) (d (if x (fourth l) (third l))) (m (if (> phia 0) (max c d) (min c d))) (k (abs (- c d))))
+        (when (and (< (abs (- a cho)) 0.02) (< (abs (- b cho)) 0.02) (> (abs (- c d)) 0.02) (or (null r) (if (> phia 0) (> m (+ r 0.01)) (< m (- r 0.01))) (and (< (abs (- m r)) 0.01) (> k dai)))) (setq r m dai k))))
+    ;; bam lui vao trong net mot doan: bam dung goc thi Creo bat nham net vuong goc ke ben
+    (when r (setq r (if (> phia 0) (- r (* 0.3 dai)) (+ r (* 0.3 dai)))))
+    (if r (if (eq truc :x) (ts-ve-p cho r) (ts-ve-p r cho)) nil)))
 (defun ts-ve-hai-dau (ls truc)   ; (nho lon) theo cac net thang
   (let ((a nil) (b 0))
     (dolist (l ls) (dolist (v (if (eq truc :x) (list (first l) (third l)) (list (second l) (fourth l)))) (if a (setq a (min a v) b (max b v)) (setq a v b v))))
     (if a (list a b) nil)))
 (defun ts-ve-tron (v) (let ((k (round v))) (if (< (abs (- v k)) 0.02) (format nil "~D" k) (string-right-trim "0" (format nil "~,2F" v)))))
 (defun ts-ve-tong (ls truc cho s) ; kich thuoc bao mot chieu cua hinh, dat o cho. t neu ghi duoc
-  (let* ((d (ts-ve-hai-dau ls truc)) (p1 (if d (ts-ve-mep ls truc (first d)) nil)) (p2 (if d (ts-ve-mep ls truc (second d)) nil)) (h (if d (ts-ve-hai-dau ls (if (eq truc :x) :y :x)) nil)))
+  (let* ((d (ts-ve-hai-dau ls truc)) (h (if d (ts-ve-hai-dau ls (if (eq truc :x) :y :x)) nil)) (phia (if (and h (> cho (/ (+ (first h) (second h)) 2))) 1 -1)) (p1 (if d (ts-ve-mep ls truc (first d) phia) nil)) (p2 (if d (ts-ve-mep ls truc (second d) phia) nil)))
     (if (or (null p1) (null p2) (< (- (second d) (first d)) 0.1)) nil
       (ts-ve-don truc (first d) (second d) p1 p2 (if (> cho (first h)) (second h) (first h)) (if (> cho (first h)) (second h) (first h)) cho s 1))))
 ;; Creo bam vong tron thi lay diem dau cua vong tron chu khong lay tam (da thu tren Creo that). Vi vay bam vao dau net tam:
@@ -294,16 +297,16 @@
     n))
 (defun ts-ve-them (l v x) (if (find-if #'(lambda (y) (< (abs (- (first y) v)) 0.02)) l) l (cons (cons v x) l)))
 (defun ts-ve-toa-do (ls cs truc goc chieu hai goc2 s) ; lo va hai mep, chia hai phia khi hai = t
-  (let* ((d (ts-ve-hai-dau ls truc)) (g (if d (ts-ve-mep ls truc (first d)) nil)) (dk (ts-ve-hai-dau ls (if (eq truc :x) :y :x))) (giua (if dk (/ (+ (first dk) (second dk)) 2) 0)) (l nil) (m nil))
+  (let* ((d (ts-ve-hai-dau ls truc)) (g (if d (ts-ve-mep ls truc (first d) chieu) nil)) (dk (ts-ve-hai-dau ls (if (eq truc :x) :y :x))) (giua (if dk (/ (+ (first dk) (second dk)) 2) 0)) (l nil) (m nil))
     (when g
       (dolist (c (sort (copy-list cs) #'(lambda (a b) (let ((p (if (eq truc :x) (second a) (first a))) (q (if (eq truc :x) (second b) (first b)))) (if (> chieu 0) (> p q) (< p q))))))
         (let ((v (if (eq truc :x) (first c) (second c))) (k (if (eq truc :x) (second c) (first c))))
           (when (> (- v (first d)) 0.05) (setq l (ts-ve-them l v (list c k))))))
-      (setq l (ts-ve-them l (second d) (list (ts-ve-mep ls truc (second d)))))
+      (setq l (ts-ve-them l (second d) (list (ts-ve-mep ls truc (second d) chieu))))
       (when hai (setq m (remove-if-not #'(lambda (x) (and (third x) (< (third x) giua))) l) l (remove-if #'(lambda (x) (and (third x) (< (third x) giua))) l)))
       (when m ; hang duoi: chon lo thap nhat cung vi tri de duong giong ngan
         (setq m (mapcar #'(lambda (x) (let ((c (first (sort (remove-if-not #'(lambda (c) (< (abs (- (first c) (first x))) 0.02)) cs) #'(lambda (a b) (< (second a) (second b))))))) (list (first x) c (second c)))) m))
-        (ts-ve-day g (first d) m truc goc2 (- chieu) s))
+        (ts-ve-day (ts-ve-mep ls truc (first d) (- chieu)) (first d) m truc goc2 (- chieu) s))
       (ts-ve-day g (first d) l truc goc chieu s))))
 
 ;; ---- cach ghi vi tri nhu ban ve tay: moi loai lo mot phia, kich thuoc noi tiep, kich thuoc bao o hang ngoai
@@ -342,7 +345,7 @@
               (t (setq ok nil)))))
     (if ok (list (ts-ve-vi-tri c1 truc p1) (ts-ve-vi-tri c2 truc (- p1))) nil)))
 (defun ts-ve-noi (ls truc a l goc chieu s) ; ghi noi tiep tu mep a
-  (let* ((cho (+ goc (* chieu 9))) (truoc a) (p (ts-ve-mep ls truc a)) (m goc))
+  (let* ((cho (+ goc (* chieu 9))) (truoc a) (p (ts-ve-mep ls truc a chieu)) (m goc))
     (dolist (x l)
       (when (> (- (first x) truoc) 0.05)
         (let ((q (ts-ve-tam (second x) truc chieu)) (k (if (eq truc :x) (second (second x)) (first (second x)))))
@@ -362,17 +365,17 @@
         (when (and (< (abs (- v w)) 0.01) (> dai (* 0.6 dai0)) (> k (* 0.3 s)) (<= k (* 6.01 s)) (< (* 4 k) (- (second d) (first d))) (or (null r) (< v r))) (setq r v))))
     r))
 (defun ts-ve-vach (ls h s)       ; o hinh canh: ghi duoi hinh
-  (let* ((dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)) (v (if (and dx dy) (ts-ve-vach-tim ls :x dx (- (second dy) (first dy)) s) nil)) (p1 (if v (ts-ve-mep ls :x (first dx)) nil)) (p2 (if v (ts-ve-mep ls :x v) nil)))
+  (let* ((dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)) (v (if (and dx dy) (ts-ve-vach-tim ls :x dx (- (second dy) (first dy)) s) nil)) (p1 (if v (ts-ve-mep ls :x (first dx) -1) nil)) (p2 (if v (ts-ve-mep ls :x v -1) nil)))
     (if (and p1 p2) (progn (ts-ve-don :x (first dx) v p1 p2 (second h) (second h) (- (second h) 9) s -1) t) nil)))
 (defun ts-ve-vach-ngang (ls h s) ; o hinh bang: ghi ben trai hinh
-  (let* ((dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)) (v (if (and dx dy) (ts-ve-vach-tim ls :y dy (- (second dx) (first dx)) s) nil)) (p1 (if v (ts-ve-mep ls :y (first dy)) nil)) (p2 (if v (ts-ve-mep ls :y v) nil)))
+  (let* ((dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)) (v (if (and dx dy) (ts-ve-vach-tim ls :y dy (- (second dx) (first dx)) s) nil)) (p1 (if v (ts-ve-mep ls :y (first dy) -1) nil)) (p2 (if v (ts-ve-mep ls :y v -1) nil)))
     (if (and p1 p2) (progn (ts-ve-don :y (first dy) v p1 p2 (first h) (first h) (- (first h) 9) s -1) t) nil)))
 ;; ghi vi tri va kich thuoc bao cho mot hinh. bao: (:x :y) chieu nao can ghi kich thuoc bao; phia-x phia-y: phia chinh cua hinh do
 (defun ts-ve-hinh-ghi (ls cs h s bao)
   (let* ((loai (ts-ve-loai-lo cs)) (dx (ts-ve-hai-dau ls :x)) (dy (ts-ve-hai-dau ls :y)))
     (when (and dx dy)
       (dolist (truc '(:x :y))
-        (let* ((x (eq truc :x)) (d (if x dx dy)) (duoi (if x (second h) (first h))) (tren (if x (fourth h) (third h))) (chia (if loai (ts-ve-chia loai truc (first d) s) (list nil nil))) (hang 0) (p1 (ts-ve-mep ls truc (first d))) (p2 (ts-ve-mep ls truc (second d))))
+        (let* ((x (eq truc :x)) (d (if x dx dy)) (duoi (if x (second h) (first h))) (tren (if x (fourth h) (third h))) (chia (if loai (ts-ve-chia loai truc (first d) s) (list nil nil))) (hang 0) (p1 (ts-ve-mep ls truc (first d) -1)) (p2 (ts-ve-mep ls truc (second d) -1)))
           (cond
            ((null p1) nil)
            ((null chia) (if x (ts-ve-toa-do ls cs :x tren 1 t duoi s) (ts-ve-toa-do ls cs :y duoi -1 nil 0 s)) (setq bao (remove truc bao)))
@@ -381,7 +384,7 @@
             (if (second chia) (ts-ve-noi ls truc (first d) (second chia) tren 1 s)
               ;; phia kia con trong: ghi bac neu co
               (dolist (b (ts-ve-bac ls truc d (if x (- (second dy) (first dy)) (- (second dx) (first dx))) s))
-                (ts-ve-don truc (first d) (first b) p1 (ts-ve-mep ls truc (first b)) tren tren (+ tren 9) s 1)
+                (ts-ve-don truc (first d) (first b) (ts-ve-mep ls truc (first d) 1) (ts-ve-mep ls truc (first b) 1) tren tren (+ tren 9) s 1)
                 (return)))))
           (when (and p2 (member truc bao)) (ts-ve-don truc (first d) (second d) p1 p2 duoi duoi (- duoi 9 (* 8 hang)) s -1)))))))
 
@@ -557,6 +560,56 @@
           (ts-ve-goc ls (remove-if #'(lambda (a) (member a bo :test #'eq)) as) cs s hf)
           (unless pc (or (ts-ve-vach lc hc s) (if pt nil (ts-ve-vach-ngang lt ht s)))))))))
 
+;; ---- ghi lai kich thuoc cho to da co: xoa het kich thuoc tren to dang mo roi ghi lai tu dau. Tra ve cau loi, nil neu xong
+(defun ts-ve-xoa-kt ()           ; so kich thuoc con sot
+  (let ((so (format nil "~A" (sd-am-inq-name (sd-am-inq-curr-sheet)))) (truoc nil) (n 0))
+    (dotimes (i 5)
+      (funcall 'ts-kv-doc-ve)
+      (let ((l (second (find so (symbol-value '*ts-kv-ve*) :key #'first :test #'equal))))
+        (setq n (length l))
+        (when (or (= n 0) (and truoc (>= n truoc))) (return))
+        (setq truoc n)
+        (dolist (k l)
+          (let* ((r (sd-call-cmds (get_selection :focus_type *sd-anno-dimension-seltype* :select (ts-ve-p (second k) (third k))) :failure nil)) (d (if (listp r) (first r) r))) (when d (ts-cn-xoa d))))))
+    n))
+(defun ts-ve-hop-net (h)         ; hop sat net thang, vong tron nam trong h
+  (let ((l (append (ts-ve-trong *ts-ve-l* 2 (ts-ve-nong h 0.3)) (mapcar #'(lambda (c) (list (- (first c) (third c)) (- (second c) (third c)) (+ (first c) (third c)) (+ (second c) (third c)))) (ts-ve-trong *ts-ve-c* 1 (ts-ve-nong h 0.3))))) (dx nil) (dy nil))
+    (setq dx (ts-ve-hai-dau l :x) dy (ts-ve-hai-dau l :y))
+    (if (and dx dy) (list (first dx) (first dy) (second dx) (second dy)) h)))
+(defun ts-ve-lai-1 ()
+  (let* ((sh (sd-am-inq-curr-sheet)) (o (ts-kt-owner0 sh)) (hf nil) (ht nil) (hc nil) (iso nil) (s nil) (c (ts-k2-goc sh)))
+    (flet ((xem () (setq iso nil)
+             (dolist (v (sd-am-sheet-struct-views (sd-am-inq-sheet sh)))
+               (let* ((w (sd-am-inq-view v)) (k (string-upcase (format nil "~A" (sd-am-view-struct-type w)))) (q (sd-am-view-struct-corners w)) (h (if q (list (gpnt2d_x (first q)) (gpnt2d_y (first q)) (gpnt2d_x (second q)) (gpnt2d_y (second q))) nil)))
+                 (cond ((equal k "FRONT") (setq hf h s (ts-gl-tile w))) ((equal k "TOP") (setq ht h)) ((or (equal k "LEFT_SIDE") (equal k "LEFT")) (setq hc h)) (h (push h iso)))))))
+      (xem)
+      (cond ((or (null o) (null c)) (ts-vn "tờ này không có hình liên kết 3D"))
+            ((not (and hf ht hc s)) (ts-vn "cần đủ ba hình đứng, bằng, cạnh nên chưa ghi lại được"))
+            (t
+             (sd-call-cmds (am_view_update :update_one_sheet sh) :failure nil)
+             (if (> (ts-ve-xoa-kt) 0) (ts-vn "còn kích thước Creo không cho xoá, hãy xoá tay rồi làm lại")
+               (let ((x1 (+ (gpnt2d_x (first c)) 8)) (y1 (gpnt2d_y (first c))) (x2 (- (gpnt2d_x (second c)) 8)) (y2 (- (gpnt2d_y (second c)) 8)))
+                 (xem)
+                 ;; hop Creo bao con tinh ca kich thuoc vua xoa: do lai theo net that, khong thi moi lan ghi lai hang kich thuoc bi day ra xa them
+                 (when (ts-ve-net) (setq hf (ts-ve-hop-net hf) ht (ts-ve-hop-net ht) hc (ts-ve-hop-net hc)))
+                 (setq *ts-ve-dem* 0 *ts-ve-hong* 0)
+                 (setq *ts-ve-cam* (append iso (list ht hc (list (- x2 142) (- y1 5) (+ x2 10) (+ y1 38)) (list (- x2 62) (- y2 18) (+ x2 10) (+ y2 10)))) *ts-ve-giay* (list x1 y1 x2 y2))
+                 (ts-ve-kich hf ht hc s (ts-ve-xet o) (or (sd-inq-part-p o) (ts-ve-han-p o)))
+                 (ts-bom-ghi "ve: ghi lai to" (sd-am-inq-name sh) "kich thuoc" *ts-ve-dem* "hong" *ts-ve-hong* "lech" *ts-ve-lech*)
+                 (if (= *ts-ve-dem* 0) (ts-vn "Creo không ghi được kích thước nào") nil))))))))
+(defun ts-ve-lai (het)           ; het = t: moi to chi tiet, cum han
+  (let* ((nay (sd-am-inq-name (sd-am-inq-curr-sheet)))
+         (ds (if het (remove-if #'(lambda (n) (equal n "1")) (mapcar #'(lambda (s) (format nil "~A" (sd-am-inq-name s))) (sd-am-inq-all-sheets))) (list (format nil "~A" nay)))))
+    (cond ((null ds) (ts-bao (ts-vn "Chưa có tờ nào.")))
+          ((not (eq :yes (ts-goi "SD-DISPLAY-QUESTION" (format nil "~A ~A?~%~%~A" (ts-vn "Xoá hết kích thước rồi ghi lại từ đầu cho") (if het (format nil "~D ~A" (length ds) (ts-vn "tờ")) (format nil "~A ~A" (ts-vn "tờ") (first ds))) (ts-vn "Kích thước tự ghi thêm bằng tay trên các tờ này cũng bị xoá."))))) nil)
+          (t (ts-viec-dat "VE" (mapcar #'(lambda (n) (cons (format nil "~A ~A" (ts-vn "tờ") n) n)) ds)
+                          #'(lambda (n) (sd-call-cmds (am_current_sheet n) :failure nil) (ts-ve-lai-1))
+                          #'(lambda (kq huy cua)
+                              (sd-call-cmds (am_current_sheet nay) :failure nil) (ts-bom-gui "REDRAW")
+                              (let ((loi (remove-if #'(lambda (x) (null (second x))) kq)))
+                                (unless (and cua (null loi))
+                                  (ts-bao (format nil "~A ~D ~A~{~%~A~}" (ts-vn "Đã ghi lại") (- (length kq) (length loi)) (ts-vn "tờ.") (mapcar #'(lambda (x) (format nil "~A: ~A" (first x) (second x))) loi)))))))
+             (ts-viec-chay)))))
 ;; ---- dat hinh
 (defun ts-ve-hinh (loai x y)     ; tra ve hinh vua dat (doi tuong), nil neu khong duoc
   (let ((cu (sd-am-sheet-struct-views (sd-am-inq-sheet (sd-am-inq-curr-sheet)))) (m nil))
@@ -647,6 +700,8 @@
              (when (equal (ts-kt-bv) "") (let ((c (find-symbol "SET_DRAWING_NO" "DOCU"))) (when c (ts-nh-do (list c '*ts-ve-ten-bv*)))))
              (ts-ve-tao (first l) "1" :cum "A3" t)))))
 (defun ts-ve-lam (pham kho kich)
+  (if (member pham '("LAI" "LAIHET") :test #'equal) (ts-ve-lai (equal pham "LAIHET")) (ts-ve-lam2 pham kho kich)))
+(defun ts-ve-lam2 (pham kho kich)
   (if (equal pham "MOT")
       (if (null *ts-ve-chon*) (ts-bao (ts-vn "Hãy bấm vào số vị trí hoặc chi tiết trên bản tổng."))
         (let* ((m *ts-ve-chon*) (e (ts-ve-tao (aref m 2) (aref m 9) (aref m 3) kho kich)))
@@ -671,7 +726,7 @@
              (ts-viec-chay))))))
 
 (sd-defdialog 'ts_tao_ve :dialog-title (ts-vn "TKC Tạo bản vẽ") :toolbox-button nil
-  :variables `((PHAM :range (("MOT" :label ,(ts-vn "Chi tiết tôi bấm")) ("HET" :label ,(ts-vn "Mọi chi tiết chưa có tờ")))
+  :variables `((PHAM :range (("MOT" :label ,(ts-vn "Chi tiết tôi bấm")) ("HET" :label ,(ts-vn "Mọi chi tiết chưa có tờ")) ("LAI" :label ,(ts-vn "Ghi lại kích thước tờ này")) ("LAIHET" :label ,(ts-vn "Ghi lại kích thước mọi tờ")))
                      :initial-value "MOT" :title ,(ts-vn "Tạo cho") :next-variable (if (equal pham "MOT") 'diem nil))
                (DIEM :value-type :docupntcnp :initial-optional t :title ,(ts-vn "Bấm chọn") :prompt-text ,(ts-vn "Bấm vào số vị trí hoặc chi tiết trên bản tổng")
                      :after-input (when diem (setq ten (ts-ve-bam (ts-sv-toa diem "X") (ts-sv-toa diem "Y")) pham "MOT")))
