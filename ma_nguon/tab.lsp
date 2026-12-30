@@ -379,7 +379,7 @@
            (list "SuaLo" (ts-vn "Sửa lỗ") "ts_sua_lo" "SolidDesigner/Machine/mill"
                (ts-vn "Bấm một lỗ, đổi loại, cỡ hoặc chiều sâu. Mọi lỗ giống nó đổi theo") t))
          (when (member :bl *ts-them*)
-           (list "LapBl" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Assembly/mate_align"
+           (list "LapBl" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
                (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Tự tính chiều dài theo lỗ ren bên dưới, kèm đệm và đai ốc") t))
          (when (member :nhom *ts-them*)
            (list "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"

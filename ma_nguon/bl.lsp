@@ -139,6 +139,7 @@
   (find-if #'(lambda (c) (and (eql 0 (search "BULONG" (sd-inq-obj-basename (first c)))) (ts-bl-chuan-p (first c)) (< (sd-vec-length (sd-vec-subtract (ts-bl-toan (first c) 0 0 0) s)) 6))) *ts-bl-ct*))
 
 ;; ---- tinh toan cho hop thoai
+(defvar *ts-bl-gh* "")          ; dong ghi chu duoi ket qua
 (defvar *ts-bl-viec* nil)        ; ((mat-tua huong-ra m do)...)
 (defun ts-bl-nap ()
   (setq *ts-bl-nho* nil *ts-bl-ct* nil)
@@ -153,7 +154,7 @@
           ((equal pham "MOI") (let ((l nil)) (dolist (x (ts-sl-tat *ts-sl-p*)) (when (equal (ts-sl-loai x) "BAC") (push (list x (ts-sl-co-gan x)) l))) l))
           (t (mapcar #'(lambda (x) (list x nil)) (ts-sl-chon-ds pham))))))
 (defun ts-bl-tinh (pham kieu co dai ph ve oc) ; lap *ts-bl-viec*; tra ve cau hien
-  (setq *ts-bl-viec* nil)
+  (setq *ts-bl-viec* nil *ts-bl-gh* "")
   (let ((l (ts-bl-lo pham)) (da 0) (kem 0) (kq nil))
     (if (null l) (if *ts-sl-o* (ts-vn "Chi tiết này không có lỗ hạ bậc") (ts-vn "Bấm vào thành trong của lỗ"))
       (progn
@@ -165,11 +166,13 @@
                   (t (unless (second a) (setq kem (+ kem 1)))
                      (push (list s n m (first a) w coc (if (eq (first k) :suot) (second k) nil)) *ts-bl-viec*)
                      (let* ((ten (format nil "M~Dx~D" (round m) (round (first a)))) (z (assoc ten kq :test #'equal))) (if z (incf (cdr z)) (push (cons ten 1) kq)))))))
-        (concatenate 'string
-          (if kq (format nil "~{~A~}" (let ((r nil)) (dolist (z kq) (push (format nil "~A~D x ~A" (if r ", " "") (cdr z) (car z)) r)) (reverse r))) (ts-vn "Các lỗ này đã có bulong"))
-          (let* ((n (length *ts-bl-viec*)) (r (count-if-not #'seventh *ts-bl-viec*)) (c (count-if #'sixth *ts-bl-viec*)))
-            (cond ((= n 0) "") ((= r n) (ts-vn " vào ren")) ((and (= r 0) (= c n)) (ts-vn " + đai ốc")) ((= r 0) (ts-vn ", không thấy lỗ ren")) (t (format nil " (~D ~A, ~D ~A)" r (ts-vn "vào ren") (- n r) (if (> c 0) (ts-vn "đai ốc") (ts-vn "không ren"))))))
-          (if (> kem 0) (ts-vn ", xem lại chiều dài!") "") (if (and *ts-bl-viec* (equal kieu "LGN") (equal (ts-sl-loai (first (first l))) "BAC")) (ts-vn ", lỗ bậc nên dùng lục giác chìm") "") (if (and kq (> da 0)) (format nil ", ~D ~A" da (ts-vn "lỗ đã có")) ""))))))
+        (let ((n (length *ts-bl-viec*)) (r (count-if-not #'seventh *ts-bl-viec*)) (c (count-if #'sixth *ts-bl-viec*)))
+          (setq *ts-bl-gh* (concatenate 'string
+            (if (> kem 0) (ts-vn "Xem lại dài! ") "")
+            (cond ((= n 0) "") ((= r n) (ts-vn "Vào ren")) ((and (= r 0) (= c n)) (ts-vn "Đai ốc")) ((= r 0) (ts-vn "Không ren")) (t (format nil "~D ~A, ~D ~A" r (ts-vn "ren") (- n r) (if (> c 0) (ts-vn "đai ốc") (ts-vn "không ren")))))
+            (if (and kq (> da 0)) (format nil ", ~D ~A" da (ts-vn "đã có")) "")
+            (if (and *ts-bl-viec* (equal kieu "LGN") (equal (ts-sl-loai (first (first l))) "BAC")) (ts-vn ". Lỗ bậc nên dùng lục giác chìm") ""))))
+        (if kq (let ((r "")) (dolist (z (reverse kq)) (setq r (format nil "~A~A~D x ~A" r (if (equal r "") "" ", ") (cdr z) (car z)))) r) (ts-vn "Đã có bulong"))))))
 (defun ts-bl-chu (p)             ; cum se chua bulong: bo qua cum mua ngoai, cum nhap tu file, keo BOM khong dem duoc
   (let ((c (sd-inq-parent-obj p)))
     (loop
@@ -203,13 +206,13 @@
 
 ;; ---- hop thoai
 (defvar *ts-bl-tt* nil)
-(setq *ts-bl-tt* '(if b_lo (setq b_kq (ts-bl-tinh b_pham b_kieu b_co b_dai b_ph b_ve b_oc)) nil))
+(setq *ts-bl-tt* '(if b_lo (setq b_kq (ts-bl-tinh b_pham b_kieu b_co b_dai b_ph b_ve b_oc) b_gh *ts-bl-gh*) nil))
 (sd-defdialog 'ts_lap_bl
   :dialog-title (ts-vn "TKC Lắp bulong")
   :toolbox-button nil
   :variables
   `((B_LO :value-type :face :modifies nil :title ,(ts-vn "Lỗ") :prompt-text ,(ts-vn "Bấm vào thành trong của một lỗ hạ bậc, lỗ trơn hoặc lỗ ren. Các lỗ giống nó được lắp cùng lúc")
-          :after-input (let ((x (ts-bl-bam b_lo))) (if (rest x) (progn (setq b_co (second x)) ,*ts-bl-tt*) (setq b_kq (first x)))))
+          :after-input (let ((x (ts-bl-bam b_lo))) (if (rest x) (progn (setq b_co (second x)) ,*ts-bl-tt*) (setq b_kq "" b_gh (first x)))))
     (B_PHAM :range (("MAT" :label ,(ts-vn "Cùng mặt")) ("HET" :label ,(ts-vn "Cả chi tiết")) ("MOI" :label ,(ts-vn "Mọi lỗ bậc")) ("MOT" :label ,(ts-vn "Lỗ này"))) :initial-value "MAT" :title ,(ts-vn "Lắp cho") :after-input ,*ts-bl-tt*)
     ("-")
     (B_KIEU :range (("LGC" :label ,(ts-vn "Lục giác chìm")) ("LGN" :label ,(ts-vn "Lục giác ngoài")) ("DT" :label ,(ts-vn "Đầu tròn"))) :initial-value "LGC" :title ,(ts-vn "Bulong") :after-input ,*ts-bl-tt*)
@@ -219,7 +222,8 @@
     (B_VE :value-type :boolean :initial-value nil :title ,(ts-vn "Đệm vênh") :after-input ,*ts-bl-tt*)
     (B_OC :range (("AUTO" :label ,(ts-vn "Tự động")) ("CO" :label ,(ts-vn "Có")) ("KHONG" :label ,(ts-vn "Không"))) :initial-value "AUTO" :title ,(ts-vn "Đai ốc") :after-input ,*ts-bl-tt*)
     ("-")
-    (B_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả")))
+    (B_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Kết quả"))
+    (B_GH :value-type :display-only :initial-value "" :title ,(ts-vn "Bắt vào")))
   :prompt-variable 'b_lo
   :ok-action '(let ((e (progn (ts-bl-tinh b_pham b_kieu b_co b_dai b_ph b_ve b_oc) (ts-bl-lam b_kieu b_ph b_ve)))) (when e (ts-bao e))))
 (push :bl *ts-them*)
