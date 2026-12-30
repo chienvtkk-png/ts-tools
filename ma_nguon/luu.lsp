@@ -18,10 +18,11 @@
   (let ((p (sd-inq-parent-obj o)) (r (sd-pathname-to-obj "/")))
     (loop (when (or (null p) (ts-lu-bang p r)) (return o)) (setq o p p (sd-inq-parent-obj o)))))
 (defun ts-lu-bang (a b) (equal (sd-inq-obj-pathname a) (sd-inq-obj-pathname b)))
-(defun ts-lu-cum ()              ; cum can luu: cum dang lam, hoac cum duy nhat dang mo
-  (let* ((l (remove-if-not #'(lambda (x) (or (sd-inq-part-p x) (sd-inq-assembly-p x) (sd-inq-container-p x))) (sd-inq-obj-children (sd-pathname-to-obj "/"))))
-         (c (ts-goi "SD-INQ-CURR-PART")))
-    (cond ((= (length l) 1) (first l)) ((and c l) (ts-lu-goc c)) (t nil))))
+(defun ts-lu-tren ()             ; moi thu o cap cao nhat
+  (remove-if-not #'(lambda (x) (or (sd-inq-part-p x) (sd-inq-assembly-p x) (sd-inq-container-p x))) (sd-inq-obj-children (sd-pathname-to-obj "/"))))
+(defun ts-lu-cum ()              ; cum can luu: cum duy nhat dang mo (khong ke chi tiet roi), hoac cum dang lam
+  (let* ((l (ts-lu-tren)) (k (remove-if #'sd-inq-part-p l)) (c (ts-goi "SD-INQ-CURR-PART")))
+    (cond ((= (length l) 1) (first l)) ((= (length k) 1) (first k)) ((and c l) (ts-lu-goc c)) (t nil))))
 
 ;; ---- ten noi so
 (defun ts-lu-tach (n)            ; "Ten-09" -> ("Ten-" 9 2); khong co so cuoi -> (n nil 0)
@@ -71,7 +72,10 @@
                (format nil "~A ~A" (ts-vn "Creo không lưu được.") *ts-nh-loi*))))))
 ;; ---- nut bam: da nho cho luu thi luu thang; chua nho thi hoi mot lan.
 ;; Creo chi cho luu tu trong mot hop thoai (goi thang tu nut thi bao Illegal call), nen nut chay ts_luu_moi complete
-(defun ts-lu-xong (o) (let ((n (ts-lu-nho o))) (ts-bao (format nil "~A ~A.bdl~%~A" (ts-vn "Đã lưu:") (second n) (first n)))))
+(defun ts-lu-xong (o)
+  (let ((n (ts-lu-nho o)) (r (remove-if-not #'sd-inq-part-p (remove-if #'(lambda (x) (ts-lu-bang x o)) (ts-lu-tren)))))
+    (ts-bao (format nil "~A ~A.bdl~%~A~A" (ts-vn "Đã lưu:") (second n) (first n)
+                    (if r (format nil "~%~A ~A~{, ~A~}~A" (ts-vn "Chưa lưu vì nằm ngoài cụm:") (sd-inq-obj-basename (first r)) (mapcar #'sd-inq-obj-basename (subseq r 1 (min 5 (length r)))) (if (> (length r) 5) "..." "")) "")))))
 (defun ts-lu-nut ()
   (let* ((o (ts-lu-cum)) (g (if o (ts-lu-goi-y o) nil)))
     (cond ((null o) (ts-bao (ts-vn "Đang mở nhiều cụm. Hãy bấm đúp vào một chi tiết của cụm cần lưu rồi bấm lại.")))
