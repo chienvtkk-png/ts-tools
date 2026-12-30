@@ -352,13 +352,14 @@
 ;; nhom cuoi, ben nao cung giong nhau. Moi thiet lap gom vao cua so Thu vien
 (defun ts-nhom-thu-vien (ma)
   (list ma (ts-vn "Thư viện")
-        (ts-nut nil "ThuVienChung" (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co) "SheetAdvisor/material"
+        (ts-nut nil "ThuVienKe" (ts-vn "Thư viện") '(ts-tools::ts-tab-mo "CAIDAT" :neu-co)
+                (if (probe-file "@DIR@/tkc_thu_vien.png") "@DIR@/tkc_thu_vien.png" "SheetAdvisor/material") ; hinh rieng phai ghi ca duong dan va duoi .png
                 (ts-vn "Vật liệu, xử lý, người ký, mẫu nhôm, quy tắc phân loại, bảng ren, hệ số K, màu in, thư mục lưu, cập nhật phần mềm, gửi lỗi") t)))
 (defun ts-nhom-gon (g) (if (cddr (remove nil g)) (remove nil g) nil)) ; bo nut khong co, bo nhom rong
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "183")
+(setq *ts-bo-cuc* "188")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
