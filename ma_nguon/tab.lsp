@@ -351,7 +351,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "180")
+(setq *ts-bo-cuc* "182")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -374,8 +374,12 @@
       (if (member :khai *ts-them*) nil
         (ts-nut :cum "LoaiCum" (ts-vn "Loại cụm") "ts_loai_cum" "SolidDesigner/Bom/am_bom_draw"
                 (ts-vn "Bấm vào từng cụm để chọn lắp ráp, chỉ hàn hay hàn rồi gia công") nil))
-      (ts-nut :cay3 "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
-              (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t)
+      (ts-nut :kt3 "KiemTra3D" (ts-vn "Kiểm tra 3D") "ts_kiem_3d" "SolidDesigner/Bom/bom_update"
+              (ts-vn "Soát cả máy trước khi đánh số: thiếu vật liệu, chưa phân loại, hàng lẫn nhau, đặt chồng, bản rời. Bấm dòng nào chi tiết đó sáng lên") t)
+      (if (member :kt3 *ts-them*) (ts-nut :cay3 "Cay3Dk" (ts-vn "Đánh số 3D") '(ts-tools::ts-k3-so) "SolidDesigner/Bom/bom_numbers"
+              (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t) nil)
+      (if (member :kt3 *ts-them*) nil (ts-nut :cay3 "Cay3D" (ts-vn "Đánh số 3D") '(ts-tools::ts-tab-mo "CAY3D") "SolidDesigner/Bom/bom_numbers"
+              (ts-vn "Đánh số bản vẽ theo cây 3D, chọn loại cụm, đặt mã cụm. Bản vẽ 2D sẽ chạy theo") t))
       (ts-nut :bom3 "Bom3D" (ts-vn "BOM 3D") "ts_bom3d" "SolidDesigner/Bom/am_bom_table"
               (ts-vn "Bảng BOM ngay trong 3D: bấm dòng thì chi tiết nổi lên, sửa hoặc bỏ khỏi BOM tại chỗ. 2D cập nhật theo") t)
       (ts-nut :khai "MoBom" (ts-vn "Mở cây theo BOM") '(ts-tools::ts-cay-mo-bom) "SolidDesigner/Drawlist/drawlist_browser_draw_only"
@@ -526,6 +530,7 @@
     (when (probe-file "@DIR@/ts_ve.lsp") (load "@DIR@/ts_ve.lsp")))
   (when (probe-file "@DIR@/ts_bom3d.lsp") (load "@DIR@/ts_bom3d.lsp"))
   (when (probe-file "@DIR@/ts_khai.lsp") (load "@DIR@/ts_khai.lsp"))
+  (when (probe-file "@DIR@/ts_kt3.lsp") (load "@DIR@/ts_kt3.lsp"))
   (when (probe-file "@DIR@/ts_nhom.lsp") (load "@DIR@/ts_nhom.lsp"))
   ;; duc lo, lap bulong la viec 3D: khong phu thuoc Annotation
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))

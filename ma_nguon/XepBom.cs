@@ -10,6 +10,7 @@ public static class XepBom {
   static string Ten(IntPtr h){ var s=new StringBuilder(300); GetWindowText(h,s,300); return s.ToString(); } static string Lop(IntPtr h){ var s=new StringBuilder(300); GetClassName(h,s,300); return s.ToString(); }
   static uint Pid(IntPtr h){ uint p; GetWindowThreadProcessId(h,out p); return p; }
   public const string TenBang="TKC BOM 3D (", TenHop="TKC BOM 3D", TenSua="TKC S";
+  static bool LaBang(string t){ return t.StartsWith(TenBang)||(t.StartsWith("TKC Ki")&&t.EndsWith(")")); } static bool LaHop(string t){ return t==TenHop||t.StartsWith(TenSua)||(t.StartsWith("TKC Ki")&&!t.EndsWith(")")); }
   // Khung nhin 3D: cua so con nho nhat van chua diem giua ben phai cua Creo va chiem phan lon cua so. Khong thay thi lay phan sau cay cau truc
   public static Rectangle KhungNhin(Rectangle chinh,IEnumerable<Rectangle> con){
     var g=new Point(chinh.Left+chinh.Width*65/100,chinh.Top+chinh.Height*50/100); var l=con.Where(r=>r.Contains(g)&&r.Width>=chinh.Width*35/100&&r.Height>=chinh.Height*40/100&&r.Height<chinh.Height*95/100).OrderBy(r=>(long)r.Width*r.Height).ToList();
@@ -26,11 +27,11 @@ public static class XepBom {
   public static Rectangle GiuDay(Rectangle c,int cao,Rectangle nhin,Rectangle hop){ int day=nhin.Bottom-2-cao; if(hop.IsEmpty||c.Y>day) c.Y=Math.Max(nhin.Top,day); return c; }
   public static void Chay(string dir){
     var log=new StringBuilder(); try{
-      IntPtr bang=IntPtr.Zero; for(int i=0;i<30&&bang==IntPtr.Zero;i++){ uint truoc=Pid(GetForegroundWindow()); var tim=new List<IntPtr>(); EnumWindows((h,p)=>{ if(IsWindowVisible(h)&&Ten(h).StartsWith(TenBang)) tim.Add(h); return true; },IntPtr.Zero); bang=tim.FirstOrDefault(h=>Pid(h)==truoc); if(bang==IntPtr.Zero&&tim.Count>0) bang=tim[0]; if(bang==IntPtr.Zero) Thread.Sleep(100); }
+      IntPtr bang=IntPtr.Zero; for(int i=0;i<30&&bang==IntPtr.Zero;i++){ uint truoc=Pid(GetForegroundWindow()); var tim=new List<IntPtr>(); EnumWindows((h,p)=>{ if(IsWindowVisible(h)&&LaBang(Ten(h))) tim.Add(h); return true; },IntPtr.Zero); bang=tim.FirstOrDefault(h=>Pid(h)==truoc); if(bang==IntPtr.Zero&&tim.Count>0) bang=tim[0]; if(bang==IntPtr.Zero) Thread.Sleep(100); }
       if(bang==IntPtr.Zero){ log.AppendLine("khong thay bang"); return; }
-      uint pid=Pid(bang); IntPtr chinh=IntPtr.Zero,hop=IntPtr.Zero; long to=0; for(int i=0;i<25&&hop==IntPtr.Zero;i++){ if(i>0) Thread.Sleep(100); EnumWindows((h,p)=>{ if(h==bang||!IsWindowVisible(h)||Pid(h)!=pid) return true; string t=Ten(h); var r=O(h); if(t==TenHop||t.StartsWith(TenSua)) hop=h; else if((long)r.Width*r.Height>to){ to=(long)r.Width*r.Height; chinh=h; } return true; },IntPtr.Zero); }
+      uint pid=Pid(bang); IntPtr chinh=IntPtr.Zero,hop=IntPtr.Zero; long to=0; for(int i=0;i<25&&hop==IntPtr.Zero;i++){ if(i>0) Thread.Sleep(100); EnumWindows((h,p)=>{ if(h==bang||!IsWindowVisible(h)||Pid(h)!=pid) return true; string t=Ten(h); var r=O(h); if(LaHop(t)) hop=h; else if((long)r.Width*r.Height>to){ to=(long)r.Width*r.Height; chinh=h; } return true; },IntPtr.Zero); }
       // hop thoai co the nam long trong khung nhin 3D chu khong phai cua so rieng
-      if(hop==IntPtr.Zero&&chinh!=IntPtr.Zero){ EnumChildWindows(chinh,(h,p)=>{ if(!IsWindowVisible(h)) return true; string t=Ten(h); var r=O(h); if((t==TenHop||t.StartsWith(TenSua))&&r.Height>150) hop=h; return true; },IntPtr.Zero); log.AppendLine("tim ben trong "+(hop!=IntPtr.Zero)); }
+      if(hop==IntPtr.Zero&&chinh!=IntPtr.Zero){ EnumChildWindows(chinh,(h,p)=>{ if(!IsWindowVisible(h)) return true; string t=Ten(h); var r=O(h); if(LaHop(t)&&r.Height>150) hop=h; return true; },IntPtr.Zero); log.AppendLine("tim ben trong "+(hop!=IntPtr.Zero)); }
       if(chinh==IntPtr.Zero){ log.AppendLine("khong thay cua so Creo"); return; }
       var con=new List<Rectangle>(); EnumChildWindows(chinh,(h,p)=>{ if(IsWindowVisible(h)){ var r=O(h); if(r.Width>300&&r.Height>200){ con.Add(r); log.AppendLine("con "+Lop(h)+" "+r); } } return true; },IntPtr.Zero);
       var nhin=KhungNhin(O(chinh),con); var hr=hop==IntPtr.Zero?Rectangle.Empty:O(hop); var c=ChoBang(nhin,hr); bool dan=(GetWindowLong(bang,-16)&0x40000)!=0; if(!dan) { c=GiuTrong(c,O(bang).Width,O(chinh),nhin); c=GiuDay(c,O(bang).Height,nhin,hr); } log.AppendLine("chinh "+O(chinh)+" nhin "+nhin+" hop "+hr+" bang cu "+O(bang)+" moi "+c+" doi co "+dan);

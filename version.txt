@@ -1,3 +1,3 @@
-1.81
-69809de3dd5c17a254647cd21b1572f9246e45b78f76300fd583741feee5f394
-Xuat Excel khong bo sot chi tiet tu lam nam trong cum file .stp; sua nhan bi cut chu
+1.82
+94cd7088170b2ce6961086e74aeb9bce9f01ffd6e793ddc2cd939eaadc86fb7c
+Nut moi Kiem tra 3D: soat thieu vat lieu, chua phan loai, hang lan nhau, dat chong, ban roi truoc khi danh so

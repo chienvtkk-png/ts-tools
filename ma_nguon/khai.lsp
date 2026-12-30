@@ -290,6 +290,7 @@
 ;; ---- hop thoai Khai bao: bam dong tren cay hoac tren 3D (nhieu cai, ca cum), chon tu danh sach
 (defvar *ts-kb-ds* nil)          ; cac thu dang chon
 (defvar *ts-kb-v* nil)
+(defvar *ts-kb-truoc* nil)       ; Kiem tra 3D dua sang: cac thu can sua
 ;; cac dong dang duoc chon tren cay cua Creo (Shift, Ctrl chon nhieu)
 (defun ts-kb-tu-cay ()
   (let ((l nil) (d nil) (o nil))
@@ -475,15 +476,16 @@
   :after-initialization
   `(progn
      (ts-bv-nap)
-     (setq *ts-kb-mo* t *ts-kb-ds* (ts-kb-tu-cay) *ts-kb-luc* nil *ts-cay-im* nil)
+     (setq *ts-kb-mo* t *ts-kb-ds* (or *ts-kb-truoc* (ts-kb-tu-cay)) *ts-kb-luc* nil *ts-cay-im* nil)
      (ts-kb-dat-pv)
      (setq k_mau *ts-cay-nen*)
      ,@*ts-kb-dat*
+     (when *ts-kb-truoc* (setq k_noi (ts-kb-noi *ts-kb-truoc*)) (setq *ts-kb-truoc* nil))
      (setq k_kq "")
      (let ((x (ts-kb-tim-ma)))
        (when x (setq *ts-kb-cho* (list (first x) :MA (second x))) (setq k_kq (format nil "~A ~A" (ts-vn "Lấy lại mã từ bản vẽ:") (second x))) (ts-goi "SD-PUT-BUFFER" ":nhan_k \"1\""))))
   :prompt-variable 'ct_k
-  :cleanup-action '(progn (setq *ts-kb-mo* nil *ts-kb-ds* nil) (ts-cay-xa))
-  :ok-action '(unless k_cot (ts-goi "SD-PUT-BUFFER" "(ts-tools::ts-cay-tat)")))
+  :cleanup-action '(progn (setq *ts-kb-mo* nil *ts-kb-ds* nil *ts-kb-truoc* nil) (ts-cay-xa))
+  :ok-action '(progn (unless k_cot (ts-goi "SD-PUT-BUFFER" "(ts-tools::ts-cay-tat)")) (when (fboundp 'ts-k3-quay-lai) (funcall 'ts-k3-quay-lai))))
 (defun ts-cay-tat () (when (ts-goi "SD-DETAIL-CONFIGURATION-ACTIVE-P") (ts-goi "SD-ACTIVATE-DETAIL-CONFIGURATION" nil)) (setq *ts-cay-bat* nil) nil)
 (push :khai *ts-them*)
