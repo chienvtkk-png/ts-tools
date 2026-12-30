@@ -52,15 +52,20 @@
   (let ((m (sd-inq-item-attribute p "TKC_XULY" i :attachment :contents)))
     (if (stringp m) m "")))
 
+;; "1" neu la hang tu lam: da danh so ban ve hoac da khai bao Gia cong, Ket cau. Nam trong cum .stp thi cum do khong duoc gom thanh hang mua
+(defun ts-lam (p)
+  (let ((s (sd-inq-item-attribute p "TKC_SO" :SO :attachment :contents)) (l (sd-inq-item-attribute p "TKC_BOM" :LOAI :attachment :contents)))
+    (if (or (member l '("GC" "KC") :test #'equal) (and (stringp s) (> (length s) 0) (not (member l '("MN" "SP") :test #'equal)))) "1" "")))
+
 ;; Moi dong: A/P <tab> cap <tab> ten <tab> ma noi dung
-;; [<tab> vat lieu <tab> ty trong <tab> loai <tab> xu ly vat lieu <tab> xu ly be mat]
+;; [<tab> vat lieu <tab> ty trong <tab> loai <tab> xu ly vat lieu <tab> xu ly be mat <tab> tu lam]
 (defun ts-dump (s obj depth)
   (if (sd-inq-part-p obj)
-      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~A~A~A~A~%" *ts-tab* depth *ts-tab*
+      (format s "P~A~D~A~A~A~A~A~A~A~D~A~A~A~A~A~A~A~A~%" *ts-tab* depth *ts-tab*
               (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj)
               *ts-tab* (ts-mat obj) *ts-tab* (ts-dens obj)
               *ts-tab* (ts-kind obj)
-              *ts-tab* (ts-xl obj :NHIET) *ts-tab* (ts-xl obj :BEMAT))
+              *ts-tab* (ts-xl obj :NHIET) *ts-tab* (ts-xl obj :BEMAT) *ts-tab* (ts-lam obj))
     (progn
       (format s "A~A~D~A~A~A~A~%" *ts-tab* depth *ts-tab*
               (sd-inq-obj-basename obj) *ts-tab* (sd-inq-obj-contents-sysid obj))

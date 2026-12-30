@@ -2,15 +2,15 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.80.0.0")]
-[assembly: AssemblyFileVersion("1.80.0.0")]
+[assembly: AssemblyVersion("1.81.0.0")]
+[assembly: AssemblyFileVersion("1.81.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
   public static string Full{ get{ return Name+" v"+Wizard.V(Updater.Current); } }
 }
 
-public class Node { public string Sys2="", Treat="", Fin=""; public bool Nhap; public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
+public class Node { public string Sys2="", Treat="", Fin=""; public bool Nhap, Lam; public string Name="", Sys="", Key="", Mat="", Kind=""; public bool Gom; public int Size; public bool Part; public List<Node> Kids=new List<Node>(); }
 public class Session {
   public string Id, Label; public DateTime Time; public Node Root=new Node();
   public int Count(bool part){ return Cnt(Root,part); }
@@ -29,7 +29,7 @@ public class Session {
       if(f[0]=="HET"){ foreach(var t in s.Root.Kids) MoNhap(t); Sort(s.Root); return s; }
       if(f.Length<3||!int.TryParse(f[1],out d)||d<0||d>=stack.Count) continue;
       stack.RemoveRange(d+1,stack.Count-d-1); var up=stack[d];
-      var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Kind=f.Length>6?f[6]:"",Treat=f.Length>7?f[7]:"",Fin=f.Length>8?f[8]:"",Key=up.Key+"/"+f[2]};
+      var n=new Node{Name=f[2],Part=f[0]=="P",Sys=f.Length>3?f[3]:"",Mat=f.Length>4?f[4]:"",Kind=f.Length>6?f[6]:"",Treat=f.Length>7?f[7]:"",Fin=f.Length>8?f[8]:"",Lam=f.Length>9&&f[9]=="1",Key=up.Key+"/"+f[2]};
       up.Kids.Add(n); if(!n.Part) stack.Add(n);
     }
     return null;

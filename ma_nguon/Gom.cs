@@ -22,7 +22,7 @@ public static class Gom {
   // rule: lua chon cua nguoi dung theo ma noi dung cua cum (true = gom, false = tach)
   public static void Mark(IEnumerable<Session> ss,Dictionary<string,bool> rule,bool auto){ foreach(var s in ss) Go(s.Root,0,rule,auto); }
   static void Go(Node n,int depth,Dictionary<string,bool> rule,bool auto){
-    foreach(var k in n.Kids){ if(k.Part) continue; bool g; if(!rule.TryGetValue(k.Sys,out g)) g=auto&&depth>0&&Foreign(k); // cum cap cao nhat la ca may: khong tu gom
+    foreach(var k in n.Kids){ if(k.Part) continue; bool g; if(!rule.TryGetValue(k.Sys,out g)) g=auto&&depth>0&&Foreign(k)&&!Parts(k).Any(p=>p.Lam); // cum cap cao nhat la ca may: khong tu gom
       k.Gom=g; k.Size=g?Parts(k).Count():0; if(g) Clear(k); else Go(k,depth+1,rule,auto); } }
   static void Clear(Node n){ foreach(var k in n.Kids){ k.Gom=false; if(!k.Part) Clear(k); } }
 }

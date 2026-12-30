@@ -207,7 +207,7 @@
   :toolbox-button nil
   :variables
   `((KHUNG_MOI :range ,(ts-k2-ds) :initial-value "TU" :title ,(ts-vn "Khung mới"))
-    (MOI_TO :value-type :boolean :initial-value nil :title ,(ts-vn "Thay cho mọi tờ")))
+    (MOI_TO :value-type :boolean :initial-value nil :title ,(ts-vn "Mọi tờ")))
   :after-initialization
   '(sd-set-range 'khung_moi (ts-k2-ds))
   :ok-action
@@ -446,7 +446,7 @@
     (T_FIN :range (("-" :label "-")) :initial-value "-" :title "Finish"
            :after-input (progn (setq t_fin (ts-dk-sua to_ve 8 t_fin)) (setq t_kq (ts-dk-kq to_ve))))
     (T_KQ :value-type :display-only :initial-value "" :title ,(ts-vn "Tờ này"))
-    (T_KHUNG :push-action (ts-goi "SD-PUT-BUFFER" "ts_thay_khung") :title ,(ts-vn "Đổi khung khác")))
+    (T_KHUNG :push-action (ts-goi "SD-PUT-BUFFER" "ts_thay_khung") :title ,(ts-vn "Đổi khung")))
   :after-initialization
   '(progn
      (ts-dk-dau)

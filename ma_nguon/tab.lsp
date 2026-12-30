@@ -412,7 +412,7 @@
       (ts-nut :banglo "BangLo" (ts-vn "Bảng lỗ") "ts_bang_lo" "SolidDesigner/Bom/am_bom_table"
               (ts-vn "Bảng các loại lỗ của chi tiết trên tờ này, có ký hiệu A, B, C cạnh từng lỗ") t)
       (ts-nut :dien "DienKhung" (ts-vn "Điền khung tên") "ts_dien_khung" "Annotation/Drawing/modify_framename"
-              (ts-vn "Sửa tay các ô khung tên: người ký, revision, số lượng. Đổi khung khác cũng ở đây") t))
+              (ts-vn "Sửa tay các ô khung tên: người ký, revision, số lượng. Đổi khung cũng ở đây") t))
     (list "TKC_CN2" (ts-vn "3. Khi 3D thay đổi")
       (if (and (member :danhso *ts-them*) (member :cay3 *ts-them*))
           (ts-nut nil "Cay2D" (ts-vn "Cập nhật từ 3D") '(ts-tools::ts-tab-mo "CAY2D" t nil t) "Annotation/Drawing/mod_sheet_num"
