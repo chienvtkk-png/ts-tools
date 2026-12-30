@@ -54,7 +54,10 @@
     (with-open-file (s "@DIR@/so_ban_ve.txt" :direction :input :external-format :utf-8)
       (let ((l nil) (v nil))
         (loop (setq l (read-line s nil nil)) (when (null l) (return))
-              (setq v (ts-tach l)) (when (> (length v) 3) (setf (gethash (third v) *ts-b3-ve*) t)))))))
+              (setq v (ts-tach l)) (when (> (length v) 3) (setf (gethash (third v) *ts-b3-ve*) t))))))
+  ;; va cac to dang mo trong Creo nay: to vua tao chua kip ghi vao so_ban_ve.txt
+  (when (and (fboundp 'ts-kt-owner0) (find-symbol "SD-AM-INQ-ALL-SHEETS" "OLI") (fboundp (find-symbol "SD-AM-INQ-ALL-SHEETS" "OLI")))
+    (dolist (s (ts-goi "SD-AM-INQ-ALL-SHEETS")) (let ((o (funcall 'ts-kt-owner0 s))) (when o (setf (gethash (sd-inq-obj-contents-sysid o) *ts-b3-ve*) t))))))
 (defun ts-b3-thieu (m)           ; (chua-vat-lieu chua-ban-ve chua-phan-loai)
   (let ((o (aref m 2)) (k (aref m 3)))
     (list (and (member k '(:gc :la)) (sd-inq-part-p o) (null (ts-bom-co (ts-mat o))))

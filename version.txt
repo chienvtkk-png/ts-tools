@@ -1,3 +1,3 @@
-1.78
-9fabbb9007bfac037d6d772e4a22436b4b977e52d7f196f4bd28300bde7b1d63
-Tao ban ve: cum han ghi du lo nhu chi tiet, lo hat dau ghi co va vi tri
+1.79
+cbdc8548cfab445d1b4f6041d02689e03416f4de66f3b41246807e41cd57592d
+Sua lo, Lap bulong: bam sat mep lo cung nhan. BOM 3D het bao sai chua co ban ve

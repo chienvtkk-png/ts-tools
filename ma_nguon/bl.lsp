@@ -156,7 +156,7 @@
 (defun ts-bl-tinh (pham kieu co dai ph ve oc) ; lap *ts-bl-viec*; tra ve cau hien
   (setq *ts-bl-viec* nil *ts-bl-gh* "")
   (let ((l (ts-bl-lo pham)) (da 0) (kem 0) (kq nil))
-    (if (null l) (if *ts-sl-o* (ts-vn "Chi tiết này không có lỗ hạ bậc") (ts-vn "Bấm vào thành trong của lỗ"))
+    (if (null l) (if *ts-sl-o* (ts-vn "Chi tiết này không có lỗ hạ bậc") (ts-vn "Bấm vào lỗ"))
       (progn
         (dolist (y l)
           (let* ((o (first y)) (m (second (ts-dl-co (or (second y) co)))) (tc (ts-bl-so m)) (n (first o)) (d (sd-vec-scale n -1)) (h (if (equal (ts-sl-loai o) "BAC") (fourth (first (third o))) 0))
@@ -211,7 +211,7 @@
   :dialog-title (ts-vn "TKC Lắp bulong")
   :toolbox-button nil
   :variables
-  `((B_LO :value-type :face :modifies nil :title ,(ts-vn "Lỗ") :prompt-text ,(ts-vn "Bấm vào thành trong của một lỗ hạ bậc, lỗ trơn hoặc lỗ ren. Các lỗ giống nó được lắp cùng lúc")
+  `((B_LO :value-type :face :store-pick-point t :modifies nil :title ,(ts-vn "Lỗ") :prompt-text ,(ts-vn "Bấm vào lỗ hoặc sát mép lỗ. Các lỗ giống nó được lắp cùng lúc")
           :after-input (let ((x (ts-bl-bam b_lo))) (if (rest x) (progn (setq b_co (second x)) ,*ts-bl-tt*) (setq b_kq "" b_gh (first x)))))
     (B_PHAM :range (("MAT" :label ,(ts-vn "Cùng mặt")) ("HET" :label ,(ts-vn "Cả chi tiết")) ("MOI" :label ,(ts-vn "Mọi lỗ bậc")) ("MOT" :label ,(ts-vn "Lỗ này"))) :initial-value "MAT" :title ,(ts-vn "Lắp cho") :after-input ,*ts-bl-tt*)
     ("-")
