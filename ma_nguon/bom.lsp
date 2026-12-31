@@ -76,7 +76,23 @@
 (defvar *ts-bom-muc* nil)        ; muc dang tinh, de cac cot lay so luong, dung chung
 (defvar *ts-bom-la-tong* t)
 (defun ts-bom-c-sl (o) (if *ts-bom-muc* (format nil "~2,'0D" (aref *ts-bom-muc* 4)) ""))
-(defun ts-bom-c-vl (o) (if (and (sd-inq-part-p o) (not (and *ts-bom-muc* (eq (aref *ts-bom-muc* 3) :mua)))) (ts-bom-chuoi (or (ts-bom-co (ts-mat o)) "") 13) ""))
+;; Cum han xong la mot chi tiet hoan thien: vat lieu, xu ly cua no gop tu cac chi tiet tu lam ben trong. muc: :vl :NHIET :BEMAT
+(defun ts-han-p (o) (if (and o (sd-inq-assembly-p o) (member (ts-bom-kieu o) '("H" "G") :test #'equal)) t nil))
+(defun ts-han-gop (o muc)
+  (let ((l nil) (*ts-bom-mua* (or *ts-bom-mua* (ts-mua-ngoai))) (*ts-bom-coso* (or *ts-bom-coso* (make-hash-table :test #'equal))))
+    (labels ((di (k) (cond ((not (sd-inq-part-p k)) (unless (and (sd-inq-assembly-p k) (ts-bom-cum-mua-p k)) (dolist (x (ts-con k)) (di x))))
+                           ((eq (ts-bom-xep k) :mua) nil)
+                           (t (let ((v (ts-bom-co (if (eq muc :vl) (ts-mat k) (ts-xl k muc))))) (when v (pushnew v l :test #'equal)))))))
+      (dolist (x (ts-con o)) (di x)))
+    (format nil "~{~A~^, ~}" (nreverse l))))
+;; chi tiet nam trong cum han: chi la phoi, ban ve va BOM chi ghi vat lieu, chua ghi xu ly
+(defun ts-han-trong-p (o)
+  (let ((a (sd-inq-parent-obj o)) (r nil))
+    (loop (when (or r (null a) (null (sd-inq-parent-obj a))) (return)) (when (ts-han-p a) (setq r t)) (setq a (sd-inq-parent-obj a)))
+    r))
+(defun ts-bom-c-vl (o)
+  (cond ((and *ts-bom-muc* (eq (aref *ts-bom-muc* 3) :mua)) "") ((sd-inq-part-p o) (ts-bom-chuoi (or (ts-bom-co (ts-mat o)) "") 13))
+        ((ts-han-p o) (ts-bom-chuoi (ts-han-gop o :vl) 13)) (t "")))
 (defun ts-bom-noi (l)            ; ("01" "03") -> "Cum 01, 03"
   (let ((r "") (d nil)) (dolist (x (sort (copy-list l) #'string<)) (setq r (if d (concatenate 'string r ", " x) x) d t)) (concatenate 'string (ts-vn "Cụm") " " r)))
 (defun ts-bom-c-chung (o)        ; bang tong: cac cum cung dung chi tiet nay. Bang cum con: cum da co ma
@@ -94,7 +110,7 @@
                         ((eq k :mua) (ts-vn "Mua ngoài"))
                         ((and (eq k :cum) (member (ts-cum-loai o) '("H" "G") :test #'equal)) (ts-vn "Cụm hàn"))
                         ((not (sd-inq-part-p o)) "")
-                        (t (setq a (ts-bom-co (ts-xl o :NHIET)) b (ts-bom-co (ts-xl o :BEMAT)))
+                        (t (unless (ts-han-trong-p o) (setq a (ts-bom-co (ts-xl o :NHIET)) b (ts-bom-co (ts-xl o :BEMAT))))
                            (cond ((and a b) (concatenate 'string a ", " b)) (a a) (b b) ((and *ts-bom-muc* (ts-bom-kc-p *ts-bom-muc*)) (ts-vn "Kết cấu")) ((eq k :la) (ts-vn "Chưa phân loại")) (t ""))))
                   14)))
 

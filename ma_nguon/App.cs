@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("3.1.0.0")]
-[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyFileVersion("3.2.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";

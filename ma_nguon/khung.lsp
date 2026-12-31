@@ -217,7 +217,13 @@
 (defun ts-kt-3d (owner i)        ; vat lieu, xu ly doc thang tu model
   (if (and owner (fboundp 'ts-mat) (sd-inq-part-p owner))
       (ts-kt-co (cond ((= i 3) (ts-mat owner)) ((= i 7) (ts-xl owner :NHIET)) (t (ts-xl owner :BEMAT))))
-    nil))
+    ;; ban tong han: cum han xong la mot chi tiet hoan thien, gop tu cac chi tiet ben trong
+    (if (and owner (fboundp 'ts-han-p) (funcall 'ts-han-p owner))
+        (ts-kt-co (funcall 'ts-han-gop owner (cond ((= i 3) :vl) ((= i 7) :NHIET) (t :BEMAT))))
+      nil)))
+;; to phoi: chi tiet gia cong truoc han (Buoc 1), hoac ban tong han cua cum han roi con gia cong tiep. Chi ghi vat lieu, chua ghi xu ly
+(defun ts-kt-phoi-p (sheet)
+  (or (if (search "(BTH)" (ts-kt-duoi sheet)) t nil) (if (fboundp 'ts-buoc-phoi-p) (funcall 'ts-buoc-phoi-p sheet) nil)))
 
 (defun ts-kt-cuoi-p (sheet)      ; to 19xxxxx: hang mua, to de cuoi, khong nam trong day so ban ve
   (let ((n (ts-kt-num sheet))) (and (>= n 1900000) (< n 2000000))))
@@ -240,7 +246,7 @@
           ((= i 6) (cond (ma (concatenate 'string ma (ts-kt-duoi sheet) (if (or (null rev) (equal rev "R0")) "" (concatenate 'string "-" rev))))
                          ((and rev (not (equal rev "R0")) (ts-kt-app-o sheet 2)) (concatenate 'string (ts-kt-app-o sheet 2) "-" rev))
                          (t (ts-kt-bo-r0 (ts-kt-app-o sheet 6)))))
-          ((or (= i 7) (= i 8)) (or (ts-kt-app-o sheet i) (ts-kt-3d owner i)))
+          ((or (= i 7) (= i 8)) (cond ((ts-kt-phoi-p sheet) nil) ((and owner (fboundp 'ts-han-p) (funcall 'ts-han-p owner)) (ts-kt-3d owner i)) (t (or (ts-kt-app-o sheet i) (ts-kt-3d owner i)))))
           (t (ts-kt-app-o sheet i)))))
 
 ;; dong Buoc han thu i: dem thang tu 3D; chua nap 3D thi lay cau da ghi lan truoc

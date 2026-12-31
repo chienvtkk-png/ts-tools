@@ -770,6 +770,8 @@
                      (t (setq c a)))
                (setq a (sd-inq-parent-obj a))))
            (if (> (length l) 3) (subseq l 0 3) l)))))
+(defun ts-buoc-phoi-p (sheet)    ; to nay la phoi truoc han: co dong Buoc 1
+  (some #'(lambda (i) (let ((x (ts-kt-gia sheet i))) (if (and (stringp x) (search (ts-vn "Bước 1:") x)) t nil))) '(12 13 14)))
 ;; them bot chi tiet ben 3D thi moi to cua cum han doi so: chi di qua cac to co cau khac cau dang ghi. Tra ve so to da sua
 (defun ts-buoc-lam-moi ()
   (let ((nay (sd-am-inq-curr-sheet)) (ds nil) (*ts-kt-nho* (ts-kt-bang)))
