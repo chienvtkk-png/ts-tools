@@ -15,7 +15,7 @@ Không đưa model, BOM hoặc dữ liệu công ty lên kho này vì kho ở ch
 
 ## Cài trên máy mới
 
-1. Trên máy đang dùng: Creo > tab TKC > Thư viện > **Bộ cài máy khác**, lưu ra một file `.exe` (có sẵn khung tên, vật liệu của công ty).
+1. Trên máy đang dùng: mở TKC Design Tools > bước Cài đặt > **Bộ cài máy khác**, lưu ra một file `.exe` (có sẵn khung tên, vật liệu của công ty).
 2. Chép file đó sang máy mới, bấm đúp, bấm **Cài đặt**.
 
 `TS_Tools.exe` trên kho này cũng cài được như vậy nhưng chỉ có bảng mẫu, không có dữ liệu công ty. Không đưa bộ cài tạo ở bước 1 lên kho.

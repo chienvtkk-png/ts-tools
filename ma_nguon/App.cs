@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.98.0.0")]
-[assembly: AssemblyFileVersion("1.98.0.0")]
+[assembly: AssemblyVersion("1.99.0.0")]
+[assembly: AssemblyFileVersion("1.99.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -153,7 +153,7 @@ public class Wizard : Form {
   public string Dir; public int Step=0; public List<Session> Sess=new List<Session>(); public List<Row> Rows=new List<Row>();
   static readonly string[] Names={"Cài đặt","Mở Creo","Lấy dữ liệu","Chọn cụm"}; const string Lsp="ts_doc_cum.lsp", LspGan="ts_gan_vat_lieu.lsp", LspKt="ts_khung_ten.lsp", LspXu="ts_xuat.lsp", LspTd="ts_tu_dong.lsp", LspNoi="ts_noi_creo.lsp", LspKd="ts_khoi_dong.lsp", LspCh="ts_chung.lsp", LspTab="ts_tab.lsp", LspT2="ts_tab_2d.lsp", LspTh="ts_them.lsp", LspDi="ts_dien.lsp", LspVi="ts_viec.lsp", LspBo="ts_bom.lsp", LspB3="ts_bom3d.lsp", LspKb="ts_khai.lsp", LspNh="ts_nhom.lsp", LspSo="ts_so.lsp", LspVe="ts_ve.lsp", LspDl="ts_dl.lsp", LspBl="ts_bl.lsp", LspLu="ts_luu.lsp";
   StepItem[] nav=new StepItem[4]; Label title=new Label(), body=new Label(), status=new Label();
-  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public CheckBox auto=new CheckBox(); public Loai Kinds=new Loai(); public ComboBox filter=new ComboBox(); public List<Row> AllRows=new List<Row>(); Btn kGC=new Btn(), kMN=new Btn(), kKC=new Btn(), kAuto=new Btn(), kRule=new Btn(), kKhung=new Btn(), kXuat=new Btn(); public CheckBox tuNoi=new CheckBox(); public KhungStore Khung=new KhungStore(); Label kLab=new Label(); Btn gomB=new Btn(), tachB=new Btn(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
+  TextBox cmd=new TextBox(); Btn act=new Btn(), next=new Btn(), back=new Btn(), err=new Btn(), clean=new Btn(), mayKhac=new Btn(), all=new Btn(), none=new Btn(), wipe=new Btn(), give=new Btn(), drop=new Btn(), lib=new Btn(), write=new Btn(); public ComboBox pick=new ComboBox(); public CheckBox auto=new CheckBox(); public Loai Kinds=new Loai(); public ComboBox filter=new ComboBox(); public List<Row> AllRows=new List<Row>(); Btn kGC=new Btn(), kMN=new Btn(), kKC=new Btn(), kAuto=new Btn(), kRule=new Btn(), kKhung=new Btn(), kXuat=new Btn(); public CheckBox tuNoi=new CheckBox(); public KhungStore Khung=new KhungStore(); Label kLab=new Label(); Btn gomB=new Btn(), tachB=new Btn(); public List<Mat> Mats=new List<Mat>(); public Dictionary<string,string> Pend=new Dictionary<string,string>();
   Panel side=new Panel(), foot=new Card(); Card card=new Card(), listCard=new Card(), left=new Card(), right=new Card(); SplitContainer split=new SplitContainer(); Label hList=new Label(), hTree=new Label(), hGrid=new Label(), brand=new Label();
   public CheckBox merge=new CheckBox(); public TreeView tree=new Tree(); DataGridView grid=new DataGridView(), list=new DataGridView(); System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
   static readonly Color Green=Ui.Green, Grey=Ui.Grey;
@@ -224,10 +224,10 @@ public class Wizard : Form {
     tree.NodeMouseClick+=(o,e)=>{ if(e.Button!=MouseButtons.Right) return; tree.SelectedNode=e.Node; var n=Find((string)e.Node.Tag); if(n==null) return; menu.Items[0].Enabled=!n.Gom; menu.Items[1].Enabled=n.Gom; menu.Show(tree,e.Location); };
     B(all,"Chọn tất cả",1,delegate{ SetAll(true); }); B(none,"Bỏ chọn",1,delegate{ SetAll(false); }); all.Font=none.Font=wipe.Font=Fnt("Segoe UI",9f);
     merge.Text="Gộp các máy theo tên"; merge.CheckedChanged+=delegate{ Fill(); };
-    B(err,"Tôi gặp lỗi",1,delegate{ Report(); }); B(clean,"Gỡ công cụ",1,delegate{ Clean(true); }); B(wipe,"Xoá danh sách",1,delegate{ Wipe(); Poll(); });
+    B(err,"Tôi gặp lỗi",1,delegate{ Report(); }); B(clean,"Gỡ công cụ",1,delegate{ Clean(true); }); B(mayKhac,"Bộ cài máy khác",1,delegate{ TaoBoCai(); }); B(wipe,"Xoá danh sách",1,delegate{ Wipe(); Poll(); });
     B(back,"Quay lại",1,delegate{ if(Step==3) Lay(true); else Go(Step-1); }); B(next,"Tiếp tục",0,delegate{ if(Step==3) Close(); else { Go(Step+1); if(Step==2&&Sess.Count==0) Lay(true); } });
     Head(hList,"Dữ liệu đã nhận",listCard); Head(hTree,"Cây cụm",left); Head(hGrid,"Danh sách",right);
-    tuNoi.Text="Tự kết nối khi mở Creo (không phải dán lệnh)"; tuNoi.CheckedChanged+=delegate{ if(!ve) DatTuNoi(tuNoi.Checked); }; card.Controls.AddRange(new Control[]{body,cmd,act,status,tuNoi}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree,auto,gomB,tachB}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write,filter,kLab,kGC,kKC,kMN,kAuto,kRule}); foot.Controls.AddRange(new Control[]{kKhung,kXuat,err,clean,back,next});
+    tuNoi.Text="Tự kết nối khi mở Creo (không phải dán lệnh)"; tuNoi.CheckedChanged+=delegate{ if(!ve) DatTuNoi(tuNoi.Checked); }; card.Controls.AddRange(new Control[]{body,cmd,act,status,tuNoi}); listCard.Controls.AddRange(new Control[]{wipe,list}); left.Controls.AddRange(new Control[]{all,none,tree,auto,gomB,tachB}); right.Controls.AddRange(new Control[]{merge,grid,pick,give,drop,lib,write,filter,kLab,kGC,kKC,kMN,kAuto,kRule}); foot.Controls.AddRange(new Control[]{kKhung,kXuat,err,clean,back,next,mayKhac});
     split.BackColor=Ui.Page; split.SplitterWidth=Z(12); left.Dock=right.Dock=DockStyle.Fill; split.Panel1.Controls.Add(left); split.Panel2.Controls.Add(right);
     Controls.AddRange(new Control[]{title,card,listCard,split,foot,side});
     split.Size=new Size(Z(854),Z(400)); split.SplitterDistance=Z(272); split.Panel1MinSize=Z(270); split.Panel2MinSize=Z(476);
@@ -240,7 +240,7 @@ public class Wizard : Form {
     side.Bounds=new Rectangle(0,0,sw,H); brand.Bounds=R(20,20,190,34); for(int i=0;i<4;i++) nav[i].Bounds=R(12,78+i*48,190,42);
     upd.Bounds=new Rectangle(Z(16),H-Z(50),sw-Z(32),Z(34)); ver.Bounds=new Rectangle(Z(18),H-Z(98),sw-Z(28),Z(42));
     foot.Bounds=new Rectangle(sw,H-fh,W-sw,fh); int by=Z(14), bh=Z(36);
-    err.Bounds=new Rectangle(m,by,Z(116),bh); clean.Bounds=new Rectangle(m+Z(126),by,Z(116),bh); kKhung.Bounds=new Rectangle(m+Z(252),by,Z(130),bh); kKhung.Visible=kXuat.Visible=Step==3; kXuat.Bounds=new Rectangle(m+Z(392),by,Z(142),bh); next.Bounds=new Rectangle(foot.Width-m-Z(120),by,Z(120),bh); back.Bounds=new Rectangle(foot.Width-m-Z(246),by,Z(116),bh);
+    err.Bounds=new Rectangle(m,by,Z(116),bh); clean.Bounds=new Rectangle(m+Z(126),by,Z(116),bh); mayKhac.Bounds=new Rectangle(m+Z(252),by,Z(150),bh); kKhung.Bounds=new Rectangle(m+Z(252),by,Z(130),bh); kKhung.Visible=kXuat.Visible=Step==3; kXuat.Bounds=new Rectangle(m+Z(392),by,Z(142),bh); next.Bounds=new Rectangle(foot.Width-m-Z(120),by,Z(120),bh); back.Bounds=new Rectangle(foot.Width-m-Z(246),by,Z(116),bh);
     title.Bounds=new Rectangle(x-Z(3),Z(20),w,Z(38)); int bot=H-fh-Z(18);
     var bp=Step==3?(Control)this:card; if(body.Parent!=bp) body.Parent=bp; var ap=Step==3?right:card; if(act.Parent!=ap) act.Parent=ap; var sp=Step==3?right:Step==2?listCard:card; if(status.Parent!=sp) status.Parent=sp;
     int p=Z(24), cw=w-2*p;
@@ -276,7 +276,7 @@ public class Wizard : Form {
     Remember(); Step=Math.Max(0,Math.Min(3,s));
     for(int i=0;i<4;i++){ nav[i].State=i<Step?2:i==Step?1:0; nav[i].Cursor=i<Step?Cursors.Hand:Cursors.Default; nav[i].Invalidate(); }
     title.Text=Names[Step]; back.Enabled=Step>0; back.Text=Step==3?"Lấy lại":"Quay lại"; den=false; tuNoi.Visible=Step==0; if(Step==0) VeTuNoi(); next.Text=Step==3?"Đóng":"Tiếp tục";
-    card.Visible=Step<3; listCard.Visible=cmd.Visible=Step==2; split.Visible=Step==3; act.Visible=Step!=1; clean.Visible=Step==0||Step==3;
+    card.Visible=Step<3; listCard.Visible=cmd.Visible=Step==2; split.Visible=Step==3; act.Visible=Step!=1; clean.Visible=Step==0||Step==3; mayKhac.Visible=Step==0; mayKhac.Enabled=Installed();
     act.Kind=Step==3?2:0; act.Enabled=true; next.Kind=Step==3?1:0; next.Invalidate(); Lay();
     next.Enabled=true; Say("",Grey);
     if(Step==0){
