@@ -367,14 +367,14 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "196")
+(setq *ts-bo-cuc* "197")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
     (list "TKC_DUNG" (ts-vn "1. Dựng 3D")
       (ts-nut :nhom "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
               (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy. Thêm mẫu mới cũng ở đây") t)
-      (ts-nut :dl "DucSuaLo" (ts-vn "Đục, sửa lỗ") "ts_lo_creo" "SolidDesigner/Machine/bore"
+      (ts-nut :dl "DucLoCreo" (ts-vn "Đục, sửa lỗ") "ts_lo_creo" "SolidDesigner/Machine/bore"
               (ts-vn "Đục bằng lệnh của Creo: hạ bậc theo cỡ bulong, ren thông, ren kín, đáy phẳng, khoan mũi. Lỗ khác: hạt đậu, lỗ trơn, đục theo hàng, lưới") t)
       (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
               (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t))

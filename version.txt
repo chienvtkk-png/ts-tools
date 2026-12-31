@@ -1,3 +1,3 @@
-3.7
-6224f910aa4f8aaf41842100594b2ef0bc307a1b16c90bbe0fcc33a2e07ac873
-Duc lo bang lenh cua Creo, co bang co ha bac M3-M20. Ban 2D dem dung lo Creo, tach theo chieu sau
+3.8
+c92c9f9560d4ced71ff04389d7f3c566b2144f5710133e0f65565248a84a3bad
+Nut Duc lo tro dung bang moi, khong can mo lai Creo
