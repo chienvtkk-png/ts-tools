@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("3.4.0.0")]
-[assembly: AssemblyFileVersion("3.4.0.0")]
+[assembly: AssemblyVersion("3.5.0.0")]
+[assembly: AssemblyFileVersion("3.5.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -193,7 +193,7 @@ public class Wizard : Form {
   static void B(Btn b,string t,int kind,EventHandler h){ b.Text=t; b.Kind=kind; b.Click+=h; }
 
   public Wizard(string dir){
-    Dir=dir; Text=App.Full; InitScale(); AutoScaleMode=AutoScaleMode.None; Font=Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; DoubleBuffered=true;
+    Dir=dir; NoiThang.So=Path.Combine(dir,"nhat_ky_noi.txt"); Text=App.Full; InitScale(); AutoScaleMode=AutoScaleMode.None; Font=Fnt("Segoe UI",10f); BackColor=Ui.Page; ForeColor=Ui.Ink; DoubleBuffered=true;
     FormBorderStyle=FormBorderStyle.Sizable; MaximizeBox=true; StartPosition=FormStartPosition.CenterScreen; ClientSize=new Size(Z(1120),Z(700)); MinimumSize=new Size(Z(1088),Z(620));
     try{ Icon=new Icon(Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico")); }catch(Exception){ }
     side.BackColor=Ui.Navy; brand.Text=App.Name; brand.ForeColor=Color.White; brand.Font=Fnt("Segoe UI",12.5f,FontStyle.Bold); brand.TextAlign=ContentAlignment.MiddleLeft; side.Controls.Add(brand);

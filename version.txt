@@ -1,3 +1,3 @@
-3.4
-3b20769492aac63c0a049aad0b040391cf0eab789504e1c976991f25fcd6d9f5
-Sua tiep loi bang TKC tu dong khi Creo cham
+3.5
+27633b42a6e2cd0481fb357305b034746922b1623dce0d7495165ea311db6dc6
+Gui lenh thang vao Creo cho nhanh. Sua bang Cap nhat tu 3D tu dong
