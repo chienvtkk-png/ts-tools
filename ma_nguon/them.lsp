@@ -286,6 +286,8 @@
 ;; ---------------------------------------------------------------- 3D la goc: so ban ve luu trong model
 (defvar *ts-cay-ma* nil)         ; ma cua lan bam nut
 (defvar *ts-cay-id* nil)
+(defvar *ts-b3-o* nil)
+(defvar *ts-cay-ct* nil)         ; cac chi tiet cua lan bam nut, de do hinh tim ban Copy
 
 ;; moi noi dung ghi 1 lan: A3 cum, P3 chi tiet, O3 cac con (co lap lai de dem), D3 dinh
 (defun ts-cay-di (o s roi)
@@ -293,6 +295,7 @@
     (unless (gethash id roi)
       (setf (gethash id roi) t)
       (when (and (fboundp 'ts-bom-kb) (member (funcall 'ts-bom-kb o :LOAI) '("MN" "SP") :test #'equal)) (format s "M3~A~A~%" tab id)) ; da khai la hang mua
+      (when (sd-inq-part-p o) (push o *ts-cay-ct*))
       (if (sd-inq-part-p o)
           (format s "P3~A~A~A~A~A~A~A~A~A~A~A~D~%" tab id tab (sd-inq-obj-basename o) tab (ts-mat o)
                   tab (ts-tkc-doc o "TKC_SO" :SO) tab (ts-tkc-doc o "TKC_SO" :GOC) tab ro)
@@ -305,6 +308,7 @@
           (dolist (k l) (ts-cay-di k s roi)))))))
 (defun ts-cay-tin (s ba)         ; ba = t: bam tu 3D, tu dat ma lan bam
   (let ((roi (make-hash-table :test #'equal)) (tab (code-char 9)))
+    (setq *ts-cay-ct* nil)
     (when ba
       (setq *ts-cay-ma* (format nil "~D-~D" (get-universal-time) (mod (get-internal-real-time) 100000)))
       (format s "H~A~A~A~A~A~%" tab *ts-cay-ma* tab tab tab))
@@ -330,6 +334,31 @@
       (when (> (hash-table-count h) 0)
         (dolist (o (ts-con (sd-pathname-to-obj "/"))) (di o))))
     hong))
+
+;; do the tich, dien tich chi tiet co ma nam trong hinh_viec.txt (toi da 8 giay) de phan mem tim ban Copy giong het
+(defun ts-cay-hinh-tinh (x)      ; x: (ma-viec . cac ma-3D)
+  (let ((tab (code-char 9)) (t0 (get-universal-time)) (v nil) (a nil) (id nil))
+    (with-open-file (s "@DIR@/hinh_kq.txt" :direction :output :if-exists :supersede :if-does-not-exist :create :external-format :utf-8)
+      (format s "~A~A~%" (car x) tab)
+      (dolist (o *ts-cay-ct*)
+        (setq id (sd-inq-obj-contents-sysid o))
+        (when (and (member id (cdr x) :test #'equal) (< (- (get-universal-time) t0) 8))
+          (setq *ts-b3-o* o)
+          (setq v (ts-b3-do '(get_vol_prop :for_part :part *ts-b3-o* :volume)) a (if v (ts-b3-do '(get_vol_prop :for_part :part *ts-b3-o* :area)) nil))
+          (when (and v a) (format s "V~A~A~A~,3F~A~,3F~%" tab id tab (coerce v 'double-float) tab (coerce a 'double-float)))))
+      (setq *ts-b3-o* nil)
+      (format s "HET~%"))
+    nil))
+(defun ts-cay-hinh ()
+  (let ((l nil) (ds nil) (f "@DIR@/hinh_viec.txt"))
+    (when (and *ts-cay-ma* (fboundp 'ts-b3-do) (probe-file f))
+      (with-open-file (s f :direction :input :external-format :utf-8)
+        (setq l (ts-tach (read-line s nil "")))
+        (loop (let ((q (read-line s nil nil))) (when (or (null q) (equal q "HET")) (return)) (push q ds))))
+      (when (equal (first l) *ts-cay-ma*)
+        (delete-file f)
+        (unless (fboundp 'ts-viec-dat) (load "@DIR@/ts_viec.lsp"))
+        (unless *ts-vc-id* (ts-viec-dat "HINH" (list (cons "hinh" (cons (second l) ds))) #'ts-cay-hinh-tinh nil))))))
 
 (defun ts-cay-bat ()
   (let ((out nil) (l nil) (f "@DIR@/cay_viec.txt"))
