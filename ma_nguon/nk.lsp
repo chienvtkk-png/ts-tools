@@ -5,6 +5,7 @@
 (defvar *ts-nk-do* nil)          ; bang: ma-3D -> (the-tich dien-tich lan-do)
 (defvar *ts-nk-lan* 0)
 (defvar *ts-nk-ds* nil)
+(defvar *ts-nk-hop* nil)         ; hop Dang lam noi dang mo
 (defvar *ts-nk-sang* nil)        ; cac vat can lam noi
 (defun ts-nk-loi (c) (let ((v (eval (list 'sd-call-cmds c :failure nil)))) (when (consp v) (setq v (first v))) (if (numberp v) v nil)))
 (defun ts-nk-gon (v) (if (stringp v) (substitute #\Space (code-char 9) (substitute #\Space (code-char 10) v)) ""))
@@ -69,11 +70,13 @@
 (defun ts-nk-noi ()
   (let ((id (ts-doc-dong "@DIR@/nk_sang.txt")))
     (setq *ts-nk-sang* (if id (mapcan #'(lambda (k) (ts-nk-tim id k)) (ts-con (sd-pathname-to-obj "/"))) nil))
-    (if *ts-nk-sang* (ts-goi "SD-PUT-BUFFER" "ts_nk_noi") (ts-goi "SD-DISPLAY-MESSAGE" (ts-vn "Chi tiết này không có trong model đang mở.")))))
+    (cond (*ts-nk-sang* (ts-goi "SD-PUT-BUFFER" "ts_nk_noi"))
+      (t (when *ts-nk-hop* (ts-goi "SD-PUT-BUFFER" "cancel")) (unless (equal id "TAT") (ts-goi "SD-DISPLAY-MESSAGE" (ts-vn "Chi tiết này không có trong model đang mở.")))))))
 (sd-defdialog 'ts_nk_noi :dialog-title (ts-vn "TKC Đang làm nổi") :toolbox-button nil
   :variables
   `((VAT :value-type :part-assembly :multiple-items t :modifies nil :initial-optional t :initial-value *ts-nk-sang*
          :persistent-highlight t :color 16711935 :title ,(ts-vn "Đang làm nổi"))
     (INFO :title ,(ts-vn "Bấm OK để tắt")))
-  :ok-action '(setq *ts-nk-sang* nil))
+  :after-initialization '(setq *ts-nk-hop* t) :cancel-action '(setq *ts-nk-hop* nil)
+  :ok-action '(setq *ts-nk-sang* nil *ts-nk-hop* nil))
 (push :nk *ts-them*)
