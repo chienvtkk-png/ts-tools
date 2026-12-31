@@ -312,7 +312,7 @@
                    (dolist (x to)
                      (format s "S~A~A~A~A~A~A~A~A~%" tab (first x) tab (second x) tab (third x) tab (fourth x))))
                  (when (and (equal viec "INPDF") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s) (funcall 'ts-in-cum s))
-                 (when (and (equal viec "CAY2D") to (fboundp 'ts-in-tin)) (funcall 'ts-in-tin s) (funcall 'ts-cay-tin s nil))
+                 (when (and (equal viec "CAY2D") to (fboundp 'ts-in-tin)) (funcall 'ts-in-tin s) (funcall 'ts-cay-tin s nil) (funcall 'ts-kc-doc) (funcall 'ts-kc-tin s))
                  (when (and (equal viec "KTBOM") to (fboundp 'ts-bom-kiem)) (funcall 'ts-bom-kiem s))
                  (when (and (equal viec "CAY3D") (fboundp 'ts-cay-tin)) (funcall 'ts-cay-tin s t))
                  (when (and (equal viec "DANHSO") to (fboundp 'ts-so-tin)) (funcall 'ts-so-tin s) (funcall 'ts-in-cum s))

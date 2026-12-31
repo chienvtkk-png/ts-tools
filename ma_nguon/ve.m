@@ -74,3 +74,43 @@ DEFINE Tkc_ve_kt2
   CLOSE_FILE 1
   EDIT_PART C
 END_DEFINE
+
+{ Cap nhat tu 3D: chu dang in trong cac o khung ten TKC cua mot to, noi them vao file }
+DEFINE Tkc_khung_chu
+  PARAMETER Ten_to
+  PARAMETER Ten_file
+  LOCAL C
+  LOCAL I
+  LOCAL K
+  LOCAL V
+  INQ_PART NO_UNIQUE_LIST '.'
+  LET C (INQ 302)
+  EDIT_PART (DOCU_SHEET_PART_ID Ten_to)
+  OPEN_OUTFILE 1 APPEND Ten_file
+  WRITE_FILE 1 ("TO|" + Ten_to)
+  INQ_SELECTED_ELEM SUBTREE TEXTS ALL
+  WHILE ((INQ 14) > 0)
+    LET K ''
+    LET I (INQ 900)
+    LOOP
+      EXIT_IF ((I = 'END-OF-LIST') OR (K <> ''))
+      IF (MATCH I 'TR:TKC:*')
+        LET K I
+      END_IF
+      LET I (INQ 901)
+    END_LOOP
+    IF (K <> '')
+      { 902: dong chu dau, 903: cac dong sau }
+      LET V (INQ 902)
+      LET I (INQ 903)
+      WHILE (I <> 'END-OF-LIST')
+        LET V (V + " " + I)
+        LET I (INQ 903)
+      END_WHILE
+      WRITE_FILE 1 ("K|" + K + "|" + V)
+    END_IF
+    INQ_NEXT_ELEM
+  END_WHILE
+  CLOSE_FILE 1
+  EDIT_PART C
+END_DEFINE

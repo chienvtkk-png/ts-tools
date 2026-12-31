@@ -645,6 +645,31 @@
         e))))
 (defvar *ts-so-cum-hong* nil)    ; cac cum khong ghi duoc loai
 
+;; ---- bang Truoc/Sau cua Cap nhat tu 3D
+;; Truoc: chu dang in tren khung ten, macro doc moi to ra khung_chu.txt, khong phai chuyen to. Phan mem tu doc file nay
+(defun ts-kc-doc ()
+  (let ((f "@DIR@/khung_chu.txt"))
+    (when (probe-file f) (delete-file f))
+    (ts-bom-gui "INPUT '@DIR@/ts_ve.m'")
+    (dolist (sh (sd-am-inq-all-sheets))
+      (ts-bom-gui "Tkc_khung_chu" (ts-bom-q (format nil "~A" (sd-am-inq-name sh))) (ts-bom-q f)))
+    (if (probe-file f) t nil)))
+;; Sau: J to khoa gia-tri. RMA RCUM RTEN RDNO: dien tay rieng (hoac chung) ; KTEN: ten khai trong 3D ; GTEN: ten goc trong 3D
+(defun ts-kc-tin (s)
+  (let ((tab (code-char 9)) (*ts-kt-nho* (ts-kt-bang)))
+    (ts-kt-read)
+    (dolist (sh (sd-am-inq-all-sheets))
+      (let* ((so (sd-am-inq-name sh)) (o (ts-kt-owner sh)) (k (ts-kt-to-khoa sh)))
+        (dolist (x (list (list "MAY" (or (ts-kt-chung sh "MAY") (ts-kt-co (ts-kt-bv)) (ts-kt-gia sh 0)))
+                         (list "RMA" (ts-kt-tay k "MACHUNG")) (list "RCUM" (ts-kt-tay k "TENCUM"))
+                         (list "RTEN" (or (ts-kt-tay k "TEN") (ts-kt-tay "*" "TEN"))) (list "RDNO" (or (ts-kt-tay k "DNO") (ts-kt-tay "*" "DNO")))
+                         (list "KTEN" (if (and o (fboundp 'ts-bom-kb)) (ts-bom-kb o :TEN) nil))
+                         (list "GTEN" (if o (if (fboundp 'ts-bom-bo-duoi) (funcall 'ts-bom-bo-duoi (sd-inq-obj-basename o)) (sd-inq-obj-basename o)) nil))
+                         (list "RSL" (or (ts-kt-tay k "SL") (ts-kt-tay "*" "SL") (ts-kt-app-o sh 4)))
+                         (list "SL" (ts-kt-gia sh 4)) (list "REV" (ts-kt-gia sh 5)) (list "VL" (ts-kt-gia sh 3)) (list "TRE" (ts-kt-gia sh 7)) (list "FIN" (ts-kt-gia sh 8))
+                         (list "DES" (ts-kt-gia sh 9)) (list "CHK" (ts-kt-gia sh 10)) (list "APP" (ts-kt-gia sh 11))))
+          (when (ts-kt-co (second x)) (format s "J~A~A~A~A~A~A~%" tab so tab (first x) tab (ts-dk-gon (second x)))))))))
+
 ;; dong them cho yeu_cau.txt: G ma-cum ten-cum
 ;; N ma-3D cac cum cha co ban ve (cha gan nhat dung cuoi); C ma-3D loai goi-y; M ma-3D ten chi tiet con chua co ban ve
 ;; U ma-3D ten-cum so-luong: chi tiet dung o tung cum
@@ -841,6 +866,7 @@
   (let ((sh (if *ts-so-ve* (ts-dk-to2 *ts-so-ve*) nil)) (tab (code-char 9)))
     (ts-kt-tay-ghi)
     (unless huy (ts-buoc-lam-moi) (ts-bom-lam-moi))
+    (ts-kc-doc)                  ; doc lai chu that tren to de phan mem doi chieu
     (when (and sh (not (equal (sd-am-inq-name sh) (sd-am-inq-name (sd-am-inq-curr-sheet)))))
       (sd-call-cmds (am_current_sheet (sd-am-inq-name sh)) :failure nil))
     (with-open-file (s "@DIR@/so_kq.txt" :direction :output :if-exists :supersede
