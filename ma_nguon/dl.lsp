@@ -539,3 +539,36 @@
   :ok-action '(let ((e (ts-sl-lam (list s_loai s_co s_d1 s_d2 s_s2 s_sau) s_pham s_dao))) (when e (ts-bao e))))
 (push :sl *ts-them*)
 (push :dl *ts-them*)
+;; ---- Duc lo bang chinh lenh cua Creo (Machining): lo la feature cua Creo, sua lai bang lenh Modify co san. Ban 2D dem va ghi tu hinh 3D
+(defun ts-lc-co-p () (if (ts-goi "SD-MODULE-ACTIVE-P" "CADCAM_LINK") t nil))
+(defun ts-lc-lenh (ten)          ; dong hop chon roi mo lenh cua Creo
+  (if (ts-lc-co-p) (ts-goi "SD-PUT-BUFFER" (concatenate 'string "cancel " ten))
+    (ts-bao (ts-vn "Phần Machining của Creo chưa bật. Vào Applications, Modules, tích Machining rồi bấm lại."))))
+;; bang co lo ha bac cho hop thoai cua Creo: chon duong kinh lo trong thi lo ngoai va chieu sau tu dien. Lay tu bang co cua TKC, ke ca co da luu
+(defvar *ts-lc-bang* "mach_adv_library-counterbored_throughhole-hole_dia-table")
+(defvar *ts-lc-da* nil)
+(defun ts-lc-dong ()
+  (mapcar #'(lambda (m) (list (first m) (coerce (fifth m) 'double-float) (list :value (coerce (sixth m) 'double-float)) (list :value (coerce (seventh m) 'double-float)))) (ts-dl-tv)))
+(defun ts-lc-nap ()
+  (let ((l (ts-lc-dong)))
+    (if *ts-lc-da* (ts-goi "SD-CHANGE-LOGICAL-TABLE-CONTENTS" *ts-lc-bang* :units '(nil :mm nil nil) :contents l)
+      (progn
+        (ts-goi "SD-CREATE-LOGICAL-TABLE" *ts-lc-bang* :columns '(:description :hole_dia :sink_dia_prop :sink_depth_prop)
+                :columnNames (list (ts-vn "Bulong") (ts-vn "Lỗ trong") (ts-vn "Lỗ ngoài") (ts-vn "Sâu lỗ ngoài")) :types '(:string :length :list :list) :units '(nil :mm nil nil) :contents l)
+        (ts-goi "SD-CREATE-DISPLAY-TABLE" *ts-lc-bang* :tableTitle (ts-vn "Lỗ hạ bậc theo bulong") :logicalTable *ts-lc-bang* :columns '(:description :hole_dia)
+                :filterStatusLine nil :applyColumns '(:hole_dia) :selectionMode :single-row :applyAction :default-tokens)
+        (setq *ts-lc-da* t)))))
+(defun ts-lc-tao (ten) (when (equal ten "counterbored_throughhole") (ts-lc-nap)) (ts-lc-lenh (format nil "create_custom_feature mach_adv_library_~A :action :create" ten)))
+(sd-defdialog 'ts_lo_creo
+  :dialog-title (ts-vn "TKC Đục lỗ")
+  :toolbox-button nil
+  :variables
+  `((C_BAC :push-action (ts-lc-tao "counterbored_throughhole") :title ,(ts-vn "Hạ bậc"))
+    (C_RT :push-action (ts-lc-tao "threaded_throughhole") :title ,(ts-vn "Ren thông"))
+    (C_RK :push-action (ts-lc-tao "partially_threaded_blindhole") :title ,(ts-vn "Ren kín"))
+    (C_BANG :push-action (ts-lc-tao "flat_blindhole") :title ,(ts-vn "Đáy phẳng"))
+    (C_MUI :push-action (ts-lc-tao "blindhole") :title ,(ts-vn "Khoan mũi"))
+    ("-")
+    (C_SUA :push-action (ts-lc-lenh "modify_custom_feature :any") :title ,(ts-vn "Sửa lỗ"))
+    (C_CU :push-action (ts-goi "SD-PUT-BUFFER" "cancel ts_duc_lo") :title ,(ts-vn "Lỗ khác")))
+  :ok-action '(progn t))

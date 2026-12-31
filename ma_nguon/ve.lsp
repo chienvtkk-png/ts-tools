@@ -41,24 +41,63 @@
 (defvar *ts-ve-non* nil)         ; mat con cua chi tiet vua xet: ((giua duong-cheo)...)
 (defun ts-ve-mui-p (c n)         ; duoi lo c = (r duoi tren tam) co con mui khoan
   (find-if #'(lambda (m) (let ((k (sd-vec-scalar-product (first m) n))) (and (< (sd-vec-length (sd-vec-subtract (fourth c) (sd-vec-subtract (first m) (sd-vec-scale n k)))) 0.05) (< (- (second c) (* 1.2 (first c))) k (+ (second c) 0.02)) (< (second m) (+ 0.8 (* 2.93 (first c))))))) *ts-ve-non*))
-;; do sau lo theo huong nhin n: ((ban-kinh chu)...). Chi ghi khi chac chan la lo: lo thong suot, hoac lo bac (phan to o mat truoc)
+;; do sau lo theo huong nhin n: ((ban-kinh chu ((diem chu kem)...))...). Hai lo cung ban kinh ma khac chieu sau thi chu chung la "", chu rieng nam o danh sach thu ba
+;; Lo cua Creo co the co vat mieng, va lo ren kin gom hai mat tru noi nhau (doan ren, doan khoan): do tu mat phang that, noi hai doan lam mot
+(defvar *ts-ve-chu-o* nil) (setq *ts-ve-chu-o* (ts-vn "Ø "))
+(defun ts-ve-truc-lech (p c n)    ; khoang cach tu p toi truc lo c = (r duoi tren tam ...)
+  (sd-vec-length (sd-vec-subtract (fourth c) (sd-vec-subtract p (sd-vec-scale n (sd-vec-scalar-product p n))))))
+(defun ts-ve-vat-mieng (c k dau n mat) ; dau lo c tai vi tri k co vat mieng: vi tri mat phang that, nil neu khong
+  (let ((x (find-if #'(lambda (m) (let ((q (* dau (- (sd-vec-scalar-product (second m) n) k)))) (and (> (* dau (sd-vec-scalar-product (first m) n)) 0.9999) (< 0.01 q (* 1.3 (first c)))))) mat)))
+    (when x
+      (let ((z (sd-vec-scalar-product (second x) n)))
+        (if (find-if #'(lambda (m) (let ((q (sd-vec-scalar-product (first m) n))) (and (< (ts-ve-truc-lech (first m) c n) 0.05) (< (- (min k z) 0.02) q (+ (max k z) 0.02)) (> (second m) (+ 0.3 (* 2.9 (first c))))))) *ts-ve-non*) z nil)))))
 (defun ts-ve-sau (tru n pts dem mat) ; mat: ((phap-tuyen goc)...) cac mat phang
-  (let ((b0 nil) (b1 0) (l nil) (r nil))
+  (let ((b0 nil) (b1 0) (l nil) (m2 nil) (r nil))
     (dolist (p pts) (let ((k (sd-vec-scalar-product p n))) (if b0 (setq b0 (min b0 k) b1 (max b1 k)) (setq b0 k b1 k))))
     (flet ((o-mat (k dau) (or (< (abs (- k (if (> dau 0) b1 b0))) 0.05) (find-if #'(lambda (m) (and (> (* dau (sd-vec-scalar-product (first m) n)) 0.9999) (< (abs (- k (sd-vec-scalar-product (second m) n))) 0.05))) mat))))
     (dolist (a tru)
       (when (and (fourth a) (> (abs (sd-vec-scalar-product (if (sd-cylinder-p (first a)) (sd-cylinder-axis-dir (first a)) (first a)) n)) 0.9999))
-        (let ((x (sd-vec-scalar-product (fourth a) n)) (y (sd-vec-scalar-product (fifth a) n)) (q (second a)))
-          (push (list (third a) (+ (min x y) dem) (- (max x y) dem) (sd-vec-subtract q (sd-vec-scale n (sd-vec-scalar-product q n)))) l))))
+        (let* ((x (sd-vec-scalar-product (fourth a) n)) (y (sd-vec-scalar-product (fifth a) n)) (q (second a)) (c (list (third a) (+ (min x y) dem) (- (max x y) dem) (sd-vec-subtract q (sd-vec-scale n (sd-vec-scalar-product q n))) (if (sixth a) (if (sd-inq-thread (sixth a)) t nil) nil) nil)))
+          (unless (o-mat (third c) 1) (let ((z (ts-ve-vat-mieng c (third c) 1 n mat))) (when z (setf (third c) z))))
+          (unless (o-mat (second c) -1) (let ((z (ts-ve-vat-mieng c (second c) -1 n mat))) (when z (setf (second c) z))))
+          (push c l))))
+    ;; noi doan khoan duoi doan ren. Phan tu thu sau: day cua doan ren
+    (dolist (c (sort (copy-list l) #'(lambda (a b) (> (third a) (third b)))))
+      (let ((t1 (find-if #'(lambda (d) (and (< (abs (- (first c) (first d))) 0.01) (< (abs (- (third c) (second d))) 0.05) (< (sd-vec-length (sd-vec-subtract (fourth c) (fourth d))) 0.01))) m2)))
+        (cond ((and t1 (fifth t1) (not (fifth c))) (setf (sixth t1) (second t1)) (setf (second t1) (second c)))
+              (t (push c m2)))))
+    (setq l m2)
     (dolist (c l)
       (let* ((tren (o-mat (third c) 1)) (day (o-mat (second c) -1))
              (to-hon (find-if #'(lambda (d) (and (> (first d) (+ (first c) 0.2)) (>= (third d) (- (third c) 0.01)) (o-mat (third d) 1) (< (sd-vec-length (sd-vec-subtract (fourth c) (fourth d))) 0.01))) l))
              (nho-hon (find-if #'(lambda (d) (and (< (first d) (- (first c) 0.2)) (< (sd-vec-length (sd-vec-subtract (fourth c) (fourth d))) 0.01))) l))
-             (chu (cond ((and tren day) (ts-vn " Thông")) ((and to-hon day) (ts-vn " Thông")) ((and tren (not day) (or nho-hon (ts-ve-mui-p c n) (find-if #'(lambda (m) (and (third m) (> (sd-vec-scalar-product (first m) n) 0.9999) (< (abs (- (sd-vec-scalar-product (second m) n) (second c))) 0.05) (< (third m) (+ 0.1 (* 4 dem) (* 2.9 (first c))))
-                                                                                                 (< (sd-vec-length (sd-vec-subtract (fourth c) (sd-vec-subtract (fourth m) (sd-vec-scale n (sd-vec-scalar-product (fourth m) n))))) 0.05))) mat))) (format nil "~A~A" (ts-vn " Sâu ") (ts-ve-tron (- (third c) (second c))))) (t "")))
-             (g (find-if #'(lambda (x) (< (abs (- (first x) (first c))) 0.01)) r)))
-        (cond ((null g) (push (list (first c) chu) r)) ((not (equal (second g) chu)) (setf (second g) ""))))))
+             (chu (cond ((and tren day) (ts-vn " Thông")) ((and to-hon day) (ts-vn " Thông"))
+                        ((and tren (not day) (or nho-hon (ts-ve-mui-p c n) (find-if #'(lambda (m) (and (third m) (> (sd-vec-scalar-product (first m) n) 0.9999) (< (abs (- (sd-vec-scalar-product (second m) n) (second c))) 0.05) (< (third m) (+ 0.1 (* 4 dem) (* 2.9 (first c))))
+                                                                                                                 (< (ts-ve-truc-lech (fourth m) c n) 0.05))) mat)))
+                         (format nil "~A~A" (ts-vn " Sâu ") (ts-ve-tron (- (third c) (second c)))))
+                        (t "")))
+             (kem (if (and (sixth c) (not (equal chu ""))) (format nil "~A~A~A" *ts-ve-chu-o* (ts-ve-tron (* 2 (first c))) chu) nil))
+             (chu (if kem (format nil "~A~A" (ts-vn " Sâu ") (ts-ve-tron (- (third c) (sixth c)))) chu))
+             (g (find-if #'(lambda (x) (< (abs (- (first x) (first c))) 0.01)) r)) (vt (list (fourth c) chu kem)))
+        (cond ((null g) (push (list (first c) chu (list vt)) r)) (t (push vt (third g)) (when (not (equal (second g) chu)) (setf (second g) "")))))))
     r))
+(defun ts-ve-sau-g (o sau)       ; doi vi tri cac lo sang toa do toan may
+  (mapcar #'(lambda (x) (list (first x) (second x) (mapcar #'(lambda (v) (cons (ts-ve-diem-g o (first v)) (rest v))) (third x)))) sau))
+;; ghep lo 3D voi vong tron tren hinh: dir huong nhin toi nguoi xem, up huong len tren giay. Doi (diem chu kem) thanh (x y chu kem); khong ghep duoc thi bo danh sach rieng
+(defun ts-ve-khop (sau cs s dir up)
+  (let ((l nil) (tot nil) (diem 0) (phai (if (and dir up) (sd-vec-cross-product up dir) nil)))
+    (when (and phai cs)
+      (dolist (x sau) (dolist (v (third x)) (push (list (* s (sd-vec-scalar-product (first v) phai)) (* s (sd-vec-scalar-product (first v) up)) (* s (first x))) l)))
+      (flet ((trung (x y r) (find-if #'(lambda (c) (and (< (abs (- (first c) x)) 0.03) (< (abs (- (second c) y)) 0.03) (< (abs (- (third c) r)) 0.02))) cs)))
+        ;; thu ba lo thuoc co it gap nhat, moi vong tron cung co la mot kha nang
+        (let ((hiem (sort (copy-list l) #'(lambda (a b) (< (count-if #'(lambda (z) (< (abs (- (third z) (third a))) 0.01)) l) (count-if #'(lambda (z) (< (abs (- (third z) (third b))) 0.01)) l))))))
+          (dolist (h (subseq hiem 0 (min 3 (length hiem))))
+            (dolist (c cs)
+              (when (< (abs (- (third c) (third h))) 0.02)
+                (let* ((dx (- (first c) (first h))) (dy (- (second c) (second h))) (k (count-if #'(lambda (z) (trung (+ (first z) dx) (+ (second z) dy) (third z))) l)))
+                  (when (> k diem) (setq diem k tot (list dx dy))))))))))
+    (mapcar #'(lambda (x) (list (first x) (second x)
+                                (if tot (mapcar #'(lambda (v) (list* (+ (first tot) (* s (sd-vec-scalar-product (first v) phai))) (+ (second tot) (* s (sd-vec-scalar-product (first v) up))) (rest v))) (third x)) nil))) sau)))
 (defvar *ts-ve-3d* nil)          ; (tru pts dem mat) cua chi tiet vua xet
 ;; tra ve (huong-ra-ngoai huong-len rong cao day (lo o canh ben, lo o tren duoi) do-sau), hai huong dau theo toan may. Mat lon nhat la mat chinh, canh dai nam ngang
 (defun ts-ve-han-p (o)           ; cum han: ghi lo nhu mot chi tiet
@@ -145,8 +184,8 @@
         (flet ((co (v) (find-if #'(lambda (a) (and (fourth a) (> (abs (sd-vec-scalar-product (sd-cylinder-axis-dir (first a)) v)) 0.999))) tru)))
           (setq *ts-ve-3d* (list tru pts dem mat))
           (list (ts-ve-huong-g o n) (ts-ve-huong-g o u) w h (ts-ve-dai pts n) (if ket (list nil nil) (list (co r) (co u)))
-                (if (and (null ket) (< dem 1)) (ts-ve-sau tru n pts dem mat) nil)
-                (if (< dem 1) (ts-ve-sau tru (sd-vec-scale r -1) pts dem mat) nil) (if (< dem 1) (ts-ve-sau tru u pts dem mat) nil)))))))
+                (if (and (null ket) (< dem 1)) (ts-ve-sau-g o (ts-ve-sau tru n pts dem mat)) nil)
+                (if (< dem 1) (ts-ve-sau-g o (ts-ve-sau tru (sd-vec-scale r -1) pts dem mat)) nil) (if (< dem 1) (ts-ve-sau-g o (ts-ve-sau tru u pts dem mat)) nil)))))))
 
 ;; ---- chon ti le va kho giay. Khung cong ty: A3 420x297, A4 297x210, khung ten goc duoi phai 145x37
 (defvar *ts-ve-tl* nil) (setq *ts-ve-tl* '((2 "2:1") (1 "1:1") (1/2 "1:2") (1/3 "1:3") (1/4 "1:4") (1/5 "1:5") (1/6 "1:6") (1/8 "1:8") (1/10 "1:10") (1/15 "1:15") (1/20 "1:20") (1/30 "1:30") (1/50 "1:50")))
@@ -432,9 +471,12 @@
 (defvar *ts-ve-huong-chu* nil) (setq *ts-ve-huong-chu* "Annotation/Dimension/Text/Common/Orientation")
 (defun ts-ve-chu-ngang (v) (ts-goi "SD-SET-SETTING-VALUE" *ts-ve-huong-chu* :value v) (ts-goi "SD-UPDATE-CURRENT-SETTING-VALUES"))
 ;; mot nhom lo: ((:ren|:tron chu-so) (c a)...). c: vong tron nho nhat tai tam do, a: cung ren neu co
-(defun ts-ve-chu-lo (g s sau)    ; duoi chu: " Thong", " Sau 5.5"; lo ren Creo tu ghi
-  (if (eq (first (first g)) :ren) "" (ts-ve-chu-r (third (first (second g))) s sau)))
-(defun ts-ve-chu-r (r s sau) (or (second (find-if #'(lambda (x) (< (abs (- (first x) (/ r s))) 0.01)) sau)) ""))
+(defun ts-ve-chu-lo (g s sau)    ; duoi chu: " Thong", " Sau 5.5"; lo ren kin Creo tu ghi chieu sau ren
+  (let ((c (third (first g)))) (if (and (eq (first (first g)) :ren) (not (equal c (ts-vn " Thông")))) "" c)))
+(defun ts-ve-rieng (r s sau c)   ; (x y chu kem) cua lo tai tam c
+  (find-if #'(lambda (v) (and (< (abs (- (first v) (first c))) 0.05) (< (abs (- (second v) (second c))) 0.05))) (third (find-if #'(lambda (x) (< (abs (- (first x) (/ r s))) 0.01)) sau))))
+(defun ts-ve-chu-r (r s sau c)
+  (let ((v (ts-ve-rieng r s sau c))) (if v (third v) (or (second (find-if #'(lambda (x) (< (abs (- (first x) (/ r s))) 0.01)) sau)) ""))))
 ;; gom lo theo tam: moi tam la mot lo, cac lo co cung cac duong kinh la mot loai. Tra ve ((nhom dong-chu-thu-hai)...), lo to truoc
 (defun ts-ve-gop (cs as s sau)
   (let ((tam nil) (r nil))
@@ -446,26 +488,34 @@
              (a (find-if #'(lambda (a) (and (< (abs (- (first a) (first c))) 0.02) (< (abs (- (second a) (second c))) 0.02) (> (third a) (* 1.05 (third c))) (< (third a) (* 1.4 (third c))))) as))
              ;; vat mieng lo ren: khong phai lo bac
              (kia (if a (remove-if #'(lambda (x) (< (third x) (* 1.3 (third a)))) (rest l)) (rest l)))
-             (k (list (if a :ren :tron) (ts-ve-tron (/ (* 2 (third (or a c))) s)))) (d nil))
-        (dolist (x kia) (setq d (concatenate 'string (if d (concatenate 'string d ", ") "") (ts-vn "Ø ") (ts-ve-tron (/ (* 2 (third x)) s)) (ts-ve-chu-r (third x) s sau))))
+             (k (list (if a :ren :tron) (ts-ve-tron (/ (* 2 (third (or a c))) s)) (ts-ve-chu-r (third c) s sau c))) (kem (if a (fourth (ts-ve-rieng (third c) s sau c)) nil)) (d (if kem (concatenate 'string (ts-vn "Khoan ") kem) nil)))
+        (dolist (x kia) (setq d (concatenate 'string (if d (concatenate 'string d ", ") "") (ts-vn "Ø ") (ts-ve-tron (/ (* 2 (third x)) s)) (ts-ve-chu-r (third x) s sau x))))
         (let ((g (find-if #'(lambda (x) (and (equal (first (first x)) k) (equal (second x) d))) r)))
           (if g (setf (cdr (first g)) (append (cdr (first g)) (list (list c a)))) (push (list (list k (list c a)) d) r)))))
     (sort r #'(lambda (x y) (> (third (first (second (first x)))) (third (first (second (first y)))))))))
+;; chu ghi ren cua Creo luon co "sau <do dai>", ke ca lo thong: ghi xong thay phan duoi do bang "Thong", kieu ghi cua nguoi dung giu nguyen
+(defun ts-ve-ren-thong (g s c qx qy)
+  (let* ((d (ts-cn-chon qx qy (first c) (second c) (* 2 (/ (third (or (second (second g)) c)) s)))) (f (if d (ts-goi "SD-AM-INQ-DIM-FIX-TEXTS" d) nil)))
+    (when f
+      (setq *ts-cn-d* d *ts-cn-a* (or (ts-goi "SD-AM-DIM-FIX-TEXTS-STRUCT-PREFIX" f) "") *ts-cn-b* (ts-vn " Thông") *ts-cn-c* (or (ts-goi "SD-AM-DIM-FIX-TEXTS-STRUCT-SUBFIX" f) ""))
+      (sd-call-cmds (am_dim_props :dim_list *ts-cn-d* :dim_prefix *ts-cn-a* :dim_postfix *ts-cn-b* :dim_subfix *ts-cn-c*) :success t :failure nil))))
 (defun ts-ve-lo-ghi (g d s sau c a qx qy) ; ghi mot nhom, bam vao lo c, chu dat o (qx qy)
-  (let* ((n (length (cdr g))) (ren (eq (first (first g)) :ren)) (dau (if (> n 1) (format nil "~D-" n) "")) (ds (ts-ve-chu-lo g s sau)) (tien (if ren dau (concatenate 'string dau (ts-vn "Ø")))) (q (ts-ve-p qx qy))
+  (let* ((n (length (cdr g))) (ren (eq (first (first g)) :ren)) (dau (if (> n 1) (format nil "~D-" n) "")) (ds (if ren "" (ts-ve-chu-lo g s sau))) (tien (if ren dau (concatenate 'string dau (ts-vn "Ø")))) (q (ts-ve-p qx qy)) (ok nil)
          (p (if a (ts-ve-p (- (first a) (* 0.70710678 (third a))) (- (second a) (* 0.70710678 (third a)))) (ts-ve-p (+ (first c) (* 0.70710678 (third c))) (+ (second c) (* 0.70710678 (third c)))))))
-    (cond ((and (equal tien "") (null d)) (ts-ve-ghi am_create_dim_diamtr :pick1 p :pick2 q))
+    (setq ok (cond ((and (equal tien "") (null d)) (ts-ve-ghi am_create_dim_diamtr :pick1 p :pick2 q))
           ((equal tien "") (ts-ve-ghi am_create_dim_diamtr :subfix d :pick1 p :pick2 q))
           ((and d (equal ds "")) (ts-ve-ghi am_create_dim_diamtr :prefix tien :subfix d :pick1 p :pick2 q))
           (d (ts-ve-ghi am_create_dim_diamtr :prefix tien :postfix ds :subfix d :pick1 p :pick2 q))
           ((equal ds "") (ts-ve-ghi am_create_dim_diamtr :prefix tien :pick1 p :pick2 q))
-          (t (ts-ve-ghi am_create_dim_diamtr :prefix tien :postfix ds :pick1 p :pick2 q)))))
+          (t (ts-ve-ghi am_create_dim_diamtr :prefix tien :postfix ds :pick1 p :pick2 q))))
+    (when (and ok ren (not (equal (ts-ve-chu-lo g s sau) ""))) (ts-ve-ren-thong g s c qx qy))
+    ok))
 (defvar *ts-ve-dong2* nil) (setq *ts-ve-dong2* 6) ; dong chu thu hai cao them bao nhieu mm
 (defun ts-ve-lo (cs as s h sau ls) ; duong kinh va so luong, moi co ghi mot lan; lo ren Creo tu ghi "M 8 sau 12"
   (let* ((cu (ts-goi "SD-GET-SETTING-VALUE" *ts-ve-huong-chu*)) (nhom (ts-ve-gop cs as s sau)))
     (when cu (ts-ve-chu-ngang :horizontal))
     (dolist (gd nhom)
-      (let* ((g (first gd)) (d (second gd)) (chu (concatenate 'string (format nil "~D-O " (length (cdr g))) (second (first g)) (if (eq (first (first g)) :ren) " sau 12" (ts-ve-chu-lo g s sau))))
+      (let* ((g (first gd)) (d (second gd)) (chu (concatenate 'string (format nil "~D-O " (length (cdr g))) (second (first g)) (if (and (eq (first (first g)) :ren) (equal (ts-ve-chu-lo g s sau) "")) " sau 12" (ts-ve-chu-lo g s sau))))
              (o (ts-ve-tim-cho (cdr g) (if (and d (> (length d) (length chu))) d chu) h cs ls (if d *ts-ve-dong2* 0))))
         (if (null o) (progn (setq *ts-ve-bo* (+ 1 *ts-ve-bo*)) (ts-bom-ghi "ve: khong con cho ghi" chu))
           (ts-ve-lo-ghi g d s sau (first (first o)) (second (first o)) (second o) (third o)))))
@@ -553,9 +603,9 @@
         (if pc (ts-ve-hinh-ghi lc pc hc s '(:x)) (or (ts-ve-tong lc :x (+ (fourth hc) 9) s) (ts-ve-tong lt :y (- (first ht) 9) s)))
         (when pt (ts-ve-hinh-ghi lt pt ht s nil))
         (when ct
-          (ts-ve-lo cs as s hf (seventh x) ls)
-          (when cc (ts-ve-lo cc (cung hc) s hc (eighth x) lc))
-          (when ct2 (ts-ve-lo ct2 (cung ht) s ht (ninth x) lt))
+          (ts-ve-lo cs as s hf (ts-ve-khop (seventh x) cs s (first x) (second x)) ls)
+          (when cc (ts-ve-lo cc (cung hc) s hc (ts-ve-khop (eighth x) cc s (sd-vec-cross-product (first x) (second x)) (second x)) lc))
+          (when ct2 (ts-ve-lo ct2 (cung ht) s ht (ts-ve-khop (ninth x) ct2 s (second x) (sd-vec-scale (first x) -1)) lt))
           (ts-ve-hat-ghi hs ps hf s ls) (ts-ve-hat-ghi hcc pc hc s lc) (ts-ve-hat-ghi htt pt ht s lt)
           (ts-ve-goc ls (remove-if #'(lambda (a) (member a bo :test #'eq)) as) cs s hf)
           (unless pc (or (ts-ve-vach lc hc s) (if pt nil (ts-ve-vach-ngang lt ht s)))))))))
@@ -758,7 +808,7 @@
     (progn
       (dolist (v (sd-am-sheet-struct-views (sd-am-inq-sheet (sd-am-inq-curr-sheet))))
         (let* ((st (sd-am-inq-view v)) (c (if st (sd-am-view-struct-corners st) nil)))
-          (when c (push (list (list (gpnt2d_x (first c)) (gpnt2d_y (first c)) (gpnt2d_x (second c)) (gpnt2d_y (second c))) (or (ts-gl-tile st) 1) (ts-gl-chu-hinh v st) (ts-goi "SD-AM-VIEW-STRUCT-DIR" st)) *ts-gl-v*))))
+          (when c (push (list (list (gpnt2d_x (first c)) (gpnt2d_y (first c)) (gpnt2d_x (second c)) (gpnt2d_y (second c))) (or (ts-gl-tile st) 1) (ts-gl-chu-hinh v st) (ts-goi "SD-AM-VIEW-STRUCT-DIR" st) (ts-goi "SD-AM-VIEW-STRUCT-UP-DIR" st)) *ts-gl-v*))))
       (cond ((null *ts-gl-v*) (ts-vn "Tờ này chưa có hình chiếu")) ((not (ts-ve-net)) (ts-vn "Creo không đọc được hình trên tờ này")) (t nil)))))
 (defun ts-gl-sau (o)             ; do sau moi lo cua chi tiet, nhin tu moi huong
   (if (or (null o) (not (sd-inq-part-p o))) nil
@@ -775,6 +825,25 @@
                   (cond ((equal (second x) "") nil) ((null g) (push (list (first x) (second x)) r)) ((not (equal (second g) (second x))) (setf (second g) ""))))))))
           (push (cons (sd-inq-obj-contents-sysid o) r) *ts-gl-nho*)
           r)))))
+(defun ts-gl-sau-v (v)           ; nhu ts-gl-sau nhung theo dung hinh v = (hop ti-le chi-tiet huong len): moi lo mot chieu sau rieng
+  (let* ((o (third v)) (d (fourth v)) (up (fifth v)) (co (assoc (first v) *ts-gl-nho* :test #'equal)) (n nil) (r nil))
+    (cond (co (cdr co))
+          ((or (null o) (null d) (null up) (not (sd-inq-part-p o))) (ts-gl-sau o))
+          (t
+           (ts-ve-xet o)
+           (dolist (a (first *ts-ve-3d*)) (when (and (null n) (fourth a)) (let* ((h (sd-cylinder-axis-dir (first a))) (k (sd-vec-scalar-product (ts-ve-huong-g o h) d))) (when (> (abs k) 0.9999) (setq n (if (> k 0) h (sd-vec-scale h -1)))))))
+           (when (and n (< (third *ts-ve-3d*) 1))
+             (dolist (k '(1 -1))
+               (dolist (x (ts-ve-sau (first *ts-ve-3d*) (sd-vec-scale n k) (second *ts-ve-3d*) (third *ts-ve-3d*) (fourth *ts-ve-3d*)))
+                 (let ((g (find-if #'(lambda (y) (< (abs (- (first y) (first x))) 0.01)) r)))
+                   ;; nhin tu phia truoc khong ro (chu rong) thi lay tu phia sau
+                   (dolist (z (third x))
+                     (let ((c (if g (find-if #'(lambda (y) (< (sd-vec-length (sd-vec-subtract (sd-vec-subtract (first y) (sd-vec-scale n (sd-vec-scalar-product (first y) n))) (sd-vec-subtract (first z) (sd-vec-scale n (sd-vec-scalar-product (first z) n))))) 0.01)) (third g)) nil)))
+                       (cond ((null g) (setq g (list (first x) "" (list z))) (push g r)) ((null c) (push z (third g))) ((equal (second c) "") (setf (cdr c) (rest z)))))))))
+             (dolist (g r) (setf (second g) (if (every #'(lambda (z) (equal (second z) (second (first (third g))))) (third g)) (second (first (third g))) "")))
+             (setq r (ts-ve-khop (ts-ve-sau-g o r) (ts-ve-trong *ts-ve-c* 1 (ts-ve-nong (first v) 0.3)) (second v) d up)))
+           (push (cons (first v) r) *ts-gl-nho*)
+           r))))
 (defun ts-gl-hinh-o (x y)        ; hinh nho nhat chua diem
   (let ((r nil) (k 0))
     (dolist (v *ts-gl-v*) (let* ((h (first v)) (d (* (- (third h) (first h)) (- (fourth h) (second h))))) (when (and (<= (- (first h) 0.5) x (+ (third h) 0.5)) (<= (- (second h) 0.5) y (+ (fourth h) 0.5)) (or (null r) (< d k))) (setq r v k d))))
@@ -787,7 +856,7 @@
     (dolist (q (remove-if-not #'(lambda (q) (ts-gl-hinh-o (first q) (second q))) *ts-ve-c*)) (let ((d (sqrt (+ (expt (- (first q) x) 2) (expt (- (second q) y) 2))))) (when (and (<= d (+ 1.5 (third q))) (or (null c) (< d k))) (setq c q k d))))
     (let ((v (if c (ts-gl-hinh-o (first c) (second c)) nil)))
       (if (null v) (ts-vn "Chưa trúng lỗ, bấm lại")
-        (let* ((h (ts-ve-nong (first v) 0.3)) (s (second v)) (sau (ts-gl-sau (third v))) (t1 nil))
+        (let* ((h (ts-ve-nong (first v) 0.3)) (s (second v)) (sau (ts-gl-sau-v v)) (t1 nil))
           (dolist (gd (ts-ve-gop (ts-ve-trong *ts-ve-c* 1 h) (ts-ve-trong *ts-ve-a* 1 h) s sau))
             (dolist (z (cdr (first gd))) (when (and (< (abs (- (first (first z)) (first c))) 0.02) (< (abs (- (second (first z)) (second c))) 0.02)) (setq t1 (list (first gd) (second gd) s sau (first z) (second z))))))
           (setq *ts-gl-chon* t1)
@@ -835,13 +904,13 @@
   (let ((l nil) (huong nil))
     ;; hinh nhieu lo xet truoc; hai hinh nhin nguoc chieu nhau thi chi lay mot
     (dolist (v (sort (copy-list *ts-gl-v*) #'(lambda (a b) (> (length (ts-ve-trong *ts-ve-c* 1 (ts-ve-nong (first a) 0.3))) (length (ts-ve-trong *ts-ve-c* 1 (ts-ve-nong (first b) 0.3)))))))
-      (let* ((h (ts-ve-nong (first v) 0.3)) (s (second v)) (cs (ts-ve-trong *ts-ve-c* 1 h)) (as (ts-ve-trong *ts-ve-a* 1 h)) (ls (ts-ve-trong *ts-ve-l* 2 h)) (sau (ts-gl-sau (third v))) (d (fourth v)) (gx nil) (gy nil))
+      (let* ((h (ts-ve-nong (first v) 0.3)) (s (second v)) (cs (ts-ve-trong *ts-ve-c* 1 h)) (as (ts-ve-trong *ts-ve-a* 1 h)) (ls (ts-ve-trong *ts-ve-l* 2 h)) (sau (ts-gl-sau-v v)) (d (fourth v)) (gx nil) (gy nil))
         (unless (or (null ls) (and d (find-if #'(lambda (x) (> (abs (sd-vec-scalar-product x d)) 0.999)) huong)))
           (dolist (q ls) (setq gx (if gx (min gx (first q) (third q)) (min (first q) (third q))) gy (if gy (min gy (second q) (fourth q)) (min (second q) (fourth q)))))
           (when (and d cs) (push d huong))
           (dolist (gd (ts-ve-gop cs as s sau))
             (let* ((g (first gd)) (ren (eq (first (first g)) :ren)) (r (third (first (second g)))) (loai (cond (ren (ts-vn "Ren")) ((second gd) (ts-vn "Hạ bậc")) (t (ts-vn "Lỗ trơn"))))
-                   (chu (format nil "~A~A~A~A" (if ren "M" (ts-vn "Ø ")) (second (first g)) (ts-ve-chu-r r s sau) (if (second gd) (concatenate 'string ", " (second gd)) ""))))
+                   (chu (format nil "~A~A~A~A" (if ren "M" (ts-vn "Ø ")) (second (first g)) (third (first g)) (if (second gd) (concatenate 'string ", " (second gd)) ""))))
               (dolist (z (cdr g)) (setq l (ts-blo-them l loai chu (list (first (first z)) (second (first z)) s gx gy (third (or (second z) (first z)))))))))
           (dolist (z (ts-blo-hat as h s)) (setq l (ts-blo-them l (ts-vn "Hạt đậu") (format nil "~A x ~A" (ts-ve-tron (first z)) (ts-ve-tron (second z))) (list (third z) (fourth z) s gx gy (/ (* s (first z)) 2))))))))
     l))
@@ -929,7 +998,7 @@
         (when (ts-cn-dung-p d v) (return d))))))
 (defun ts-cn-cat (c) (let ((k (position-if-not #'(lambda (x) (or (digit-char-p x) (member x '(#\- #\Space)))) c))) (string-trim " " (if k (subseq c k) "")))) ; "4-M" -> "M"
 (defun ts-cn-chu (l)             ; (dau sau dong-duoi) phai ghi cho nhom l
-  (let* ((g (first l)) (n (length (cdr g)))) (list (if (> n 1) (format nil "~D-" n) "") (ts-ve-chu-r (third (first (second g))) (third l) (fourth l)) (or (second l) ""))))
+  (let* ((g (first l)) (n (length (cdr g)))) (list (if (> n 1) (format nil "~D-" n) "") (third (first g)) (or (second l) ""))))
 (defvar *ts-cn-a* nil) (defvar *ts-cn-b* nil) (defvar *ts-cn-c* nil)
 (defun ts-cn-xoa (d) (let ((c (find-symbol "AM_DELETE" "DOCU"))) (setq *ts-cn-d* d) (when c (eval (list 'sd-call-cmds (list c '*ts-cn-d*) :failure nil)))))
 (defvar *ts-cn-t* nil) (defvar *ts-cn-i* 0)
@@ -961,6 +1030,7 @@
     (if (null f) nil
       (let* ((a (or (ts-goi "SD-AM-DIM-FIX-TEXTS-STRUCT-PREFIX" f) "")) (b (or (ts-goi "SD-AM-DIM-FIX-TEXTS-STRUCT-POSTFIX" f) "")) (e (or (ts-goi "SD-AM-DIM-FIX-TEXTS-STRUCT-SUBFIX" f) "")) (kieu (ts-cn-cat a)) (cu-ren (if (search "M" kieu) t nil)))
         (setq *ts-cn-d* d *ts-cn-a* (concatenate 'string (first c) kieu) *ts-cn-b* (second c) *ts-cn-c* (third c))
+        (when (and ren (equal *ts-cn-b* "")) (setq *ts-cn-b* b)) ; khong ro chieu sau ren: giu chu Creo tu ghi
         (cond ((or (not (eq ren cu-ren)) (> (abs (- k (fifth g))) 0.02) (/= (count (code-char 216) e) (count (code-char 216) *ts-cn-c*)) (and (= *ts-cn-i* 0) (ts-cn-cu-p l))) (ts-cn-xoa d) :bo)
               ((and (equal (string-trim " " a) *ts-cn-a*) (or (string-equal (string-trim " " b) (string-trim " " *ts-cn-b*)) (and ren (equal *ts-cn-b* ""))) (equal (string-trim " " e) (string-trim " " *ts-cn-c*))) :giu)
               ((sd-call-cmds (am_dim_props :dim_list *ts-cn-d* :dim_prefix *ts-cn-a* :dim_postfix *ts-cn-b* :dim_subfix *ts-cn-c*) :success t :failure nil) :sua)
@@ -1000,7 +1070,7 @@
         (dolist (v *ts-gl-v*)
           (let ((h (ts-ve-nong (first v) 0.3)))
             (when (find-if #'(lambda (c) (eq (ts-gl-hinh-o (first c) (second c)) v)) (fifth r))
-              (dolist (gd (ts-ve-gop (ts-ve-trong *ts-ve-c* 1 h) (ts-ve-trong *ts-ve-a* 1 h) (second v) (ts-gl-sau (third v))))
+              (dolist (gd (ts-ve-gop (ts-ve-trong *ts-ve-c* 1 h) (ts-ve-trong *ts-ve-a* 1 h) (second v) (ts-gl-sau-v v)))
                 (unless (find-if #'(lambda (z) (find-if #'(lambda (c) (< (+ (abs (- (first c) (first (first z)))) (abs (- (second c) (second (first z))))) 0.05)) (fifth r))) (cdr (first gd))) (setq thieu (+ thieu 1)))))))
         (setq sua (min sua tong))
         (list sua (- tong sua) (third r) thieu)))))
