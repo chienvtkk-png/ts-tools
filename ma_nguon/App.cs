@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("1.96.0.0")]
-[assembly: AssemblyFileVersion("1.96.0.0")]
+[assembly: AssemblyVersion("1.97.0.0")]
+[assembly: AssemblyFileVersion("1.97.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -553,7 +553,15 @@ public class Wizard : Form {
   void Hinh(string ten){ try{ using(var i=Assembly.GetExecutingAssembly().GetManifestResourceStream(ten)) using(var o=new MemoryStream()){ i.CopyTo(o); File.WriteAllBytes(P(ten),o.ToArray()); } }catch(Exception e){ lastError=e.Message; } }
   static readonly string[] Mi={"bom_dong.mi","bom_dau.mi","bom_so.mi","ts_so.m","ts_ve.m"}; // mau bang BOM
   // De nut trong Creo biet goi file nao
-  public void GhiExe(){ try{ if(!Directory.Exists(Dir)||!File.Exists(P(Lsp))) return; File.WriteAllText(P("tkc_exe.txt"),Application.ExecutablePath.Replace('\\','/')+"\r\n",new UTF8Encoding(false)); if(!File.Exists(P("vat_lieu.txt"))) MatLib.Save(P("vat_lieu.txt"),Mats); if(!File.Exists(P("xu_ly.txt"))) XL.Save(P("xu_ly.txt")); }catch(Exception e){ lastError=e.Message; } }
+  // cho dat co dinh cua chuong trinh tren may nay (khi cai tu USB, Downloads thi khac file dang chay)
+  public string NhaExe; bool chuaMau; // chuaMau: dang cai, khoan ghi bang mau de du lieu trong bo cai duoc vao truoc
+  // Cai tron goi: file lenh, du lieu cong ty, chuong trinh, loi tat. Moi dong: muc TAB ten TAB ghi chu
+  public string CaiMay(string exe){ var r=new List<string>(); chuaMau=true; try{ Install(); }finally{ chuaMau=false; } var g=BoCai.Nhan(exe,Dir,new Tv3(Dir,Tv3.MacDinh(BoCai.ExeDaCai(Dir)??Path.Combine(Dir,App.Name+".exe"))).Goc); NhaExe=BoCai.DatExe(exe,Dir); Mats=MatLib.Load(P("vat_lieu.txt")); GhiExe(); File.WriteAllText(P("tu_noi.txt"),"1");
+    r.Add("DUOC\tPhần mềm\t"+NhaExe); if(g.Count>0) r.Add("DUOC\tDữ liệu công ty\t"+string.Join(", ",g.ToArray())); else r.Add("LUUY\tDữ liệu công ty\tKhông có trong file cài, đang dùng bảng mẫu");
+    bool a=BoCai.LoiTat(NhaExe,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); BoCai.LoiTat(NhaExe,Environment.GetFolderPath(Environment.SpecialFolder.Programs)); if(a) r.Add("DUOC\tLối tắt\tĐã đặt trên màn hình và trong menu Start"); return string.Join("\n",r.ToArray()); }
+  public int NoiCreo(){ return TuNoi.Bat(Fwd+"/"+LspKd); }
+  void TaoBoCai(){ using(var d=new SaveFileDialog{Title="Lưu bộ cài cho máy khác",FileName="Cai TKC Design Tools "+V(Updater.Current)+".exe",Filter="Bộ cài (*.exe)|*.exe",OverwritePrompt=true}){ if(d.ShowDialog(Form.ActiveForm??(IWin32Window)this)!=DialogResult.OK) return; try{ Cursor.Current=Cursors.WaitCursor; var tv=new Tv3(Dir,Tv3.MacDinh(Application.ExecutablePath)); var l=BoCai.Tao(Dir,Application.ExecutablePath,tv.Goc,d.FileName); Cursor.Current=Cursors.Default; MessageBox.Show(Form.ActiveForm??(IWin32Window)this,"Đã tạo bộ cài ("+Math.Max(1,new FileInfo(d.FileName).Length>>20)+" MB), gồm:\n\n•  Phần mềm bản "+V(Updater.Current)+"\n•  "+string.Join("\n•  ",l.ToArray())+"\n\nChép file này sang máy mới, bấm đúp rồi bấm Cài đặt là xong.\nFile có khung tên và dữ liệu công ty, chỉ đưa cho người được phép.",App.Name); }catch(Exception e){ lastError=e.Message; MessageBox.Show("Chưa tạo được bộ cài: "+e.Message,App.Name); } } }
+  public void GhiExe(){ if(chuaMau) return; try{ if(!Directory.Exists(Dir)||!File.Exists(P(Lsp))) return; File.WriteAllText(P("tkc_exe.txt"),(NhaExe??Application.ExecutablePath).Replace('\\','/')+"\r\n",new UTF8Encoding(false)); if(!File.Exists(P("vat_lieu.txt"))) MatLib.Save(P("vat_lieu.txt"),Mats); if(!File.Exists(P("xu_ly.txt"))) XL.Save(P("xu_ly.txt")); }catch(Exception e){ lastError=e.Message; } }
   // Yeu cau tu nut tren tab TKC trong Creo: viec <tab> ma phien
   string uu="", dangLam="", sai=null; public bool An; Update moi; public string Loi{ get{ return lastError; } } // An: chay ngam, chi hien dung cua so duoc goi tu Creo
   string[] DocYeuCau(){ string f=P("yeu_cau.txt"), t=HetFile(f); if(t==null||(DateTime.UtcNow-File.GetLastWriteTimeUtc(f)).TotalMinutes>2) return null; var l=t.Split('\n').Select(q=>q.TrimEnd('\r').Split('\t')).ToList(); inTin=InPdf.Doc(t); ycTho=t; var gt=l.FirstOrDefault(q=>q.Length==2&&q[0]=="GIU"); giuTok=gt==null?"":gt[1]; toVe=l.Where(q=>q.Length==5&&q[0]=="S").Select(q=>q.Skip(1).ToArray()).ToList(); var v=l.FirstOrDefault(q=>q.Length==2&&q[0]=="V"); coVe=v==null?-1:v[1]=="1"?1:0; return l[0].Length==2&&l[0][1]!=""?l[0].Concat(l.Where(q=>q.Length==2&&q[0]=="C").Select(q=>q[1])).ToArray():null; }
@@ -590,6 +598,7 @@ public class Wizard : Form {
       new CaiDatForm.Muc{Ten="Màu in bản vẽ",MoTa="Màu và độ dày nét khi in PDF từ Annotation",Gia=()=>File.Exists(P("mau_in.txt"))?"Đã lưu bảng màu riêng":"Đang dùng màu gợi ý",Bam=()=>goi("MAUIN")},
       new CaiDatForm.Muc{Ten="Thư mục dự án",MoTa="Nơi lưu Excel, STEP, DXF của model này",Gia=()=>{ Du.Load(P("du_an.txt")); var d=tp.Count==0?null:Du.Cua(tp[0]); return d==null?(tp.Count==0?Du.L.Count+" dự án đã khai báo":"Chưa chọn, tool sẽ hỏi khi xuất file"):d[0]+"  →  "+d[1]; },Bam=()=>NoiLuu(tp,null,true)},
       new CaiDatForm.Muc{Ten="Chỗ lưu bản mới",MoTa="Thư mục và tên file của nút Lưu bản mới",Gia=()=>{ string[] a=File.Exists(P("luu_model.txt"))?File.ReadAllLines(P("luu_model.txt")).Select(q=>q.TrimStart('\uFEFF').Split('\t')).FirstOrDefault(q=>q.Length>2&&tp.Count>0&&tp[0].StartsWith(q[0])):null; return a==null?"Chưa có, lần đầu bấm nút sẽ hỏi":a[2]+".bdl  →  "+a[1]; },DongLai=giuTok!="",Bam=()=>{ if(giuTok!="") GiuLenh.Lenh(Dir,giuTok,"ts_luu_cho"); }},
+      new CaiDatForm.Muc{Ten="Bộ cài máy khác",MoTa="Tạo một file cài cho máy mới, có sẵn khung tên và vật liệu",Gia=()=>"Máy mới chỉ cần bấm đúp file đó",Bam=()=>TaoBoCai()},
       new CaiDatForm.Muc{Ten="Cập nhật phần mềm",MoTa="Kiểm tra và cài bản mới",Gia=()=>"Đang dùng bản "+V(Updater.Current),DongLai=true,Bam=()=>goi("CAPNHAT")},
       new CaiDatForm.Muc{Ten="Tôi gặp lỗi",MoTa="Sao chép thông tin để gửi hỗ trợ",Gia=()=>"",Bam=()=>Report()}};
     using(var f=new CaiDatForm(tp.Count==0?"":tp[0],l)){ if(ThuCD!=null) f.Shown+=delegate{ ThuCD(f); }; Hien(f); }
@@ -656,7 +665,7 @@ public class Wizard : Form {
     if(CreoCount()==0) Go(1); else { Go(2); Lay(true); } }
   public void Clean(bool ask){
     if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM đã xuất, thư viện vật liệu, phân loại và khung tên được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } Wipe(); foreach(var f in new[]{"tkc_thu_vien.png","bom_dong.mi","bom_dau.mi","bom_so.mi",Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,LspTh,LspDi,LspVi,LspBo,LspB3,LspKb,LspNh,LspSo,LspVe,LspDl,LspBl,LspLu,"ts_kt3.lsp","ts_tv.lsp","ts_kt2.lsp","ts_so.m","ts_ve.m","so_hinh.txt","ve_hinh.txt","tien_trinh.txt","lenh_viec.txt","giu.txt","giu_viec.txt","ts_giu_goi.lsp","cay_viec.txt","cay_kq.txt","ts_cay_goi.lsp","hinh_viec.txt","hinh_kq.txt","ts_hinh_goi.lsp","so_viec.txt","so_kq.txt","ts_so_goi.lsp","in_viec.txt","in_kq.txt","ts_in_goi.lsp","ts_mau_in.lsp","tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","ban_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
+    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } BoCai.BoLoiTat(); Wipe(); foreach(var f in new[]{"tkc_thu_vien.png","bom_dong.mi","bom_dau.mi","bom_so.mi",Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,LspTh,LspDi,LspVi,LspBo,LspB3,LspKb,LspNh,LspSo,LspVe,LspDl,LspBl,LspLu,"ts_kt3.lsp","ts_tv.lsp","ts_kt2.lsp","ts_so.m","ts_ve.m","so_hinh.txt","ve_hinh.txt","tien_trinh.txt","lenh_viec.txt","giu.txt","giu_viec.txt","ts_giu_goi.lsp","cay_viec.txt","cay_kq.txt","ts_cay_goi.lsp","hinh_viec.txt","hinh_kq.txt","ts_hinh_goi.lsp","so_viec.txt","so_kq.txt","ts_so_goi.lsp","in_viec.txt","in_kq.txt","ts_in_goi.lsp","ts_mau_in.lsp","tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","ban_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);
   }
@@ -687,13 +696,17 @@ public static class Program {
   // Bam nut trong Creo khi phan mem dang mo san: dua cua so do ra truoc, ban vua goi thi thoat
   static bool HienBanCu(){ try{ var me=Process.GetCurrentProcess(); foreach(var p in Process.GetProcessesByName(me.ProcessName)) if(p.Id!=me.Id&&p.MainWindowHandle!=IntPtr.Zero&&p.MainWindowTitle.StartsWith(App.Name)){ var h=p.MainWindowHandle; if(IsIconic(h)) ShowWindow(h,9); SetForegroundWindow(GetLastActivePopup(h)); return true; } }catch(Exception){ } return false; }
   [STAThread] public static void Main(string[] a){
-    if(a.Length>0&&a[0]=="tien_trinh"){ Application.EnableVisualStyles(); TienTrinh.Chay(Directory.Exists(@"C:\TS_Tools")?@"C:\TS_Tools":@"C:\Users\Public\TS_Tools"); return; }
-    if(a.Length>0&&a[0]=="xep_bom"){ XepBom.Chay(Directory.Exists(@"C:\TS_Tools")?@"C:\TS_Tools":@"C:\Users\Public\TS_Tools"); return; }
+    if(a.Length>0&&a[0]=="tien_trinh"){ Application.EnableVisualStyles(); TienTrinh.Chay(BoCai.Nha()); return; }
+    if(a.Length>0&&a[0]=="xep_bom"){ XepBom.Chay(BoCai.Nha()); return; }
     string exe=Application.ExecutablePath, neu=Migrate(exe);
     if(neu!=null) try{ Process.Start(neu); return; }catch(Exception){ }
     ThreadPool.QueueUserWorkItem(delegate{ CleanOld(exe,20); });
     Application.EnableVisualStyles();
-    string d=@"C:\TS_Tools"; if(!Directory.Exists(d)&&Directory.Exists(@"C:\Users\Public\TS_Tools")) d=@"C:\Users\Public\TS_Tools";
+    string d=BoCai.Nha();
+    // File cai, hoac may chua cai: hien cua so cai mot nut. May da cai ma chay ban chep o cho khac: mo ban da cai, khong doi cho cua no
+    string da=BoCai.ExeDaCai(d); bool khac=da!=null&&!string.Equals(Path.GetFullPath(da),Path.GetFullPath(exe),StringComparison.OrdinalIgnoreCase);
+    if(a.Length==0&&(BoCai.DoDai(exe)>0||!File.Exists(Path.Combine(d,"ts_doc_cum.lsp"))||da==null)){ var c=new Wizard(d); Application.Run(new CaiMayForm(c,exe,()=>c.CaiMay(exe))); return; }
+    if(a.Length==0&&khac&&!File.Exists(Path.Combine(d,"yeu_cau.txt"))){ try{ var dat=BoCai.DatExe(exe,d); var nx=new Wizard(d); nx.NhaExe=dat; nx.Refresh2(); nx.GhiExe(); Process.Start(dat); return; }catch(Exception){ } }
     var w=new Wizard(d); string yc=w.PhienYeuCau(); if(yc!=null&&HienBanCu()) return; System.Threading.Mutex mu=null; if(yc!=null&&w.An){ mu=new System.Threading.Mutex(false,"TKC_DesignTools_Creo"); bool co=false; for(int i=0;i<40&&!co;i++){ try{ co=mu.WaitOne(100); }catch(AbandonedMutexException){ co=true; } if(!co&&!File.Exists(Path.Combine(d,"yeu_cau.txt"))) return; } if(!co) return; } /* ban dang chay se tu nhan yeu cau */ w.Wipe(yc); w.Refresh2(); w.GhiExe(); if(a.Length>0&&a[0]=="sau_cap_nhat"){ w.NangTuNoi(); MessageBox.Show("Đã cập nhật lên bản "+Wizard.V(Updater.Current)+".\n\n"+w.NapVaoCreo(),App.Name); return; } if(yc!=null&&w.An) w.ChayNgam();
     w.Shown+=delegate{ if(w.An) return; if(yc!=null) w.Poll(); else w.BatDau(); w.CheckUpdate(false); }; Application.Run(w); if(mu!=null) GC.KeepAlive(mu);
   }

@@ -1,3 +1,3 @@
-1.96
-875d15b5c5db0c3797db7395a6e9de3a68eac1f5370b1fb724e6a0f4b2ad381d
-Kich thuoc bat dung phia dat, khong de len net. Them Ghi lai kich thuoc
+1.97
+a6847d94dff09dfe23855e844c21ccd861bfcf875a3d22e55d7b8e251216ef0b
+Cai dat mot nut. Them: Cai dat > Bo cai may khac.
