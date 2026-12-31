@@ -269,6 +269,8 @@
     (unless (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
       (sd-call-cmds (am_current_sheet so) :failure nil))
     (when (equal so (sd-am-inq-name (sd-am-inq-curr-sheet)))
+      ;; to dang mo san thi khong co lenh chuyen to: dua Annotation ve dung to, neu khong chu ghi vao cho khac
+      (ts-goi "SD-EXECUTE-ANNOTATOR-COMMAND" :cmd "EDIT_PART (DOCU_SHEET_PART_ID Docu_current_sheet)")
       (setq a (ts-kt-giay t0))
       (dotimes (i 15) (push (ts-kt-get i) l))
       (push (ts-kt-may20) l)

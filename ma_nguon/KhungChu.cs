@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 // Khung ten truoc / sau khi cap nhat tu 3D. Truoc: chu that dang in tren to (khung_chu.txt). Sau: tinh dung nhu ts-kt-gia trong ts_khung_ten.lsp
 public class KhungChu {
   public class O { public string Ma,Ten; public int Rong; public O(string m,string t,int r){ Ma=m; Ten=t; Rong=r; } }
-  public static readonly O[] Os={ new O("PART_NAME","Part name",148), new O("DRAW_NO","Draw No",138), new O("QTY","Q.ty",42), new O("MATERIAL","Material",80), new O("TREATMENT","Treatment",86), new O("FINISH","Finish",84), new O("DESIGNER","Designer",114), new O("CHECK","Check",100), new O("APPROVED","Approved",100), new O("MACHINE","Machine name",108), new O("STEP","Bước hàn",122), new O("SHARED","Dùng chung",100) };
+  public static readonly O[] Os={ new O("PART_NAME","Part name",148), new O("DRAW_NO","Draw No",138), new O("QTY","Q.ty",42), new O("MATERIAL","Material",80), new O("TREATMENT","Treatment",86), new O("FINISH","Finish",98), new O("DESIGNER","Designer",130), new O("CHECK","Check",100), new O("APPROVED","Approved",100), new O("MACHINE","Machine name",108), new O("STEP","Bước hàn",122), new O("SHARED","Dùng chung",100) };
   static readonly Dictionary<string,string> Cu=new Dictionary<string,string>{{"MACHINE_NAME","MACHINE"},{"TEN_MAY","MACHINE"},{"TEN_CHI_TIET","PART_NAME"},{"VAT_LIEU","MATERIAL"},{"SO_LUONG","QTY"}};
   public Dictionary<string,Dictionary<string,string>> Truoc=new Dictionary<string,Dictionary<string,string>>(); Dictionary<string,Dictionary<string,string>> tin=new Dictionary<string,Dictionary<string,string>>(); public bool Co;
   public static string Gon(string s){ s=Regex.Replace(s??"",@"\s+"," ").Trim(); return s=="-"?"":s; }

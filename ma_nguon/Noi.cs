@@ -26,6 +26,8 @@ public static class Noi {
       if(thay==0){ IntPtr c=DdeConnect(inst,s,t,IntPtr.Zero); if(c!=IntPtr.Zero){ if(Mot(inst,c,d)) n++; DdeDisconnect(c); } else LoiCuoi="DDE không thấy Creo ("+DdeGetLastError(inst).ToString("X")+")"; } }
     finally{ if(s!=IntPtr.Zero) DdeFreeStringHandle(inst,s); if(t!=IntPtr.Zero) DdeFreeStringHandle(inst,t); DdeUninitialize(inst); } return n; }
   // Gui va cho toi da ms
+  // file .lsp nho goi mot ham trong Creo. Nhieu Creo cung nhan lenh nay: chi Creo da bam nut (dung ma) moi chay, Creo khac khong dung toi file viec
+  public static string LenhGoi(string file,string ham,string bien,string ma){ return ";; "+file+" - TKC Design Tools goi\r\n(let* ((p (find-package \"TS-TOOLS\")) (m (if p (find-symbol \""+bien+"\" p) nil)) (f (if p (find-symbol \""+ham+"\" p) nil)))\r\n (when (and m (boundp m) (equal (symbol-value m) \""+ma+"\") f (fboundp f)) (funcall f)))\r\n"; }
   public static int GuiNgay(string lenh,int ms){ int n=0; LoiCuoi=""; var th=new Thread(()=>{ try{ n=Gui(lenh); }catch(Exception e){ LoiCuoi=e.GetType().Name+": "+e.Message; } }); th.IsBackground=true; th.SetApartmentState(ApartmentState.STA); th.Start(); th.Join(ms); return n; }
   public static void Gui(Control chu,string lenh,Action<int> xong){
     var th=new Thread(()=>{ int n=0; LoiCuoi=""; try{ n=Gui(lenh); }catch(Exception e){ LoiCuoi=e.GetType().Name+": "+e.Message; } try{ if(chu.IsHandleCreated&&!chu.IsDisposed) chu.BeginInvoke((Action)(()=>xong(n))); }catch(InvalidOperationException){ } }); th.IsBackground=true; th.SetApartmentState(ApartmentState.STA); th.Start(); }
