@@ -1,3 +1,3 @@
-3.5
-27633b42a6e2cd0481fb357305b034746922b1623dce0d7495165ea311db6dc6
-Gui lenh thang vao Creo cho nhanh. Sua bang Cap nhat tu 3D tu dong
+3.6
+b06c57432169a8cf883d0dfc45edd6a6a861bf0efad29ece9daf390bb7678f86
+Doi ten o trong Duc lo, Sua lo: lo trong, lo ngoai
