@@ -1,3 +1,3 @@
-2.9
-6f05a1a6f663ef68ff41548d5666b666de42ce62f35e542cf8d8f336da60b8d0
-Danh so 3D: sua loi khi doi loai cum; chi tiet Share giu ma cu
+3.0
+1a810cd75839057f0dd3528b3fdefd8e021e01cb644a26d18141fb11a49e68a3
+Chi tiet Share: giu ma cu, dem dung so to; sua loi doi loai cum

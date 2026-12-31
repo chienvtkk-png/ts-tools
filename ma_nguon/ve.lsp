@@ -684,7 +684,8 @@
                              (push id co) (push (list (ts-dk-so s) (vector id id o loai 1 nil nil (ts-bom-goc-ten (sd-inq-obj-basename o)) (list o) (ts-ve-so-gon s) id nil)) them)))))
       (dolist (m *ts-bom-phang*) (unless (eq (aref m 3) :mua) (xet (aref m 2) (aref m 3))))
       (when *ts-bom-o* (dolist (c (ts-bom-cac-cum *ts-bom-o*)) (xet c :cum))))
-    (remove-if #'(lambda (m) (ts-ve-to-cua (aref m 2))) (append l (mapcar #'second (sort them #'< :key #'first))))))
+    (remove-if #'(lambda (m) (ts-ve-to-cua (aref m 2))) ; chi tiet Share co o nhieu cum trong bang: chi mot to
+               (remove-duplicates (append l (mapcar #'second (sort them #'< :key #'first))) :key #'(lambda (m) (aref m 1)) :test #'equal :from-end t))))
 (defun ts-ve-so-gon (s)          ; "1040100" -> "4.1"
   (let* ((n (ts-dk-so s)) (a (mod (floor n 10000) 100)) (b (mod (floor n 100) 100)) (c (mod n 100))) (format nil "~D~A~A" a (if (= (+ b c) 0) "" (format nil ".~D" b)) (if (= c 0) "" (format nil ".~D" c)))))
 ;; ---- ban tong cua cum moi: cum da dat ma (Danh so 3D) ma chua co to nao. Tra ve chuoi loi, nil neu xong, :khong neu nguoi dung thoi
