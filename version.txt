@@ -1,3 +1,3 @@
-2.7
-547cae5b626102943df76829f406ad4e9f18dd4ed366e1deecbfb4c0ed2c6181
-Nhat ky thay doi: bang khong bi Creo che khi bam dong Da xoa
+2.8
+0d9a34130cffd4f94e81ac6763dc9c20c922ff6530f490229e040b2246381c81
+Chi tiet Share: giu ma ban ve cu khi Share them sang cum khac
