@@ -265,16 +265,19 @@
 (defvar *ts-giu-so* nil)
 (defvar *ts-giu-cho* nil)
 (defvar *ts-giu-on* nil)
+(defvar *ts-giu-cua* nil)        ; ma cua cua so ma lenh giu dang mo di kem
 (defun ts-giu-ghi (v)
   (when (or (equal v "BAT") *ts-giu-on*)
-    (setq *ts-giu-on* (equal v "BAT"))
+    (setq *ts-giu-on* (equal v "BAT") *ts-giu-cua* (if (equal v "BAT") *ts-giu-tok* nil))
     (when *ts-giu-on* (setq *ts-giu-cho* nil))
     (with-open-file (s "@DIR@/giu.txt" :direction :output :if-exists :supersede :if-does-not-exist :create)
       (format s "~A~A~A~%" *ts-giu-so* (code-char 9) v))))
 (defun ts-giu-goi ()             ; phan mem goi: bat hoac bo lenh giu, chi trong Creo da bam nut
   (let* ((l (ts-doc-dong "@DIR@/giu_viec.txt")) (v (if l (ts-tach l) nil)))
     (when (and v *ts-giu-tok* (equal (first v) *ts-giu-tok*))
-      (cond ((equal (third v) "BAT")
+      (cond ((and (equal (third v) "BAT") *ts-giu-on* (equal *ts-giu-cua* *ts-giu-tok*))
+             (setq *ts-giu-so* (second v)) (ts-giu-ghi "BAT")) ; dang giu cho chinh cua so nay roi: chi bao lai
+            ((equal (third v) "BAT")
              ;; Creo cham, phan mem goi lai lan nua: lenh ts_giu lan truoc con trong bo dem thi khong dat them, hai lenh se tat nhau va cua so TKC bi dong oan
              (let ((dang *ts-giu-cho*))
                (setq *ts-giu-so* (second v) *ts-giu-on* nil *ts-giu-cho* t)

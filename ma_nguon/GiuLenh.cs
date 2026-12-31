@@ -23,7 +23,7 @@ public class GiuLenh {
     string l=thang!=null&&SoCreo()<=1?thang:"(load \""+dir.Replace('\\','/')+"/ts_giu_goi.lsp\") ; giu"; var g=Gui; var h=new System.Threading.Thread(()=>{ try{ g(l); }catch(Exception){ } }); h.SetApartmentState(System.Threading.ApartmentState.STA); h.Start(); } // khong chay nen: phan mem doi gui xong moi thoat
   void Bo(){ bool chac=tt==2; tt=0; Noi.DangGiu=false; if(Doc()=="DONG") return; Goi("TAT",chac?"cancel ; giu":null); } // chua chac dang giu thi khong gui cancel thang, ke o huy nham lenh cua nguoi dung
   public void Nhip(){
-    Tren(); if(!giu||f.IsDisposed) return; if(muon){ Dong(); return; } string s=tt>0?Doc():""; if(tt==1){ if(s=="BAT"){ tt=2; luc=DateTime.UtcNow; lan=0; Noi.DangGiu=true; } else if((DateTime.UtcNow-luc).TotalSeconds>8){ tt=0; lan++; } return; }
+    Tren(); if(!giu||f.IsDisposed) return; if(muon){ Dong(); return; } string s=tt>0?Doc():""; if(tt==1){ if(s=="BAT"){ tt=2; luc=DateTime.UtcNow; lan=0; Noi.DangGiu=true; } else if((DateTime.UtcNow-luc).TotalSeconds>20){ tt=0; lan++; } return; }
     if(tt==2&&s=="DONG"){ Noi.DangGiu=false; if(Noi.Cuoi>luc||f is IBan&&((IBan)f).Ban) tt=0; else { tt=0; muon=true; Dong(); return; } }
     if(tt==0&&lan<2&&!Ban){ seq=++dem; tt=1; luc=DateTime.UtcNow; Goi("BAT",null); } }
   void Dong(){ if(f is IBan&&((IBan)f).Ban) return; DongHet(f); }
