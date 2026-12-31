@@ -106,6 +106,16 @@
   :ok-action
   '(ts-viec-tiep))
 
+;; phan mem goi: "ts_viec_tu". Chu "complete" chi gui khi hop thoai da mo that, neu khong Creo dang hoi Auto Save se nhan nham chu do (Error 69)
+(sd-defdialog 'ts_viec_tu
+  :dialog-title (ts-vc-vn "TKC Đang chạy")
+  :toolbox-button nil
+  :variables
+  `((INFO :title ,(ts-vc-vn "Bấm OK để chạy")))
+  :after-initialization '(ts-vc-goi "SD-PUT-BUFFER" "complete")
+  :ok-action
+  '(ts-viec-tiep))
+
 (sd-defdialog 'ts_viec_lam_tiep
   :dialog-title (ts-vc-vn "TKC Làm tiếp việc đang dừng")
   :toolbox-button nil

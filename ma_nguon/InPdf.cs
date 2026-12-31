@@ -68,7 +68,7 @@ public class InPdfForm : Form, IBan {
       string fw=dir.Replace('\\','/'); if(Mau.Checked) File.WriteAllText(P("ts_mau_in.lsp"),MauIn.Lisp(MauIn.Doc(P("mau_in.txt")),fw,id),new UTF8Encoding(false));
       File.WriteAllText(P("in_viec.txt"),T.Ma+"\t"+id+"\t"+(Mau.Checked?"MAU":"DEN")+"\n"+string.Concat(viec.Select((x,i)=>x.So+"\t"+fw+"/in_tam/"+id+"/"+(i+1).ToString("000")+".pdf\n").ToArray())+"HET\n",new UTF8Encoding(false));
       File.WriteAllText(P("ts_in_goi.lsp"),Noi.LenhGoi("ts_in_goi.lsp","TS-IN-BAT","*TS-IN-MA*",T.Ma),new UTF8Encoding(false)); }catch(Exception e){ Loi("Không ghi được: "+e.Message); return; }
-    Ra.Clear(); xem.Visible=false; kq=null; daCo=0; gui=-2; bd=tien=DateTime.UtcNow; Khoa(true); tt.ForeColor=Ui.Grey; tt.Text="Đang gửi sang Creo…"; string l="(load \""+dir.Replace('\\','/')+"/ts_in_goi.lsp\") ts_viec_tiep complete"; var fn=Gui; var h=new Thread(()=>{ int n=-1; try{ n=fn(l); }catch(Exception){ } gui=n; }); h.IsBackground=true; h.SetApartmentState(ApartmentState.STA); h.Start(); t.Start(); }
+    Ra.Clear(); xem.Visible=false; kq=null; daCo=0; gui=-2; bd=tien=DateTime.UtcNow; Khoa(true); tt.ForeColor=Ui.Grey; tt.Text="Đang gửi sang Creo…"; string l="(load \""+dir.Replace('\\','/')+"/ts_in_goi.lsp\")"; var fn=Gui; var h=new Thread(()=>{ int n=-1; try{ n=fn(l); }catch(Exception){ } gui=n; }); h.IsBackground=true; h.SetApartmentState(ApartmentState.STA); h.Start(); t.Start(); }
   string Tam(int i){ string f=Path.Combine(tam,(i+1).ToString("000")+".pdf"); return !File.Exists(f)&&File.Exists(f+".pdf")?f+".pdf":f; }
   void Dung(string s){ t.Stop(); Khoa(false); Vd(); Loi(s); }
   void Xem(){

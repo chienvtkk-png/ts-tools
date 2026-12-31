@@ -1,3 +1,3 @@
-2.2
-3541fe7ccfcf0571b4048031421a7ff5bf8fdca85c88308f465f2adbc0b2fd8d
-Danh so 3D: hien ban Share o moi cum, canh bao ban Copy giong het, hoi truoc khi doi ma ban ve.
+2.3
+9379a571042ee2eff81d91d64bebbbb9ecdfcd5a2113eedea54a8c7528f84a00
+Danh so 3D: ban Share, canh bao Copy, hoi truoc khi doi ma. Lenh chi gui toi dung Creo.
