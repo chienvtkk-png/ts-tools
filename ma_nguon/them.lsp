@@ -373,6 +373,7 @@
         (ts-viec-dat "CAY" (list (cons "3D" out))
                      #'(lambda (v)
                          (let ((hong (ts-cay-ghi v)) (tab (code-char 9)))
+                           (when (fboundp 'ts-nk-chup) (funcall 'ts-nk-chup "SO" 0))
                            (with-open-file (s "@DIR@/cay_kq.txt" :direction :output :if-exists :supersede
                                               :if-does-not-exist :create :external-format :utf-8)
                              (format s "~A~AXONG~%" *ts-cay-id* tab)

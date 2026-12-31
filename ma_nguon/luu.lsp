@@ -73,6 +73,7 @@
 ;; ---- nut bam: da nho cho luu thi luu thang; chua nho thi hoi mot lan.
 ;; Creo chi cho luu tu trong mot hop thoai (goi thang tu nut thi bao Illegal call), nen nut chay ts_luu_moi complete
 (defun ts-lu-xong (o)
+  (when (fboundp 'ts-nk-chup) (funcall 'ts-nk-chup "LUU" 6)) ; ghi nhat ky thay doi, file da luu xong roi
   (let ((n (ts-lu-nho o)) (r (remove-if-not #'sd-inq-part-p (remove-if #'(lambda (x) (ts-lu-bang x o)) (ts-lu-tren)))))
     (ts-bao (format nil "~A ~A.bdl~%~A~A" (ts-vn "Đã lưu:") (second n) (first n)
                     (if r (format nil "~%~A ~A~{, ~A~}~A" (ts-vn "Chưa lưu vì nằm ngoài cụm:") (sd-inq-obj-basename (first r)) (mapcar #'sd-inq-obj-basename (subseq r 1 (min 5 (length r)))) (if (> (length r) 5) "..." "")) "")))))

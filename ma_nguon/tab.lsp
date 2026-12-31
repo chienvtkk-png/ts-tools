@@ -349,6 +349,9 @@
 (defun ts-nut-luu ()
   (ts-nut :luu "LuuMoi" (ts-vn "Lưu bản mới") "ts_luu_moi complete" "SolidDesigner/Filing/save_sd"
           (ts-vn "Lưu cả 3D và bản vẽ 2D vào đúng thư mục cũ, tên nối số tiếp theo, không ghi đè và không hỏi lại") t))
+(defun ts-nut-nk ()
+  (ts-nut :nk "NhatKy" (ts-vn "Nhật ký thay đổi") "ts_nhat_ky complete" (if (probe-file "@DIR@/tkc_nhat_ky.png") "@DIR@/tkc_nhat_ky.png" "SolidDesigner/Bom/bom_update")
+          (ts-vn "Xem lại model đã thay đổi gì: chi tiết mới, đã xoá, sửa hình, đổi vật liệu, số lượng, mã bản vẽ. Lọc theo ngày, dự án, đánh dấu đúng hay cần sửa") t))
 ;; nhom cuoi, ben nao cung giong nhau. Moi thiet lap gom vao cua so Thu vien
 (defun ts-nhom-thu-vien (ma)
   (list ma (ts-vn "Thư viện")
@@ -359,7 +362,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "194")
+(setq *ts-bo-cuc* "195")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -393,7 +396,7 @@
     (list "TKC_XUAT" (ts-vn "3. Xuất file, lưu")
       (ts-nut nil "XuatFile" (ts-vn "Xuất file") "ts_bom_cum" "SolidDesigner/Filing/save_step"
               (ts-vn "Danh sách chi tiết ra Excel, hoặc STEP, DXF cắt gửi gia công") t)
-      (ts-nut-luu))
+      (ts-nut-luu) (ts-nut-nk))
     (ts-nhom-thu-vien "TKC_TV")))))
 
 ;; 2D: ban tong va BOM, to chi tiet, cap nhat khi 3D doi, xuat va luu
@@ -422,7 +425,7 @@
     (list "TKC_XUAT2" (ts-vn "4. Xuất file, lưu")
       (ts-nut :inpdf "XuatFile2D" (ts-vn "Xuất PDF, DXF") "ts_xuat_2d" "SolidDesigner/Print/print"
               (ts-vn "In PDF cả bản vẽ, theo cụm hoặc tờ tuỳ chọn, hoặc xuất từng tờ ra DXF") t)
-      (ts-nut-luu))
+      (ts-nut-luu) (ts-nut-nk))
     (ts-nhom-thu-vien "TKC_TV2")))))
 
 (defvar *ts-tab-da* nil)         ; cac tab da tao xong trong phien nay
@@ -530,6 +533,7 @@
   (when (and (probe-file "@DIR@/ts_kt2.lsp") (or *ts-2d* (ts-2d-chay-p)) (member :ve *ts-them*)) (load "@DIR@/ts_kt2.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
   (when (probe-file "@DIR@/ts_tv.lsp") (load "@DIR@/ts_tv.lsp"))
+  (when (probe-file "@DIR@/ts_nk.lsp") (load "@DIR@/ts_nk.lsp"))
   (cond (co (if (and (equal *ts-bc-3d* *ts-bo-cuc*) (or *ts-tab-gon* (not (member :khai *ts-them*)))) (ts-tab-bu "TKC_TAB" "SolidDesigner" nil (ts-tab-3d-ds))
               ;; tab cu xep kieu khac, hoac con nut trung voi Khai bao: dung lai tab mot lan
               (progn (setq *ts-tab-da* (remove "TKC_TAB" *ts-tab-da* :test #'equal)) (ts-tab-tao)))
