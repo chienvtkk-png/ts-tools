@@ -74,7 +74,7 @@ public class KhungForm : Form, IBan { DateTime tu=DateTime.MinValue; public bool
   bool Whole{ get{ return Qt.SelectedIndex==1; } }
   string QS(KRow r){ return (Whole?r.All:r.Qty*N()).ToString("00"); }
   KRow Sel(){ return cur!=null&&g.CurrentCell!=null&&g.CurrentCell.RowIndex<rows.Count&&g.Rows.Count==rows.Count?rows[g.CurrentCell.RowIndex]:null; }
-  void LoSync(){ var r=Sel(); if(r!=null&&r.Bth) r=r.Par; quiet=true; Lo.Enabled=r!=null&&r.Asm; Lo.SelectedIndex=Lo.Enabled?Array.IndexOf(LoKey,r.Loai):-1; quiet=false; Hint(); }
+  void LoSync(){ var r=Sel(); if(r!=null&&r.Bth) r=r.Par; quiet=true; bool lob=r!=null&&r.Asm; if(!lob&&Lo.Focused) ActiveControl=null; Lo.Enabled=lob; Lo.SelectedIndex=Lo.Enabled?Array.IndexOf(LoKey,r.Loai):-1; quiet=false; Hint(); }
   // Dong dang chon: cac dong "i/N Buoc..." se ghi o goc tren ban ve; chua co thi hien mau Draw No
   void Hint(){ var r=Sel(); var b=r==null?new string[0]:r.Buoc.Where(x=>x!="").ToArray(); tip.Text=b.Length>0?string.Join("\n",b.Skip(b.Length>2?1:0).ToArray()):"Từ "+(T(DuAn.Text)==""?"<mã dự án>":T(DuAn.Text))+"-"+(T(MaCum.Text)==""?"<mã cụm>":T(MaCum.Text))+"-01"; }
   static KRow Up(KRow r){ var a=r.Par; while(a!=null&&a.Flat) a=a.Par; return a; }
