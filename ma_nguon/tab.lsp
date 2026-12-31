@@ -275,12 +275,14 @@
   (let* ((l (ts-doc-dong "@DIR@/giu_viec.txt")) (v (if l (ts-tach l) nil)))
     (when (and v *ts-giu-tok* (equal (first v) *ts-giu-tok*))
       (cond ((equal (third v) "BAT")
-             (setq *ts-giu-so* (second v) *ts-giu-on* nil *ts-giu-cho* t)
-             (ts-goi "SD-PUT-BUFFER" "ts_giu"))
+             ;; Creo cham, phan mem goi lai lan nua: lenh ts_giu lan truoc con trong bo dem thi khong dat them, hai lenh se tat nhau va cua so TKC bi dong oan
+             (let ((dang *ts-giu-cho*))
+               (setq *ts-giu-so* (second v) *ts-giu-on* nil *ts-giu-cho* t)
+               (unless dang (ts-goi "SD-PUT-BUFFER" "ts_giu"))))
             ((equal (third v) "LENH")
              (setq *ts-giu-tok* nil)
              (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho" "ts_lap_bl" "(ts-tools::ts-bl-kho)" "ts_tv_nap complete" "ts_tv_cat" "ts_tv_hinh complete") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
-            (*ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))))
+            (t (setq *ts-giu-cho* nil) (when *ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel")))))
     nil))
 (sd-defdialog 'ts_giu
   :dialog-title (ts-vn "TKC đang mở")
@@ -304,7 +306,7 @@
                                   :if-does-not-exist :create :external-format :utf-8)
                  (format s "~A~A~A~%" viec tab (if (and cay (ts-roots)) *ts-id* "0"))
                  (when *ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel"))
-                 (setq *ts-giu-tok* (format nil "G~D-~D" (get-universal-time) (mod (get-internal-real-time) 100000)))
+                 (setq *ts-giu-cho* nil *ts-giu-tok* (format nil "G~D-~D" (get-universal-time) (mod (get-internal-real-time) 100000)))
                  (format s "GIU~A~A~%" tab *ts-giu-tok*)
                  (dolist (c cum) (format s "C~A~A~%" tab (sd-inq-obj-contents-sysid c)))
                  (when ve
