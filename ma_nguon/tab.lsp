@@ -367,7 +367,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "197")
+(setq *ts-bo-cuc* "198")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -377,7 +377,11 @@
       (ts-nut :dl "DucLoCreo" (ts-vn "Đục, sửa lỗ") "ts_lo_creo" "SolidDesigner/Machine/bore"
               (ts-vn "Đục bằng lệnh của Creo: hạ bậc theo cỡ bulong, ren thông, ren kín, đáy phẳng, khoan mũi. Lỗ khác: hạt đậu, lỗ trơn, đục theo hàng, lưới") t)
       (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
-              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t))
+              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t)
+      (ts-nut :td "TruyenDong" (ts-vn "Truyền động") "ts_truyen_dong" (if (probe-file "@DIR@/tkc_truyen_dong.png") "@DIR@/tkc_truyen_dong.png" "SolidDesigner/Part_Assy/position_align_axis")
+              (ts-vn "Bấm trục chủ động, trục bị động, chọn loại và số răng: dựng cả bộ nhông xích 35B, 40B hoặc puly đai T5, T10, S3M, S5M, S8M, tính luôn chiều dài dây và khoảng cách trục đúng") t)
+      (ts-nut :td "ChayThu" (ts-vn "Chạy thử") "ts_td_chay complete" (if (probe-file "@DIR@/tkc_chay_thu.png") "@DIR@/tkc_chay_thu.png" "SolidDesigner/Animation/anim_animation")
+              (ts-vn "Cho mọi bộ truyền động trong máy chạy vài giây để xem chiều quay và tỉ số. Không làm thay đổi mô hình") t))
     (list "TKC_KHAI" (ts-vn "2. Khai báo, đánh số")
       (ts-nut :khai "KhaiBaoMoi" (ts-vn "Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
               (ts-vn "Gán loại, tên, vật liệu, xử lý cho một chi tiết hoặc cả loạt. Bản vẽ 2D lấy từ đây") t)
@@ -535,6 +539,7 @@
   ;; duc lo, lap bulong la viec 3D: khong phu thuoc Annotation
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
+  (when (probe-file "@DIR@/ts_td.lsp") (load "@DIR@/ts_td.lsp"))
   (when (and (probe-file "@DIR@/ts_kt2.lsp") (or *ts-2d* (ts-2d-chay-p)) (member :ve *ts-them*)) (load "@DIR@/ts_kt2.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
   (when (probe-file "@DIR@/ts_tv.lsp") (load "@DIR@/ts_tv.lsp"))

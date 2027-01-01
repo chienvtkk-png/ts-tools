@@ -1,3 +1,3 @@
-3.8
-c92c9f9560d4ced71ff04389d7f3c566b2144f5710133e0f65565248a84a3bad
-Nut Duc lo tro dung bang moi, khong can mo lai Creo
+3.9
+5a40a9ee9a8cc73a012d0bd5db1d27bac5d600064d9175153ba158363f63701c
+Nut moi Truyen dong: bam 2 truc, chon xich 35B 40B hoac dai T5 T10 S3M S5M S8M, dung ca bo va tinh chieu dai day. Nut Chay thu: xem banh quay va day chay ngay trong Creo
