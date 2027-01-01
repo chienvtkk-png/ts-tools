@@ -61,6 +61,8 @@
 
 ;; ---- luu. Tra ve cau bao loi hoac nil
 (defun ts-lu-lam (o dir ten)
+  ;; may dang dung giua chung sau khi Chay may: tra moi cum ve goc roi moi luu
+  (when (and (fboundp 'ts-cm-ve-nha) (boundp '*ts-cm-nha*) (symbol-value '*ts-cm-nha*)) (funcall 'ts-cm-ve-nha))
   (let ((f (format nil "~A/~A.bdl" dir ten)))
     (cond ((find-if #'(lambda (c) (find c "\\/:*?\"<>|")) ten) (ts-vn "Tên file không được có các ký tự \\ / : * ? < > |"))
           ((equal ten "") (ts-vn "Hãy gõ tên file."))

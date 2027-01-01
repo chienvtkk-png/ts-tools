@@ -367,7 +367,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "199")
+(setq *ts-bo-cuc* "200")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -386,7 +386,9 @@
       (ts-nut :nb "BanhRang" (ts-vn "Bánh răng") "ts_banh_rang" (if (probe-file "@DIR@/tkc_banh_rang.png") "@DIR@/tkc_banh_rang.png" "SolidDesigner/Part_Assy/position_align_axis")
               (ts-vn "Hai bánh răng thẳng ăn khớp: bấm hai trục, chọn module, máy tự tính số răng theo khoảng cách trục và tỉ số") t)
       (ts-nut :td "ChayThu" (ts-vn "Chạy thử") "ts_td_chay complete" (if (probe-file "@DIR@/tkc_chay_thu.png") "@DIR@/tkc_chay_thu.png" "SolidDesigner/Animation/anim_animation")
-              (ts-vn "Cho mọi xích, đai, bánh răng trong máy chạy vài giây để xem chiều quay và tỉ số. Không làm thay đổi mô hình") t))
+              (ts-vn "Cho mọi xích, đai, bánh răng trong máy chạy vài giây để xem chiều quay và tỉ số. Không làm thay đổi mô hình") t)
+      (ts-nut :cm "ChayMay" (ts-vn "Chạy máy") "ts_chay_may complete" (if (probe-file "@DIR@/tkc_chay_may.png") "@DIR@/tkc_chay_may.png" "SolidDesigner/Animation/anim_animation")
+              (ts-vn "Khai xi lanh, bàn trượt, tay quay rồi lập trình tự: xem cả máy chạy, tính cycle time, sản lượng mỗi giờ và bước nào làm chậm máy") t))
     (list "TKC_KHAI" (ts-vn "2. Khai báo, đánh số")
       (ts-nut :khai "KhaiBaoMoi" (ts-vn "Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
               (ts-vn "Gán loại, tên, vật liệu, xử lý cho một chi tiết hoặc cả loạt. Bản vẽ 2D lấy từ đây") t)
@@ -545,6 +547,7 @@
   (when (probe-file "@DIR@/ts_dl.lsp") (load "@DIR@/ts_dl.lsp"))
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
   (when (probe-file "@DIR@/ts_td.lsp") (load "@DIR@/ts_td.lsp"))
+  (when (probe-file "@DIR@/ts_cm.lsp") (load "@DIR@/ts_cm.lsp"))
   (when (and (probe-file "@DIR@/ts_kt2.lsp") (or *ts-2d* (ts-2d-chay-p)) (member :ve *ts-them*)) (load "@DIR@/ts_kt2.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
   (when (probe-file "@DIR@/ts_tv.lsp") (load "@DIR@/ts_tv.lsp"))
