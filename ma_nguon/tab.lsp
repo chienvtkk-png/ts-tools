@@ -367,7 +367,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "200")
+(setq *ts-bo-cuc* "201")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -378,17 +378,6 @@
               (ts-vn "Đục bằng lệnh của Creo: hạ bậc theo cỡ bulong, ren thông, ren kín, đáy phẳng, khoan mũi. Lỗ khác: hạt đậu, lỗ trơn, đục theo hàng, lưới") t)
       (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
               (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t))
-    (list "TKC_TRUYEN" (ts-vn "Truyền động")
-      (ts-nut :td "TruyenDong" (ts-vn "Truyền động") "ts_truyen_dong" (if (probe-file "@DIR@/tkc_truyen_dong.png") "@DIR@/tkc_truyen_dong.png" "SolidDesigner/Part_Assy/position_align_axis")
-              (ts-vn "Hai trục, một dây: bấm trục chủ động, trục bị động, chọn loại và số răng. Xích 35B, 40B hoặc đai T5, T10, S3M, S5M, S8M") t)
-      (ts-nut :nb "NhieuBanh" (ts-vn "Nhiều bánh") "ts_nhieu_banh" (if (probe-file "@DIR@/tkc_nhieu_banh.png") "@DIR@/tkc_nhieu_banh.png" "SolidDesigner/Part_Assy/position_align_axis")
-              (ts-vn "Một xích hoặc đai vòng qua nhiều trục, có bánh căng: bấm lần lượt các trục theo đường dây đi") t)
-      (ts-nut :nb "BanhRang" (ts-vn "Bánh răng") "ts_banh_rang" (if (probe-file "@DIR@/tkc_banh_rang.png") "@DIR@/tkc_banh_rang.png" "SolidDesigner/Part_Assy/position_align_axis")
-              (ts-vn "Hai bánh răng thẳng ăn khớp: bấm hai trục, chọn module, máy tự tính số răng theo khoảng cách trục và tỉ số") t)
-      (ts-nut :td "ChayThu" (ts-vn "Chạy thử") "ts_td_chay complete" (if (probe-file "@DIR@/tkc_chay_thu.png") "@DIR@/tkc_chay_thu.png" "SolidDesigner/Animation/anim_animation")
-              (ts-vn "Cho mọi xích, đai, bánh răng trong máy chạy vài giây để xem chiều quay và tỉ số. Không làm thay đổi mô hình") t)
-      (ts-nut :cm "ChayMay" (ts-vn "Chạy máy") "ts_chay_may complete" (if (probe-file "@DIR@/tkc_chay_may.png") "@DIR@/tkc_chay_may.png" "SolidDesigner/Animation/anim_animation")
-              (ts-vn "Khai xi lanh, bàn trượt, tay quay rồi lập trình tự: xem cả máy chạy, tính cycle time, sản lượng mỗi giờ và bước nào làm chậm máy") t))
     (list "TKC_KHAI" (ts-vn "2. Khai báo, đánh số")
       (ts-nut :khai "KhaiBaoMoi" (ts-vn "Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
               (ts-vn "Gán loại, tên, vật liệu, xử lý cho một chi tiết hoặc cả loạt. Bản vẽ 2D lấy từ đây") t)
@@ -413,7 +402,19 @@
       (ts-nut nil "XuatFile" (ts-vn "Xuất file") "ts_bom_cum" "SolidDesigner/Filing/save_step"
               (ts-vn "Danh sách chi tiết ra Excel, hoặc STEP, DXF cắt gửi gia công") t)
       (ts-nut-luu) (ts-nut-nk))
-    (ts-nhom-thu-vien "TKC_TV")))))
+    (ts-nhom-thu-vien "TKC_TV")
+    ;; khong nam trong quy trinh ban ve: de cuoi cung. Creo luon tu dat nhom Utilities cua no o mep phai
+    (list "TKC_TRUYEN" (ts-vn "Truyền động")
+      (ts-nut :td "TruyenDong" (ts-vn "Truyền động") "ts_truyen_dong" (if (probe-file "@DIR@/tkc_truyen_dong.png") "@DIR@/tkc_truyen_dong.png" "SolidDesigner/Part_Assy/position_align_axis")
+              (ts-vn "Hai trục, một dây: bấm trục chủ động, trục bị động, chọn loại và số răng. Xích 35B, 40B hoặc đai T5, T10, S3M, S5M, S8M") t)
+      (ts-nut :nb "NhieuBanh" (ts-vn "Nhiều bánh") "ts_nhieu_banh" (if (probe-file "@DIR@/tkc_nhieu_banh.png") "@DIR@/tkc_nhieu_banh.png" "SolidDesigner/Part_Assy/position_align_axis")
+              (ts-vn "Một xích hoặc đai vòng qua nhiều trục, có bánh căng: bấm lần lượt các trục theo đường dây đi") t)
+      (ts-nut :nb "BanhRang" (ts-vn "Bánh răng") "ts_banh_rang" (if (probe-file "@DIR@/tkc_banh_rang.png") "@DIR@/tkc_banh_rang.png" "SolidDesigner/Part_Assy/position_align_axis")
+              (ts-vn "Hai bánh răng thẳng ăn khớp: bấm hai trục, chọn module, máy tự tính số răng theo khoảng cách trục và tỉ số") t)
+      (ts-nut :td "ChayThu" (ts-vn "Chạy thử") "ts_td_chay complete" (if (probe-file "@DIR@/tkc_chay_thu.png") "@DIR@/tkc_chay_thu.png" "SolidDesigner/Animation/anim_animation")
+              (ts-vn "Cho mọi xích, đai, bánh răng trong máy chạy vài giây để xem chiều quay và tỉ số. Không làm thay đổi mô hình") t)
+      (ts-nut :cm "ChayMay" (ts-vn "Chạy máy") "ts_chay_may complete" (if (probe-file "@DIR@/tkc_chay_may.png") "@DIR@/tkc_chay_may.png" "SolidDesigner/Animation/anim_animation")
+              (ts-vn "Khai xi lanh, bàn trượt, tay quay rồi lập trình tự: xem cả máy chạy, tính cycle time, sản lượng mỗi giờ và bước nào làm chậm máy") t))))))
 
 ;; 2D: ban tong va BOM, to chi tiet, cap nhat khi 3D doi, xuat va luu
 (defun ts-tab-2d-ds ()
