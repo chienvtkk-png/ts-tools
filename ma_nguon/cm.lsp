@@ -207,6 +207,7 @@
          (ts-cm-viet "@DIR@/cm_chon.txt" (list (first n)))
          (ts-cm-luu) (ts-cm-bao-moi) nil)))))
 (defvar *ts-cm-tt* nil) (setq *ts-cm-tt* '(ts-cm-xem c_kieu c_dao c_ht))
+(defvar *ts-cm-giu* nil) (setq *ts-cm-giu* nil)
 (sd-defdialog 'ts_co_cau
   :dialog-title (ts-vn "TKC Khai cơ cấu")
   :toolbox-button nil
@@ -229,8 +230,14 @@
   :prompt-variable 'c_cum
   :after-initialization '(let ((a (ts-doc-dong "@DIR@/cm_sua.txt")))
      (setq *ts-cm-h* nil *ts-cm-xh* nil *ts-cm-ten* "") (sd-set-range 'c_sua (ts-cm-range))
-     (let ((x (find a (ts-cm-cc) :key #'first :test #'equal))) (when x (setq c_sua a c_ten (second x) c_kieu (third x) c_ht (ts-cm-so (nth 9 x))))))
+     (let ((x (find a (ts-cm-cc) :key #'first :test #'equal))) (when x (setq c_sua a c_ten (second x) c_kieu (third x) c_ht (ts-cm-so (nth 9 x)))))
+     (when *ts-cm-giu* (let ((g *ts-cm-giu*)) (setq *ts-cm-giu* nil c_sua (nth 0 g) c_cum (nth 1 g) c_cap (nth 2 g) c_ten (nth 3 g) c_kieu (nth 4 g) c_dao (nth 5 g) c_ht (nth 6 g) c_lay (nth 7 g) *ts-cm-h* (nth 8 g) *ts-cm-ten* (nth 9 g)))))
   :cleanup-action '(ts-cm-xoa-xem)
   :cancel-action '(ts-cm-bao-moi)
-  :ok-action '(let ((e (progn (ts-cm-xoa-xem) (when *ts-cm-nha* (ts-cm-ve-nha)) (ts-cm-them c_sua (ts-cm-cac-cum c_cum c_cap) c_ten c_kieu c_dao c_ht)))) (ts-cm-bao-moi) (when e (ts-bao e))))
+  ;; thieu gi thi bao roi mo lai bang, giu nguyen nhung gi da chon
+  :ok-action '(let ((e (progn (ts-cm-xoa-xem) (when *ts-cm-nha* (ts-cm-ve-nha)) (ts-cm-them c_sua (ts-cm-cac-cum c_cum c_cap) c_ten c_kieu c_dao c_ht))))
+     (cond ((null e) (ts-cm-bao-moi))
+           ((null *ts-cm-may*) (ts-bao e))
+           (t (setq *ts-cm-giu* (list c_sua c_cum c_cap c_ten c_kieu c_dao c_ht c_lay *ts-cm-h* *ts-cm-ten*)) (ts-bao e)
+              (ts-goi "SD-PUT-BUFFER" (if (and c_cum (null *ts-cm-h*)) "ts_co_cau :c_mat" "ts_co_cau"))))))
 (push :cm *ts-them*)
