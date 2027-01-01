@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("4.5.0.0")]
-[assembly: AssemblyFileVersion("4.5.0.0")]
+[assembly: AssemblyVersion("4.6.0.0")]
+[assembly: AssemblyFileVersion("4.6.0.0")]
 
 public static class App {
   public const string Name="TKC Design Tools", OldExe="TS_Tools.exe";
@@ -670,7 +670,7 @@ public class Wizard : Form {
     if(CreoCount()==0) Go(1); else { Go(2); Lay(true); } }
   public void Clean(bool ask){
     if(ask&&MessageBox.Show(this,"Xoá các file công cụ trong "+Dir+"?\nFile BOM đã xuất, thư viện vật liệu, phân loại và khung tên được giữ lại.","Gỡ công cụ",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } BoCai.BoLoiTat(); Wipe(); foreach(var f in new[]{"tkc_thu_vien.png","tkc_nhat_ky.png","tkc_truyen_dong.png","tkc_chay_thu.png","tkc_nhieu_banh.png","tkc_banh_rang.png","tkc_chay_may.png","ts_cm.lsp","ts_cm_goi.lsp","cm_cc.txt","cm_tt.txt","cm_phien.txt","cm_dem.txt","cm_chay.txt","cm_kq.txt","cm_dung.txt","cm_sua.txt","cm_chon.txt","vd_hinh.txt","vd_kq.txt","vd_cam.txt","vd_nho.txt","ts_td.lsp","td_nho.txt","bom_dong.mi","bom_dau.mi","bom_so.mi",Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,LspTh,LspDi,LspVi,LspBo,LspB3,LspKb,LspNh,LspSo,LspVe,LspDl,LspBl,LspLu,"ts_kt3.lsp","ts_tv.lsp","ts_kt2.lsp","ts_nk.lsp","ts_nk_goi.lsp","nk_phien.txt","nk_sang.txt","ts_so.m","ts_ve.m","so_hinh.txt","ve_hinh.txt","tien_trinh.txt","lenh_viec.txt","giu.txt","giu_viec.txt","ts_giu_goi.lsp","cay_viec.txt","cay_kq.txt","ts_cay_goi.lsp","hinh_viec.txt","hinh_kq.txt","ts_hinh_goi.lsp","so_viec.txt","so_kq.txt","ts_so_goi.lsp","in_viec.txt","in_kq.txt","ts_in_goi.lsp","ts_mau_in.lsp","tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","ban_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
+    try{ TuNoi.Tat(); }catch(Exception e){ lastError=e.Message; } BoCai.BoLoiTat(); Wipe(); foreach(var f in new[]{"tkc_thu_vien.png","tkc_nhat_ky.png","tkc_truyen_dong.png","tkc_chay_thu.png","tkc_nhieu_banh.png","tkc_banh_rang.png","tkc_chay_may.png","ts_cm.lsp","ts_cm_goi.lsp","cm_cc.txt","cm_tt.txt","cm_phien.txt","cm_dem.txt","cm_chay.txt","cm_kq.txt","cm_dung.txt","cm_sua.txt","cm_chon.txt","cm_cua_so.txt","vd_hinh.txt","vd_kq.txt","vd_cam.txt","vd_nho.txt","ts_td.lsp","td_nho.txt","bom_dong.mi","bom_dau.mi","bom_so.mi",Lsp,LspGan,LspKt,LspXu,LspTd,LspNoi,LspKd,LspCh,LspTab,LspT2,LspTh,LspDi,LspVi,LspBo,LspB3,LspKb,LspNh,LspSo,LspVe,LspDl,LspBl,LspLu,"ts_kt3.lsp","ts_tv.lsp","ts_kt2.lsp","ts_nk.lsp","ts_nk_goi.lsp","nk_phien.txt","nk_sang.txt","ts_so.m","ts_ve.m","so_hinh.txt","ve_hinh.txt","tien_trinh.txt","lenh_viec.txt","giu.txt","giu_viec.txt","ts_giu_goi.lsp","cay_viec.txt","cay_kq.txt","ts_cay_goi.lsp","hinh_viec.txt","hinh_kq.txt","ts_hinh_goi.lsp","so_viec.txt","so_kq.txt","ts_so_goi.lsp","in_viec.txt","in_kq.txt","ts_in_goi.lsp","ts_mau_in.lsp","tab_creo_2d.txt","phan_loai_creo.txt","mua_ngoai.txt","ban_creo.txt","bo_qua.txt","tkc_exe.txt","yeu_cau.txt","tab_creo.txt","tu_noi.txt","xuat_vao.txt","gom.txt","ts_kiem_tra_cum.lsp","da_nap.txt","ket_qua.txt","nguon_cap_nhat.txt"}) if(File.Exists(P(f))) Del(P(f));
     try{ if(Directory.Exists(Dir)&&Directory.GetFileSystemEntries(Dir).Length==0) Directory.Delete(Dir); }catch(IOException){ }
     Go(0); Say("Đã gỡ công cụ.",Green);
   }
