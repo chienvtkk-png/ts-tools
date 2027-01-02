@@ -1,3 +1,3 @@
-4.8
-34aa14beda04c3b6883654b3069dc419315b5e573c0847241dfb498ea8c154a1
-Nut Vi du mau: 7 vi du truyen dong co huong dan tung buoc. Khai co cau: chon Lay xong bam huong duoc ngay
+4.9
+086e130277a00efb8144c8da992e84e32e2eb4006e16f2c145d7b58dcfcd38fa
+Thay thiet bi: bam cai cu, chon cai moi, vao dung cho, giu so ban ve va co cau Chay may, so lo bat. Lay thang file STEP, ZIP vua tai ve

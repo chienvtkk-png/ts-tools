@@ -284,7 +284,7 @@
                (unless dang (ts-goi "SD-PUT-BUFFER" "ts_giu"))))
             ((equal (third v) "LENH")
              (setq *ts-giu-tok* nil)
-             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho" "ts_lap_bl" "(ts-tools::ts-bl-kho)" "ts_tv_nap complete" "ts_tv_cat" "ts_tv_hinh complete") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
+             (when (member (fourth v) '("ts_nhom_them" "ts_luu_cho" "ts_lap_bl" "(ts-tools::ts-bl-kho)" "ts_tv_nap complete" "ts_tt_nap complete" "ts_tv_cat" "ts_tv_hinh complete") :test #'equal) (ts-goi "SD-PUT-BUFFER" (fourth v))))
             (t (setq *ts-giu-cho* nil) (when *ts-giu-on* (ts-goi "SD-PUT-BUFFER" "cancel")))))
     nil))
 (sd-defdialog 'ts_giu
@@ -367,7 +367,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "202")
+(setq *ts-bo-cuc* "203")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -377,7 +377,11 @@
       (ts-nut :dl "DucLoCreo" (ts-vn "Đục, sửa lỗ") "ts_lo_creo" "SolidDesigner/Machine/bore"
               (ts-vn "Đục bằng lệnh của Creo: hạ bậc theo cỡ bulong, ren thông, ren kín, đáy phẳng, khoan mũi. Lỗ khác: hạt đậu, lỗ trơn, đục theo hàng, lưới") t)
       (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
-              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t))
+              (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t)
+      (ts-nut :tv "LayThietBi" (ts-vn "Lấy thiết bị") '(ts-tools::ts-tab-mo "TVIEN" nil) (if (probe-file "@DIR@/tkc_lay_tb.png") "@DIR@/tkc_lay_tb.png" "SolidDesigner/Filing/load_step")
+              (ts-vn "Đưa xi lanh, động cơ, cảm biến vào máy: chọn trong thư viện của anh, hoặc lấy thẳng file STEP, ZIP vừa tải về") t)
+      (ts-nut :tt "ThayThietBi" (ts-vn "Thay thiết bị") "ts_tt_chon" (if (probe-file "@DIR@/tkc_thay_tb.png") "@DIR@/tkc_thay_tb.png" "SolidLib/sl_part_replace")
+              (ts-vn "Bấm thiết bị cũ, chọn thiết bị mới: vào đúng chỗ cũ, thay mọi cái giống nhau một lần, giữ loại, ghi chú và cơ cấu Chạy máy, so lỗ bắt cũ và mới") t))
     (list "TKC_KHAI" (ts-vn "2. Khai báo, đánh số")
       (ts-nut :khai "KhaiBaoMoi" (ts-vn "Khai báo") '(ts-tools::ts-kb-mo) "SolidDesigner/View/structure_browser"
               (ts-vn "Gán loại, tên, vật liệu, xử lý cho một chi tiết hoặc cả loạt. Bản vẽ 2D lấy từ đây") t)
