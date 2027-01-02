@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 using System.IO; using System.Net; using System.Security.Cryptography; using System.Threading; using System.Reflection; using System.Text; using System.Windows.Forms;
 [assembly: AssemblyTitle(App.Name)]
 [assembly: AssemblyProduct(App.Name)]
-[assembly: AssemblyVersion("4.11.0.0")]
+[assembly: AssemblyVersion("4.12.0.0")]
 [assembly: AssemblyFileVersion("4.8.0.0")]
 
 public static class App {

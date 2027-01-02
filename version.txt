@@ -1,3 +1,3 @@
-4.11
-23361fe1d6c7320d176bb7896c82a1d86024b020c8fb23ab30d152e435596c20
-Sua co lo: bam mot lo, moi lo giong no doi theo, ke ca trong day va trong nhom
+4.12
+de125f1ecf33b5edeffefd454bd485e0cb4be31cb734bc206948216a526e012d
+Sua co lo: lo kieu cu va lo lenh Creo khong lan vao nhau

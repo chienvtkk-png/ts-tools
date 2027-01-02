@@ -389,7 +389,7 @@
         (t (let* ((l (ts-sl-tat *ts-sl-p*)) (o (find-if #'(lambda (o) (find-if #'(lambda (y) (equalp (first y) f)) (third o))) l)) (o (or o (ts-sl-gan l f))) (loai (if o (ts-sl-loai o) nil)))
              (cond ((null o) (list (ts-vn "Bấm xa lỗ quá, hãy bấm vào lỗ hoặc sát mép lỗ")))
                    ((null loai) (list (ts-vn "Lỗ nhiều bậc, chưa sửa được bằng nút này")))
-                   (t (setq *ts-sl-o* o *ts-sl-ds* (remove-if-not #'(lambda (x) (ts-sl-giong-p o x)) l))
+                   (t (setq *ts-sl-o* o *ts-sl-ds* (remove-if-not #'(lambda (x) (and (ts-sl-giong-p o x) (or (eq x o) (null (ts-sf-cua x *ts-sf-cac* *ts-sl-p*))))) l))
                       (let* ((s (third o)) (c (first (last s))))
                         (list (format nil "~D ~A" (length *ts-sl-ds*) (ts-vn "lỗ giống nhau trong chi tiết")) loai (ts-sl-co-gan o) (ts-dl-tron2 (* 2 (second c))) (if (equal loai "BAC") (ts-dl-tron2 (* 2 (second (first s)))) 0)
                               (if (equal loai "BAC") (ts-dl-tron2 (fourth (first s))) 0) (if (eq (fourth o) :ho) 0 (ts-dl-tron2 (fourth c)))))))))))
