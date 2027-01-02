@@ -375,7 +375,7 @@
       (ts-nut :nhom "NhomLay" (ts-vn "Nhôm định hình") "ts_nhom_lay" "SolidDesigner/Machine/extrude"
               (ts-vn "Chọn mẫu nhôm trong thư viện, gõ chiều dài, thanh nhôm được dựng ngay trong máy. Thêm mẫu mới cũng ở đây") t)
       (ts-nut :dl "DucLoCreo" (ts-vn "Đục, sửa lỗ") "ts_lo_creo" "SolidDesigner/Machine/bore"
-              (ts-vn "Đục bằng lệnh của Creo: hạ bậc theo cỡ bulong, ren thông, ren kín, đáy phẳng, khoan mũi. Lỗ khác: hạt đậu, lỗ trơn, đục theo hàng, lưới") t)
+              (ts-vn "Đục bằng lệnh của Creo: hạ bậc theo cỡ bulong, ren thông, ren kín, đáy phẳng, khoan mũi. Bắn nhiều lỗ theo 1 hướng, 2 hướng, vòng tròn. Thêm hạt đậu, lỗ trơn") t)
       (ts-nut :bl "LapBulong" (ts-vn "Lắp bulong") "ts_lap_bl" "SolidDesigner/Part_Assy/position_align_axis"
               (ts-vn "Bấm một lỗ, lắp bulong vào mọi lỗ giống nó cùng lúc. Chọn loại bằng hình, tự tính chiều dài, kèm đệm và đai ốc, đổi được loại đã lắp") t)
       (ts-nut :tv "LayThietBi" (ts-vn "Lấy thiết bị") '(ts-tools::ts-tab-mo "TVIEN" nil) (if (probe-file "@DIR@/tkc_lay_tb.png") "@DIR@/tkc_lay_tb.png" "SolidDesigner/Filing/load_step")
