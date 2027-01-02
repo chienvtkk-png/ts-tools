@@ -12,9 +12,10 @@
 ;; ---- may va du lieu luu theo model
 (defun ts-cm-goc (o)             ; cum ngoai cung chua o
   (let ((c o) (k nil)) (loop (setq k (sd-inq-parent-obj c)) (when (or (null k) (equal (sd-inq-obj-pathname k) "/")) (return c)) (setq c k))))
+(defvar *ts-cm-uu* nil)          ; vi du vua dung: uu tien mo cai nay
 (defun ts-cm-tim-may ()          ; cum da co trinh tu, khong thi cum nhieu chi tiet nhat
   (let* ((l (remove-if-not #'sd-inq-assembly-p (sd-inq-obj-children (sd-pathname-to-obj "/")))) (co (find-if #'(lambda (o) (not (equal (ts-tkc-doc o "TKC_CM" :CC) ""))) l)) (tot nil) (n -1))
-    (or co (dolist (o l tot) (let ((k (length (ts-bl-duyet o)))) (when (> k n) (setq n k tot o)))))))
+    (or (find *ts-cm-uu* l :test #'equalp) co (dolist (o l tot) (let ((k (length (ts-bl-duyet o)))) (when (> k n) (setq n k tot o)))))))
 (defun ts-cm-gop (s) (substitute #\^ (code-char 9) (let ((kq "") (dau t)) (dolist (x s) (setq kq (concatenate 'string kq (if dau "" "&&") x) dau nil)) kq))) ; cac dong -> mot chuoi
 (defun ts-cm-tach (s)            ; nguoc lai
   (let ((l nil) (i 0)) (if (equal s "") nil (loop (let ((k (search "&&" s :start2 i))) (push (substitute (code-char 9) #\^ (subseq s i k)) l) (if k (setq i (+ k 2)) (return (nreverse l))))))))
@@ -217,16 +218,16 @@
     ("-")
     (C_CUM :value-type :part-assembly :multiple-items t :modifies nil :initial-optional t :title ,(ts-vn "Cụm chạy") :prompt-text ,(ts-vn "Bấm cụm hoặc chi tiết sẽ chuyển động. Chọn trên cây cũng được") :next-variable 'c_mat
            :after-input (let ((cu (ts-cm-ten-cum c_cum c_cap))) (when (and c_cum (or (equal c_ten "") (equal c_ten *ts-cm-ten*))) (setq c_ten cu)) (setq *ts-cm-ten* cu c_lay cu)))
-    (C_CAP :range (("0" :label ,(ts-vn "Đúng cái bấm")) ("1" :label ,(ts-vn "Cụm chứa nó")) ("2" :label ,(ts-vn "Cụm lớn hơn")) ("3" :label ,(ts-vn "Lớn hơn nữa"))) :initial-value "0" :title ,(ts-vn "Lấy")
+    (C_CAP :range (("0" :label ,(ts-vn "Đúng cái bấm")) ("1" :label ,(ts-vn "Cụm chứa nó")) ("2" :label ,(ts-vn "Cụm lớn hơn")) ("3" :label ,(ts-vn "Lớn hơn nữa"))) :initial-value "0" :next-variable (cond ((null c_cum) 'c_cum) ((null c_mat) 'c_mat) (t nil)) :title ,(ts-vn "Lấy")
            :after-input (let ((cu (ts-cm-ten-cum c_cum c_cap))) (when (and c_cum (or (equal c_ten "") (equal c_ten *ts-cm-ten*))) (setq c_ten cu)) (setq *ts-cm-ten* cu c_lay cu)))
     (C_LAY :value-type :display-only :initial-value "" :title ,(ts-vn "Sẽ chạy"))
     (C_MAT :value-type :face :store-pick-point t :modifies nil :initial-optional t :title ,(ts-vn "Hướng chạy") :prompt-text ,(ts-vn "Bấm một mặt: mặt phẳng thì chạy vuông góc với mặt, mặt tròn thì chạy dọc trục hoặc quay quanh trục") :next-variable nil
            :after-input (progn (setq *ts-cm-h* (ts-cm-doc-huong c_mat)) ,*ts-cm-tt*))
-    (C_KIEU :range (("T" :label ,(ts-vn "Chạy thẳng")) ("X" :label ,(ts-vn "Quay"))) :initial-value "T" :title ,(ts-vn "Chuyển động") :after-input (progn (if (and (equal c_kieu "X") (= c_ht 100)) (setq c_ht 90) nil) ,*ts-cm-tt*))
-    (C_HT :value-type :number :initial-value 100 :title ,(ts-vn "Hành trình") :after-input ,*ts-cm-tt*)
-    (C_DAO :value-type :boolean :initial-value nil :title ,(ts-vn "Đảo chiều") :after-input ,*ts-cm-tt*)
+    (C_KIEU :range (("T" :label ,(ts-vn "Chạy thẳng")) ("X" :label ,(ts-vn "Quay"))) :initial-value "T" :next-variable (cond ((null c_cum) 'c_cum) ((null c_mat) 'c_mat) (t nil)) :title ,(ts-vn "Chuyển động") :after-input (progn (if (and (equal c_kieu "X") (= c_ht 100)) (setq c_ht 90) nil) ,*ts-cm-tt*))
+    (C_HT :value-type :number :initial-value 100 :next-variable (cond ((null c_cum) 'c_cum) ((null c_mat) 'c_mat) (t nil)) :title ,(ts-vn "Hành trình") :after-input ,*ts-cm-tt*)
+    (C_DAO :value-type :boolean :initial-value nil :next-variable (cond ((null c_cum) 'c_cum) ((null c_mat) 'c_mat) (t nil)) :title ,(ts-vn "Đảo chiều") :after-input ,*ts-cm-tt*)
     ("-")
-    (C_TEN :value-type :string :initial-value "" :initial-optional t :title ,(ts-vn "Đặt tên")))
+    (C_TEN :value-type :string :initial-value "" :initial-optional t :next-variable (cond ((null c_cum) 'c_cum) ((null c_mat) 'c_mat) (t nil)) :title ,(ts-vn "Đặt tên")))
   :prompt-variable 'c_cum
   :after-initialization '(let ((a (ts-doc-dong "@DIR@/cm_sua.txt")))
      (setq *ts-cm-h* nil *ts-cm-xh* nil *ts-cm-ten* "") (sd-set-range 'c_sua (ts-cm-range))

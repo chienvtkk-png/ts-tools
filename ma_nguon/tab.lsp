@@ -367,7 +367,7 @@
 
 ;; Thu tu trai sang phai theo quy trinh. 3D: dung, khai bao va danh so, xuat file, luu
 (defvar *ts-bo-cuc* nil)         ; doi so khi sap xep lai nut: Creo dang mo se dung lai tab mot lan
-(setq *ts-bo-cuc* "201")
+(setq *ts-bo-cuc* "202")
 (defvar *ts-bc-3d* nil) (defvar *ts-bc-2d* nil) ; bo cuc cua tab dang hien
 (defun ts-tab-3d-ds ()
   (remove nil (mapcar #'ts-nhom-gon (list
@@ -414,7 +414,9 @@
       (ts-nut :td "ChayThu" (ts-vn "Chạy thử") "ts_td_chay complete" (if (probe-file "@DIR@/tkc_chay_thu.png") "@DIR@/tkc_chay_thu.png" "SolidDesigner/Animation/anim_animation")
               (ts-vn "Cho mọi xích, đai, bánh răng trong máy chạy vài giây để xem chiều quay và tỉ số. Không làm thay đổi mô hình") t)
       (ts-nut :cm "ChayMay" (ts-vn "Chạy máy") "ts_chay_may complete" (if (probe-file "@DIR@/tkc_chay_may.png") "@DIR@/tkc_chay_may.png" "SolidDesigner/Animation/anim_animation")
-              (ts-vn "Khai xi lanh, bàn trượt, tay quay rồi lập trình tự: xem cả máy chạy, tính cycle time, sản lượng mỗi giờ và bước nào làm chậm máy") t))))))
+              (ts-vn "Khai xi lanh, bàn trượt, tay quay rồi lập trình tự: xem cả máy chạy, tính cycle time, sản lượng mỗi giờ và bước nào làm chậm máy") t)
+      (ts-nut :vm "ViDuMau" (ts-vn "Ví dụ mẫu") "ts_vi_du complete" (if (probe-file "@DIR@/tkc_vi_du.png") "@DIR@/tkc_vi_du.png" "SolidDesigner/View/structure_browser")
+              (ts-vn "7 ví dụ làm sẵn về đai, xích, bánh răng, xi lanh, tay gắp, bàn xoay: xem máy chạy rồi tự làm theo từng bước") t))))))
 
 ;; 2D: ban tong va BOM, to chi tiet, cap nhat khi 3D doi, xuat va luu
 (defun ts-tab-2d-ds ()
@@ -549,6 +551,7 @@
   (when (probe-file "@DIR@/ts_bl.lsp") (load "@DIR@/ts_bl.lsp"))
   (when (probe-file "@DIR@/ts_td.lsp") (load "@DIR@/ts_td.lsp"))
   (when (probe-file "@DIR@/ts_cm.lsp") (load "@DIR@/ts_cm.lsp"))
+  (when (probe-file "@DIR@/ts_vm.lsp") (load "@DIR@/ts_vm.lsp"))
   (when (and (probe-file "@DIR@/ts_kt2.lsp") (or *ts-2d* (ts-2d-chay-p)) (member :ve *ts-them*)) (load "@DIR@/ts_kt2.lsp"))
   (when (probe-file "@DIR@/ts_luu.lsp") (load "@DIR@/ts_luu.lsp"))
   (when (probe-file "@DIR@/ts_tv.lsp") (load "@DIR@/ts_tv.lsp"))
