@@ -1,3 +1,3 @@
-4.10
-a1101a3e6a54079866009e0f3040e7f5c6ab3a6f1587cff9a0c4331d4442fa86
-Duc lo: them nut ban nhieu lo theo 1 huong, 2 huong, vong tron, tu do, va sua ca day lo
+4.11
+23361fe1d6c7320d176bb7896c82a1d86024b020c8fb23ab30d152e435596c20
+Sua co lo: bam mot lo, moi lo giong no doi theo, ke ca trong day va trong nhom
